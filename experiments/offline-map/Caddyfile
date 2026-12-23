@@ -1,0 +1,17 @@
+# Serves the test app on this machine only; Tailscale puts HTTPS in front of it (see README.md).
+{
+	admin off
+	auto_https off
+}
+http://:{$PORT:8791} {
+	bind 127.0.0.1
+	handle_path /maps/* {
+		root * maps
+		file_server
+	}
+	handle {
+		root * dist
+		header Cache-Control no-cache
+		file_server
+	}
+}

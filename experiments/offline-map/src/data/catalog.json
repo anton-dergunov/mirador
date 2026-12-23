@@ -1,0 +1,121 @@
+{
+ "build": "20261223",
+ "piece": 4194304,
+ "files": [
+  {
+   "id": "world",
+   "name": "World overview",
+   "kind": "world",
+   "minzoom": 0,
+   "maxzoom": 6,
+   "bytes": 45212665,
+   "pieces": [
+    "c7620108055758d778c0b5c00da293349b607b736e2d4dbb61741eceb6a7240a",
+    "7cabced23f745fa34224372681e5e6d50baa02b912012329d2f4eb4bf727b629",
+    "c482df0eb56496540c6def2385b6a36747012044f8b1db9bfae7257a2a3d67b1",
+    "2467adb922e42e96e4d8ad184b0e0820924d8af336ec43881835ce211f44ade0",
+    "f30a4807d757a68d4c5117ad7d6ed88d1cbea41ffc69180b9dc4be46e2fd9991",
+    "14d03dfb74a1c4f7ef727f319f0012fab55f793f7b48a76897d41bcb2fcae3a5",
+    "3b1f44ac21014b5e7d47f7eae3d23e42c731b467a84fe5c1ff8d6ae19fac80e0",
+    "a1f519bcb7bb7d9e18d202d28429f100241c9d3911a35701be41acefd0fe8087",
+    "0ae61048753eba9476a479a21b14d8c4c1146cb787d7700219d4da4630d502c3",
+    "14422ebbc8379d98917db4c0409066f99d22821709acee5f0c87436537194a86",
+    "60015396c37ba9235cdd3ab06ec588fc0d4844733b5c1f16507b0a29a0605359"
+   ]
+  },
+  {
+   "id": "london",
+   "name": "Central London",
+   "kind": "detail",
+   "minzoom": 0,
+   "maxzoom": 15,
+   "bbox": [
+    -0.2,
+    51.47,
+    -0.03,
+    51.55
+   ],
+   "bytes": 20253541,
+   "pieces": [
+    "60ddcf5aaba8c414eede9266bf12e91da7a36728ad25de92dd197b2df7929162",
+    "5b3a565ae7963c5688d2294062f72cf5bb351d057629c96040a75aa3ae65c9a8",
+    "2e7f9cdae9058eab20fc2e8df4c9091497ee458c624cecf6585dff33d1d6cb5e",
+    "0ef5ef72659af68e6cf75b8400b01c53d29cc62af0a23d2abf8897c8d942f0ee",
+    "82cf823894f82bdea378ad168a9d8458442e071cd750809d8dfbfb1878aea11f"
+   ]
+  },
+  {
+   "id": "boxhill",
+   "name": "Box Hill",
+   "kind": "detail",
+   "minzoom": 0,
+   "maxzoom": 15,
+   "bbox": [
+    -0.38,
+    51.21,
+    -0.22,
+    51.3
+   ],
+   "bytes": 5381041,
+   "pieces": [
+    "820ab39dfa16e2f2cc21875cbbe07be27e86b1cf4bf0fd99de99e15318f75159",
+    "26f4873f9502fc6981ced460883e3011361e34ef0742cde042b4a9be1ff64c29"
+   ]
+  },
+  {
+   "id": "chamonix",
+   "name": "Chamonix valley",
+   "kind": "detail",
+   "minzoom": 0,
+   "maxzoom": 15,
+   "bbox": [
+    6.75,
+    45.82,
+    7.05,
+    46.06
+   ],
+   "bytes": 8662620,
+   "pieces": [
+    "ce7641a989bd042c6a170a20acdd08c0460ec8cbd333ad5a701fbc7b7e79a874",
+    "b708e4028a7beb561d164a412739d63204491b964a4b9f40c71c0f6cbe2a7470",
+    "14b186ead93fed307a4f829f9769a26472a67b12353da7b125d2316538cf2665"
+   ]
+  },
+  {
+   "id": "boxhill-terrain",
+   "name": "Box Hill: heights",
+   "kind": "terrain",
+   "minzoom": 0,
+   "maxzoom": 12,
+   "bbox": [
+    -0.38,
+    51.21,
+    -0.22,
+    51.3
+   ],
+   "bytes": 1984262,
+   "pieces": [
+    "c2f04df22a3196f3937749748424642141966344c2aaa4dac808d9455f748d64"
+   ]
+  },
+  {
+   "id": "chamonix-terrain",
+   "name": "Chamonix valley: heights",
+   "kind": "terrain",
+   "minzoom": 0,
+   "maxzoom": 12,
+   "bbox": [
+    6.75,
+    45.82,
+    7.05,
+    46.06
+   ],
+   "bytes": 8637939,
+   "pieces": [
+    "b6ebc453e7045e094211a79cd1e4f5c466be8dc3bf8311654e16cfc53aeb4219",
+    "0f4faa2e9709063132129369f55daf0ba8f3e6c3dddcc87a8322e7ccc042b1ac",
+    "0c8a13f85e21ec7e2c78f039f59eb62b661ebce66af1d9932de7434e7cf09400"
+   ]
+  }
+ ]
+}

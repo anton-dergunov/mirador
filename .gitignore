@@ -22,3 +22,6 @@ dist/
 __pycache__/
 .venv/
 .DS_Store
+
+# The public test routes of the offline map test (OpenStreetMap, ODbL).
+!/experiments/offline-map/public/routes/*.gpx

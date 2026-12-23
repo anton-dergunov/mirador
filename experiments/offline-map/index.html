@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Offline map test</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Map test">
+</head>
+<body>
+  <div id="map"></div>
+  <div id="state"></div>
+  <button id="locate">Locate me</button>
+  <section id="card" hidden></section>
+  <section id="panel" hidden></section>
+  <nav>
+    <button data-tab="maps">Maps</button>
+    <button data-tab="layers">Layers</button>
+    <button data-tab="record">Record</button>
+    <button data-tab="report">Report</button>
+  </nav>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Map files are fetched by scripts/fetch-maps.sh.
+maps/
+.serve.pid
+.serve.log

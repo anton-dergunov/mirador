@@ -1,0 +1,32 @@
+{
+  "name": "mirador-offline-map-test",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "maps": "scripts/fetch-maps.sh",
+    "assets": "node scripts/fetch-assets.mjs",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run src",
+    "e2e": "node e2e/offline.mjs chromium & node e2e/offline.mjs webkit & node e2e/recorder.mjs & wait"
+  },
+  "dependencies": {
+    "@protomaps/basemaps": "^5.7.2",
+    "idb": "^8.0.4",
+    "maplibre-contour": "^0.2.0",
+    "maplibre-gl": "^6.23.1",
+    "pmtiles": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.12",
+    "fake-indexeddb": "^6.2.9",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
+  }
+}
