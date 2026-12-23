@@ -2,24 +2,8 @@
 
 ## Existing apps
 
-Read from their public pages on 2026-12-23. **Nothing was installed yet**; session 00 does that. "Not stated" means the pages read don't say, not that the feature is missing.
+[TREK](https://github.com/liketrek/TREK), [AdventureLog](https://github.com/seanmorley15/AdventureLog) and [TRIP](https://github.com/itskovacs/trip) were tried on 2026-12-23. What was seen, with pictures, is in [competitive-analysis.md](competitive-analysis.md). It is a light reference for the curious: never a specification, and never a reason to re-implement what those apps do.
 
-| | [TREK](https://github.com/liketrek/TREK) | [AdventureLog](https://github.com/seanmorley15/AdventureLog) | [TRIP](https://github.com/itskovacs/trip) |
-|---|---|---|---|
-| Version read | 5.3.0 | 0.14.0 | 1.50.1 |
-| Licence | AGPL-3.0 | GPL-3.0 | MIT |
-| Built with | NestJS, React, SQLite or PostgreSQL, Leaflet and MapLibre | SvelteKit, Django, PostGIS, MapLibre | Not stated |
-| Places outside a trip | Yes, a library with notes, visits, photos and a chosen picture | Yes, in folders without dates | A map of places; details not stated |
-| Regions inside a country, notes on a country | Not stated | Tracks countries, regions and cities; notes on them not stated | Not stated |
-| Own categories | One set for the whole server, plus labels per list | Not checked | Not checked |
-| Several visits to a place | Has visits; several not confirmed | Yes | Not stated |
-| Offline | Trips can be read and edited offline, and a conflict asks which version to keep. Map tiles are downloaded per trip. Places outside a trip: not stated | Not stated | Not stated |
-| GPX | Import of GPX and KML | GPX, FIT, TCX and KML, attached to a visit or a trip day | Not stated |
-| Access for an agent | MCP server; adding places to the library not confirmed | REST API with keys | Has an `mcp-server` folder; abilities not stated |
-
-**Impressions so far**
-- AdventureLog: Anton likes its interface, which looks modern. A source of ideas, not something to copy.
-- TREK: the closest on features. Its conflict question and its downloads per trip are worth a close look.
 - [Wanderlog](https://wanderlog.com): used by Anton for years. Worth borrowing: choosing an area, seeing its interesting places on a map with a short text on each, picking the ones to keep, and seeing how close they are. It was sometimes better than web search at finding less obvious places, though not always. Its planning by day never worked for Anton.
 
 Look at the licences before copying any code: AGPL and GPL code would bind Mirador to the same licence. Ideas are free to borrow.
