@@ -1,0 +1,48 @@
+# Mirador: plans
+
+What comes next, as sessions. What the app must do is in [../docs/requirements.md](../docs/requirements.md), and the decisions so far are in [../docs/decisions.md](../docs/decisions.md).
+
+## How a session works
+
+- Start from `AGENT-GUIDE.md` and this index, then read the session's brief and only the documents it names.
+- Tick the brief's steps as they finish, so that a session that stops can be resumed from the ticks.
+- Record new decisions in `docs/decisions.md`, with the date, and update the status in `docs/requirements.md`.
+- End with what Anton should try on the devices, and a suggested commit message. Anton commits by hand.
+- **When a session is finished:** move what is worth knowing into `docs/`, delete its brief, and mark it done below. Git keeps the old brief.
+- A brief that is too big for one session is split here. New ideas and feedback become new rows; the plan is expected to change.
+
+## Sessions
+
+⏭ is next. Sessions 00 to 03 come first, in this order. The order after that is approximate.
+
+| # | Session | What you get | Status |
+|---|---|---|---|
+| 00 | [Try the existing apps](00-try-existing-apps.md) | TREK, AdventureLog and TRIP tried with real places, compared with the requirements, and removed again | ⏭ |
+| 01 | [Offline map test](01-offline-map-test.md) | Proof on your devices that maps, routes and your position work offline, and how far route recording can go | |
+| 02 | [Data model and architecture](02-data-model.md) | The records and the technical design, tried on real samples | |
+| 03 | [Interface design](03-interface-design.md) | Clickable mockups for tablet and phone, to choose from | |
+| 04 | [Server, command line, deployment, backups](04-server.md) | A running server with versions, undo and backups | |
+| 05 | [Installable app and sync](05-app-and-sync.md) | The app on every device, with offline edits and the conflict question | |
+| 06 | [Browsing](06-browsing.md) | Areas, foldable lists, grouping, the place page, search and filters | |
+| 07 | [Adding and editing](07-adding-and-editing.md) | Quick add, notes, references, ratings, visited | |
+| 08 | [Agent access and the UK import](08-agent-access-and-uk-import.md) | Agents can propose and apply changes; real data in the app | |
+| 09 | [Map](09-map.md) | Your places on the map, nearby, downloaded areas | |
+| 10 | [Pictures](10-pictures.md) | Choosing from candidates, and uploading your own | |
+| 11 | [Filling in details](11-filling-in-details.md) | Location, links and practical facts looked up; pasted links | |
+| 12 | [Walks, trails and GPX](12-trails-and-gpx.md) | Routes, your position on them, GPX in and out, recording | |
+| 13 | [Visits and trips](13-visits-and-trips.md) | The visit log, trips with and without dates, alternatives, days | |
+| 14 | [Full import](14-full-import.md) | All countries, places, walks and trails moved, with nothing lost | |
+| 15 | [Past trips](15-past-trips.md) | Trips from the notes and from memory | |
+| 16 | [Discovery](16-discovery.md) | Places found in articles, on a map, to accept or skip | |
+
+## Open questions
+
+- One rating or two: "how much I want to go" and "how good it was"? The old notes have a single rating, given after a visit. → 02
+- Do kinds and categories stay two things, or become one? → 02
+- Is route recording good enough in a web app, or is a fallback needed? → 01
+- What happens to the old notes once everything is moved and checked? Anton decides. → 14
+
+## Later
+
+- A built-in chat with a model (R62).
+- A small native Android wrapper, if route recording needs it (D8).

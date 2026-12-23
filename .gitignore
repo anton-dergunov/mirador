@@ -1,0 +1,24 @@
+# Private or machine-specific: credentials, the deploy profile, server notes, samples of my own places.
+credentials.env
+.env
+.mirador-deploy
+/private/
+
+# My data: databases, pictures, tracks, backups, exports.
+/var/
+/data/
+/media/
+*.db
+*.db-*
+*.sqlite*
+*.gpx
+
+# Downloaded map areas.
+*.pmtiles
+
+# Build output and local state.
+node_modules/
+dist/
+__pycache__/
+.venv/
+.DS_Store
