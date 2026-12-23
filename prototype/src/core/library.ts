@@ -10,14 +10,15 @@ const by = <T,>(list: T[], key: (x: T) => string | undefined) => {
 const inOrder = <T extends { position?: number }>(list: T[]) => list.toSorted((a, b) => (a.position ?? 1e9) - (b.position ?? 1e9));
 const none: never[] = [];
 
-export interface Filter { visited?: "yes" | "no"; rating?: Rating; groups?: string[]; inSeason?: boolean; text?: string }
-export const isFiltering = (f: Filter) => !!(f.visited || f.rating || f.groups?.length || f.inSeason || f.text?.trim());
+/** `groups` are broad types; `categories` narrow the groups they belong to. */
+export interface Filter { visited?: "yes" | "no"; rating?: Rating; groups?: string[]; categories?: string[]; text?: string }
+export const isFiltering = (f: Filter) => !!(f.visited || f.rating || f.groups?.length || f.text?.trim());
 
 export const plain = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Invented ratings and visits, always the same for a place. Only to judge the design; never stored. */
 const chance = (id: string, salt: number) => { let n = salt; for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 100003; return (n % 1000) / 1000; };
-const inventedRating = (id: string): Rating | undefined => { const c = chance(id, 7); return c < 0.3 ? undefined : c < 0.42 ? 5 : c < 0.68 ? 4 : c < 0.94 ? 3 : -1; };
+const inventedRating = (id: string): Rating | undefined => { const c = chance(id, 7); return c < 0.3 ? undefined : c < 0.42 ? 5 : c < 0.68 ? 4 : c < 0.94 ? 3 : 2; };
 
 export interface Group { category?: Category; places: Place[] }
 
@@ -25,11 +26,10 @@ export class Library {
   readonly places = new Map<string, Place>();
   readonly categories: Map<string, Category>;
   readonly trips: Trip[];
-  readonly inbox: Place[]; readonly proposed: Place[]; readonly rejected: Place[];
   readonly conflicts: Conflict[];
   private kids: Map<string, Place[]>; private visits: Map<string, Visit[]>; private links: Map<string, Link[]>;
   private pages: Map<string, Page[]>; private pictures: Map<string, Picture[]>; private routesOf: Map<string, Route[]>;
-  private items: Map<string, TripItem[]>; private itemsAt: Map<string, TripItem[]>; private byId = new Map<string, Trip>();
+  private items: Map<string, TripItem[]>; private byId = new Map<string, Trip>();
   private belowCache = new Map<string, Place[]>();
 
   constructor(readonly data: Data, readonly filledIn = false, readonly groupAbove = 30, readonly month = new Date().getMonth() + 1) {
@@ -42,7 +42,6 @@ export class Library {
       const list = this.kids.get(area) ?? this.kids.set(area, []).get(area)!;
       if (!list.includes(p)) list.push(p);
     }
-    this.inbox = all.filter((p) => p.state === "inbox"); this.proposed = all.filter((p) => p.state === "proposed"); this.rejected = all.filter((p) => p.state === "rejected");
     const visits = data.visits.filter((v) => !v.deleted);
     this.visits = by(visits, (v) => v.placeId);
     const owner = (x: { placeId?: string; tripId?: string }) => x.placeId ?? x.tripId;
@@ -50,7 +49,7 @@ export class Library {
     this.pictures = by(inOrder(data.pictures), (x) => x.placeId); this.routesOf = by(data.routes, (x) => x.placeId);
     this.trips = data.trips.filter((t) => !t.deleted); for (const t of this.trips) this.byId.set(t.id, t);
     const items = inOrder(data.tripItems.filter((i) => !i.deleted));
-    this.items = by(items, (i) => i.parentId ?? i.tripId); this.itemsAt = by(items, (i) => i.placeId);
+    this.items = by(items, (i) => i.parentId ?? i.tripId); 
     this.conflicts = data.conflicts.filter((c) => !c.answered && this.places.has(c.placeId));
   }
 
@@ -121,19 +120,12 @@ export class Library {
     return { months: [...new Set(areas.flatMap((x) => x.season!.months ?? none))].sort((a, b) => a - b), text: areas.map((x) => x.season!.text).filter(Boolean).join("; ") || undefined, from: areas[0] };
   }
   inSeason = (p: Place) => !!this.season(p)?.months?.includes(this.month);
-  linksOf = (id: string, category?: string): Link[] => (this.links.get(id) ?? none).filter((l) => l.categoryId === category);
+  linksOf = (id: string): Link[] => this.links.get(id) ?? none;
   pagesOf = (id: string): Page[] => this.pages.get(id) ?? none;
   picturesOf = (p: Place): Picture[] => this.pictures.get(p.id) ?? none;
   routes = (p: Place): Route[] => this.routesOf.get(p.id) ?? none;
-  /** Its own picture. An area without one borrows from what is in it, best rated first. */
-  cover(p: Place): Picture | undefined {
-    const own = this.picturesOf(p)[0];
-    if (own || !this.holds(p)) return own;
-    const wide = (x?: Picture) => (x ? ((x.w ?? 0) >= (x.h ?? 1) ? 2 : 1) + ((x.w ?? 0) >= 900 ? 2 : 0) : 0);
-    const best = this.below(p.id).filter((x) => this.picturesOf(x)[0])
-      .toSorted((a, b) => (this.rating(b) ?? 3) - (this.rating(a) ?? 3) || wide(this.picturesOf(b)[0]) - wide(this.picturesOf(a)[0]))[0];
-    return best && this.picturesOf(best)[0];
-  }
+  /** Its own picture. An area never borrows one from what is in it: that made it unclear which of the two was meant. */
+  cover = (p: Place): Picture | undefined => this.picturesOf(p)[0];
   at = (p: Place): [number, number] | undefined => { const l = p.locations?.find((x) => x.lat !== undefined); return l && [l.lon!, l.lat!]; };
   near(p: Place, count = 6): { place: Place; km: number }[] {
     const here = this.at(p);
@@ -146,9 +138,10 @@ export class Library {
   // ---- trips
   trip = (id: string) => this.byId.get(id);
   itemsOf = (id: string): TripItem[] => this.items.get(id) ?? none;
+  /** Trips to a place; for an area, also those to anything in it. */
   tripsOf(p: Place): Trip[] {
-    const ids = new Set((this.itemsAt.get(p.id) ?? none).map((i) => i.tripId));
-    return this.trips.filter((t) => ids.has(t.id) || t.areaIds?.includes(p.id));
+    const here = (x?: Place): boolean => !!x && (x === p || this.path(x).includes(p));
+    return this.trips.filter((t) => t.areaIds?.some((id) => here(this.places.get(id))) || this.placesIn(t.id).some(here));
   }
   tripState(t: Trip, today = new Date().toISOString().slice(0, 10)): "idea" | "planned" | "now" | "done" {
     if (t.outcome) return "done";
@@ -157,6 +150,13 @@ export class Library {
     const n = Math.min(from.length, 10), m = Math.min(to.length, 10);
     // "2026" alone says when it is planned for, not that it is going on now.
     return today.slice(0, n) < from ? "planned" : today.slice(0, m) > to ? "done" : to.length === 4 ? "planned" : "now";
+  }
+  /** What is coming, what has no date yet, and what is over, by year. */
+  tripGroups(today?: string): { name: string; trips: Trip[] }[] {
+    const state = (t: Trip) => this.tripState(t, today), when = (t: Trip) => t.date ?? "";
+    const ahead = this.trips.filter((t) => state(t) === "planned" || state(t) === "now").sort((a, b) => when(a).localeCompare(when(b)));
+    const past = by(this.trips.filter((t) => state(t) === "done").sort((a, b) => when(b).localeCompare(when(a))), (t) => t.date?.slice(0, 4) ?? "Some time ago");
+    return [{ name: "Planned", trips: ahead }, { name: "Ideas", trips: this.trips.filter((t) => state(t) === "idea") }, ...[...past].map(([name, trips]) => ({ name, trips }))].filter((g) => g.trips.length);
   }
   ticked = (i: TripItem) => (i.placeId ? (this.visits.get(i.placeId) ?? none).some((v) => v.tripId === i.tripId) : !!i.done);
   placesIn(id: string): Place[] {
@@ -167,11 +167,14 @@ export class Library {
   }
 
   // ---- finding
+  private wanted(id: string, f: Filter) {
+    const group = this.categories.get(id)?.group ?? "", narrowed = f.categories?.some((c) => this.categories.get(c)?.group === group);
+    return f.groups!.includes(group) && (!narrowed || f.categories!.includes(id));
+  }
   matches(p: Place, f: Filter): boolean {
     if (f.visited && this.visited(p) !== (f.visited === "yes")) return false;
     if (f.rating && (this.rating(p) ?? 0) < f.rating) return false;
-    if (f.groups?.length && !p.categoryIds?.some((c) => f.groups!.includes(this.categories.get(c)?.group ?? ""))) return false;
-    if (f.inSeason && !this.inSeason(p)) return false;
+    if (f.groups?.length && !p.categoryIds?.some((c) => this.wanted(c, f))) return false;
     const text = plain(f.text?.trim() ?? "");
     return !text || text.split(/\s+/).every((w) => plain([p.name, ...(p.otherNames ?? none), p.summary, p.note].join(" ")).includes(w));
   }
@@ -180,7 +183,7 @@ export class Library {
     const t = plain(text.trim());
     if (!t) return none;
     const score = (p: Place) => { const n = plain(p.name); return n.startsWith(t) ? 0 : n.includes(t) ? 1 : 2; };
-    return [...this.places.values()].filter((p) => p.state !== "rejected" && this.matches(p, { text })).sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
+    return [...this.places.values()].filter((p) => !p.state && this.matches(p, { text })).sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
   }
 }
 

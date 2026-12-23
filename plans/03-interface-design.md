@@ -21,16 +21,22 @@ Covers: R25, R26, R32, R33. Read: [../docs/data-model.md](../docs/data-model.md)
   - quick add on the phone.
 - [x] Serve them so that they open on the iPad and the phones.
 - [ ] Iterate with Anton until one direction is chosen.
-- [ ] Write the result into `docs/design.md`: colours, type, spacing, icons (with licences), light and dark, and how each view behaves.
+  - [x] Round 1: Outline, Pictures and Map. All three were too much.
+  - [x] Research into a simpler concept, and one mockup of it for browsing (round 2).
+  - [ ] Anton tries round 2 on the 13-inch iPad, the iPad mini and the phone.
+  - [ ] Round 3: adding a place, an Edit mode for every field, date and note on any visit, one conflict screen for all fields.
+- [ ] Write the result into `docs/design.md`: colours, type, spacing, icons (with licences), light and dark, and how each view behaves. *The concept, the behaviour and the research are there since round 2; the look is still missing.*
 
 ## Where it stands
 
-Round 1 is ready since 2026-12-23: three directions (Outline, Pictures, Map) in [../prototype/](../prototype/README.md), which says how to run and compare them. Anton's notes arrive in `private/mockups/feedback.jsonl`. Each round: go through the open notes, change the mockups, mark the notes as handled, and ask Anton to look again. Anton decides on the iPad and a phone; the Boox only has to be readable (high contrast).
+Round 2 is ready since 2026-12-23: one mockup of the concept in [../docs/design.md](../docs/design.md), which only browses. [../prototype/](../prototype/README.md) says how to run it. Anton's notes arrive in `private/mockups/feedback.jsonl` or in the chat. Each round: go through the open notes, change the mockup, mark the notes as handled, and ask Anton to look again. Anton decides on the iPad and a phone; the Boox only has to be readable (high contrast).
+
+Decided so far: D15 (stars), D22 (the concept), D23 (no inbox).
 
 ## Decide with Anton
 
-The direction; what home shows; lists with small pictures or tiles; how to switch between list and map; the name's icon.
+Whether the concept holds; one and two stars instead of "not for me"; the word "Ideas" for trips without a date; the name's icon (Lookout is ahead; more proposals behind the flask button).
 
 ## Done when
 
-Anton has picked a direction on the actual devices, and `docs/design.md` describes it.
+Anton has confirmed the concept on the actual devices, and `docs/design.md` describes it.

@@ -79,7 +79,7 @@
   {
    "id": "cseason00000000",
    "name": "Seasonal fields & picking",
-   "group": "Doing",
+   "group": "Activities",
    "position": 12
   }
  ],
@@ -886,8 +886,7 @@
     "ccafes000000000"
    ],
    "position": 50,
-   "parentId": "norland00000000",
-   "state": "inbox"
+   "parentId": "norland00000000"
   }
  ],
  "links": [

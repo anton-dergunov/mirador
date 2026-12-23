@@ -190,6 +190,13 @@ def lookup():
     fetch(choice)
     print("done:", sum("picture" in r for r in recs.values()), "pictures,", sum(bool(r.get("spot")) for r in recs.values()), "spots", flush=True)
 
+def tidy(out):
+    """What changed after the samples were made: there is no inbox, and "Doing" is called "Activities"."""
+    for p in out["places"]:
+        if p.get("state") == "inbox": del p["state"]
+    for c in out["categories"]:
+        if c.get("group") == "Doing": c["group"] = "Activities"
+
 def build():
     s = Samples(); n = {"pictures": 0, "spots": 0}
     out = {k: list(v.values()) for k, v in s.r.items() if k != "pictures"}
@@ -228,6 +235,7 @@ def build():
     out["conflicts"] = [{"id": "mockupconflict0", "placeId": noted["id"], "field": "note",
         "mine": {"text": text + "\nInvented example: go on a weekday.", "device": "iPad", "at": "today, 09:12"},
         "theirs": {"text": text.rsplit("\n", 1)[0] + "\nInvented example: bring lunch.", "device": "Android phone", "at": "yesterday, 21:40"}}] if noted else []
+    tidy(out)
     (OUT / "data.json").write_text(json.dumps(out, ensure_ascii=False))
     print({k: len(v) for k, v in out.items()}, n)
 

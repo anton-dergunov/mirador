@@ -15,11 +15,13 @@ import { setUpTiles } from "./tiles";
 maplibregl.setWorkerUrl(workerUrl);
 
 export interface Pad { top: number; right: number; bottom: number; left: number }
+/** Something drawn as a plain disc with a number: a country, or a trip. */
+export interface Spot { id: string; name: string; at: [number, number]; n: number }
 interface Props {
-  lib: Library; places: Place[]; countries?: Place[]; selected?: string; routes?: Route[]; names?: boolean; pad?: Pad;
+  lib: Library; places: Place[]; spots?: Spot[]; selected?: string; routes?: Route[]; names?: boolean; pad?: Pad;
   /** The map moves to show all the places again when this changes. */
   frame: string;
-  onSelect?: (id: string) => void; onMove?: (inView: Set<string>) => void; onEmpty?: () => void;
+  onSelect?: (id: string) => void;
 }
 const lineColour = "#c2255c";
 
@@ -40,7 +42,7 @@ async function drawMarker(id: string, lib: Library): Promise<ImageData | undefin
 const blank = () => ({ width: 1, height: 1, data: new Uint8Array(4) });
 
 export function MapView(props: Props) {
-  const { lib, places, countries, selected, routes, names, pad, frame } = props;
+  const { lib, places, spots, selected, routes, names, pad, frame } = props;
   const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props);
   latest.current = props;
   const { theme } = useSwitches(); const still = theme === "contrast";
@@ -52,13 +54,11 @@ export function MapView(props: Props) {
       const r = lib.rating(p), on = p.id === latest.current.selected;
       return [{ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: {
         id: p.id, name: p.name, image: `m|${p.categoryIds?.[0] ?? ""}|${lib.visited(p) ? 1 : ""}|${on ? 1 : ""}`,
-        size: on ? 0.66 : r === 5 ? 0.6 : r === 3 ? 0.46 : r === -1 ? 0.36 : 0.52, rank: on ? -9 : -(r ?? 4) } }];
+        size: on ? 0.7 : r === 5 ? 0.6 : r === 3 ? 0.46 : r && r < 3 ? 0.4 : 0.52, rank: on ? -9 : -(r ?? 4) } }];
     }),
   });
-  const lands = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: (latest.current.countries ?? []).flatMap((p) => {
-    const at = lib.at(p); const n = lib.below(p.id).length;
-    return at ? [{ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { id: p.id, name: p.name, n: n || "", r: 13 + Math.min(11, Math.sqrt(n) * 1.2) } }] : [];
-  }) });
+  const lands = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: (latest.current.spots ?? []).map(({ id, name, at, n }) => (
+    { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { id, name, n: n || "", r: 13 + Math.min(11, Math.sqrt(n) * 1.2) } })) });
   const ways = (): FeatureCollection => ({ type: "FeatureCollection", features: (latest.current.routes ?? []).map((r) => ({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: r.lines } })) });
 
   const style = () => {
@@ -85,13 +85,13 @@ export function MapView(props: Props) {
 
   const show = (moving: boolean) => {
     const m = map.current; if (!m) return;
-    const { selected, places, countries, routes, pad = { top: 40, right: 40, bottom: 40, left: 40 } } = latest.current;
+    const { selected, places, spots: discs, routes, pad = { top: 40, right: 40, bottom: 40, left: 40 } } = latest.current;
     const chosen = selected ? lib.places.get(selected) : undefined, at = chosen && lib.at(chosen);
     const opts = { duration: moving && !still ? 700 : 0, essential: true };
     const line = routes?.flatMap((r) => r.lines.flat());
     if (!line?.length && at) return void m.easeTo({ center: at, zoom: Math.max(m.getZoom(), chosen && lib.holds(chosen) ? 8 : 12.5), padding: pad, ...opts });
-    if (!line?.length && countries?.length) return void m.easeTo({ center: [12, 28], zoom: m.getContainer().clientWidth < 600 ? 1.1 : 2, padding: pad, ...opts });
-    let spots = line?.length ? line : places.flatMap((p) => { const a = lib.at(p); return a ? [a] : []; });
+    if (!line?.length && discs && (discs.length > 8 || !discs.length)) return void m.easeTo({ center: [12, 28], zoom: m.getContainer().clientWidth < 600 ? 1.1 : 2, padding: pad, ...opts });
+    let spots = line?.length ? line : discs ? discs.map((d) => d.at) : places.flatMap((p) => { const a = lib.at(p); return a ? [a] : []; });
     if (!spots.length) return;
     if (!line?.length && spots.length > 8) {          // One place far from the others shouldn't shrink the map to nothing.
       const mid = (k: 0 | 1) => spots.map((s) => s[k]).sort((a, b) => a - b)[spots.length >> 1]; const c = [mid(0), mid(1)];
@@ -99,13 +99,7 @@ export function MapView(props: Props) {
       spots = spots.filter((s) => far(s) <= d[Math.floor(d.length * 0.92)] + 0.01);
     }
     const b = spots.reduce((x, s) => x.extend(s), new maplibregl.LngLatBounds(spots[0], spots[0]));
-    m.fitBounds(b, { padding: pad, maxZoom: 14, ...opts });
-  };
-
-  const seen = () => {
-    const m = map.current; const { onMove, places, countries } = latest.current; if (!m || !onMove) return;
-    const b = m.getBounds();
-    onMove(new Set([...places, ...(countries ?? [])].filter((p) => { const a = lib.at(p); return a && b.contains(a); }).map((p) => p.id)));
+    m.fitBounds(b, { padding: pad, maxZoom: discs ? 6 : 14, ...opts });
   };
 
   useEffect(() => {
@@ -120,13 +114,12 @@ export function MapView(props: Props) {
     m.on("click", (e) => {
       const near: [maplibregl.PointLike, maplibregl.PointLike] = [[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]];
       const [hit] = m.queryRenderedFeatures(near, { layers: ["one", "many", "land", "one-name", "land-name"].filter((l) => m.getLayer(l)) });
-      if (!hit) return latest.current.onEmpty?.();
+      if (!hit) return;
       if (hit.properties.cluster) return void m.easeTo({ center: (hit.geometry as Point).coordinates as [number, number], zoom: m.getZoom() + 2.2, duration: still ? 0 : 500 });
       latest.current.onSelect?.(hit.properties.id as string);
     });
-    m.on("moveend", seen);
     show(false);
-    m.once("load", () => { show(false); seen(); });
+    m.once("load", () => show(false));
     const size = new ResizeObserver(() => m.resize()); size.observe(box.current!);
     return () => { size.disconnect(); m.remove(); map.current = undefined; };
   }, [theme]);
@@ -134,9 +127,10 @@ export function MapView(props: Props) {
   const update = () => {
     const m = map.current; if (!m?.getSource("places")) return;
     (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands()); (m.getSource("ways") as maplibregl.GeoJSONSource).setData(ways());
-    m.setLayerZoomRange("one-name", latest.current.names ? 0 : 12, 24); seen();
+    m.setLayerZoomRange("one-name", latest.current.names ? 0 : 12, 24);
   };
-  useEffect(() => { const m = map.current; if (!m) return; if (m.isStyleLoaded()) update(); else m.once("idle", update); }, [lib, places, countries, selected, routes, names]);
-  useEffect(() => { if (map.current?.loaded()) show(true); }, [frame, selected, pad?.bottom, pad?.left, pad?.right]);
+  useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("load", update); }, [lib, places, spots, selected, routes, names]);
+  // Not only when the map is idle: new places make it load again, and it would then stay where it was.
+  useEffect(() => { show(true); }, [frame, selected, pad?.bottom, pad?.left, pad?.right]);
   return <div className="map" ref={box} />;
 }

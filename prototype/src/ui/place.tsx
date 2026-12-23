@@ -1,5 +1,5 @@
-// The parts of a place's page. Each direction puts them in its own order and shape.
-import { CalendarDays, Check, ChevronRight, ExternalLink, GitCompare, MapPin, Navigation, Pencil, Plus, Search, Trash2 } from "lucide-react";
+// The parts of a place's page.
+import { CalendarDays, Check, GitCompare, Navigation, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { flag } from "../core/continents";
 import { count, date, duration, googleMaps, googleSearch, host, km, monthSpan } from "../core/format";
@@ -8,7 +8,8 @@ import type { Link, Place } from "../core/model";
 import { go } from "../core/nav";
 import { addVisit, change, setNote, setVisited } from "../core/store";
 import { CategoryIcon, linkIcon, linkKind } from "./icons";
-import { Fold, Pic, RatingControl, RatingMark, Text } from "./pieces";
+import { Fold, Pic, RatingMark, Text } from "./pieces";
+import { TripRow } from "./trip";
 
 export function Links({ links, few = 5 }: { links: Link[]; few?: number }) {
   const [all, set] = useState(false); const shown = all ? links : links.slice(0, links.length === few + 1 ? few + 1 : few);
@@ -21,7 +22,11 @@ export function Path({ lib, place }: { lib: Library; place: Place }) {
   const c = lib.country(place);
   return <nav className="path" aria-label="Where it is">{lib.path(place).map((p) => <button key={p.id} onClick={() => go({ area: p.id })}>{p === c && p.countryCode && <span className="flag">{flag(p.countryCode)} </span>}{p.name}</button>)}</nav>;
 }
-export const Kinds = ({ lib, place }: { lib: Library; place: Place }) => <span className="kinds">{(place.categoryIds ?? []).map((id) => lib.categories.get(id)!).map((c) => <span key={c.id}><CategoryIcon category={c} size={15} />{c.name}</span>)}</span>;
+/** The first category says what it is; the others are only "also". */
+export function Kinds({ lib, place }: { lib: Library; place: Place }) {
+  const [main, ...also] = (place.categoryIds ?? []).map((id) => lib.categories.get(id)!); if (!main) return null;
+  return <p className="kinds"><CategoryIcon category={main} size={16} />{main.name}{also.length > 0 && <small>also {also.map((c) => c.name).join(", ")}</small>}</p>;
+}
 
 export function MyNote({ lib, place }: { lib: Library; place: Place }) {
   const [text, set] = useState<string>(); const conflict = lib.conflict(place.id);
@@ -61,10 +66,9 @@ export function Practical({ lib, place, open }: { lib: Library; place: Place; op
   </Fold>{lib.pagesOf(place.id).map((p) => <Fold key={p.id} title={p.title}><Text>{p.body}</Text></Fold>)}</>;
 }
 
-export function Actions({ lib, place, onMap }: { lib: Library; place: Place; onMap?: () => void }) {
+export function Actions({ lib, place }: { lib: Library; place: Place }) {
   const at = lib.at(place), words = [place.name, lib.path(place).findLast((p) => lib.category(p)?.builtIn !== "group")?.name].filter(Boolean).join(", ");
   return <div className="actions"><a className="btn main" href={at ? googleMaps(at) : googleSearch(words)} target="_blank" rel="noreferrer"><Navigation size={17} />Open in Google Maps</a>
-    {onMap && at && <button className="btn" onClick={onMap}><MapPin size={17} />On my map</button>}
     <a className="btn" href={`https://www.google.com/search?q=${encodeURIComponent(words)}`} target="_blank" rel="noreferrer"><Search size={17} />Search the web</a></div>;
 }
 
@@ -75,24 +79,23 @@ export function Near({ lib, place, open }: { lib: Library; place: Place; open: (
 export function PartOf({ lib, place }: { lib: Library; place: Place }) {
   const also = (place.alsoIn ?? []).map((id) => lib.places.get(id)!).filter(Boolean), trips = lib.tripsOf(place);
   return also.length || trips.length ? <section className="part-of">{also.length > 0 && <p><small>Also in</small>{also.map((p) => <button key={p.id} className="chip" onClick={() => go({ area: p.id })}>{p.name}</button>)}</p>}
-    {trips.length > 0 && <p><small>In trips</small>{trips.map((t) => <button key={t.id} className="chip" onClick={() => go({ trip: t.id })}>{t.name}<ChevronRight size={15} /></button>)}</p>}</section> : null;
-}
-export function Credit({ lib, place }: { lib: Library; place: Place }) {
-  const p = lib.picturesOf(place)[0]; if (!p?.credit && !p?.licence) return null;
-  return <small className="credit"><a href={p.source} target="_blank" rel="noreferrer">{p.credit || "Wikimedia Commons"}{p.licence && `, ${p.licence}`}<ExternalLink size={11} /></a></small>;
+    {trips.length > 0 && <><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</>}</section> : null;
 }
 export const About = ({ place }: { place: Place }) => (place.summary ? <div className="about"><Text>{place.summary}</Text></div> : null);
 
-/** All of it in the usual order: what I think first, facts after. */
-export function PlaceBody({ lib, place, open, onMap }: { lib: Library; place: Place; open: (p: Place) => void; onMap?: () => void }) {
-  const links = lib.linksOf(place.id), programme = links.filter((l) => l.kind === "programme"), rest = links.filter((l) => l.kind !== "programme");
+/** All of it in one order: what I think first, facts after. The stars are beside the name. */
+export function PlaceBody({ lib, place, open }: { lib: Library; place: Place; open: (p: Place) => void }) {
+  const links = lib.linksOf(place.id).toSorted((a, b) => +(b.kind === "programme") - +(a.kind === "programme"));
   return <div className="place-body">
-    <div className="verdict"><RatingControl lib={lib} place={place} /><Visits lib={lib} place={place} /></div>
-    <MyNote lib={lib} place={place} /><About place={place} /><Glance lib={lib} place={place} />
-    {programme.length > 0 && <Links links={programme} />}
-    <Actions lib={lib} place={place} onMap={onMap} />
-    {rest.length > 0 && <section><h4>Links</h4><Links links={rest} /></section>}
-    <Practical lib={lib} place={place} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} /><Credit lib={lib} place={place} />
+    <Visits lib={lib} place={place} /><MyNote lib={lib} place={place} /><About place={place} /><Glance lib={lib} place={place} /><Actions lib={lib} place={place} />
+    {links.length > 0 && <section><h4>Links</h4><Links links={links} /></section>}
+    <Practical lib={lib} place={place} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} />
   </div>;
+}
+/** An area's own words, links and plans. */
+export function AreaAbout({ lib, area }: { lib: Library; area: Place }) {
+  const links = lib.linksOf(area.id);
+  return <div className="place-body"><About place={area} /><MyNote lib={lib} place={area} /><Glance lib={lib} place={area} />
+    {links.length > 0 && <section><h4>Links</h4><Links links={links} few={4} /></section>}<Practical lib={lib} place={area} /></div>;
 }
 export const areaLine = (lib: Library, p: Place) => { const n = lib.below(p.id).length, v = lib.visitedBelow(p); return `${count(n)}${v ? `, ${v} visited` : ""}`; };

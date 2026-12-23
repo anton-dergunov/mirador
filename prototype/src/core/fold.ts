@@ -1,13 +1,10 @@
-// Folding, after Org: one level of detail for the whole list, and single headings opened or closed on top of it.
-export type Level = "areas" | "names" | "short" | "all";
-export const levels: Level[] = ["areas", "names", "short", "all"];
-export type Folds = ReadonlyMap<string, "open" | "shut">;
-
-/** Is this heading (an area or a category group) open? */
-export const headingOpen = (level: Level, folds: Folds, id: string) => { const f = folds.get(id); return f ? f === "open" : level !== "areas"; };
-/** How much a place's row shows. A row opened by hand shows everything. */
-export const rowDetail = (level: Level, folds: Folds, id: string): "names" | "short" | "all" => {
-  const f = folds.get(id);
-  return f === "open" ? "all" : f === "shut" ? "names" : level === "areas" ? "names" : level;
-};
-export const toggled = (folds: Folds, id: string, open: boolean): Folds => new Map(folds).set(id, open ? "shut" : "open");
+// Folding: a list starts open or shut as a whole, and single headings are opened or closed on top of it.
+export interface Folds { open: boolean; except: ReadonlySet<string> }
+export const allOpen: Folds = { open: true, except: new Set() };
+export const allShut: Folds = { open: false, except: new Set() };
+export const isOpen = (f: Folds, id: string) => f.open !== f.except.has(id);
+export function toggled(f: Folds, id: string): Folds {
+  const except = new Set(f.except);
+  if (!except.delete(id)) except.add(id);
+  return { ...f, except };
+}

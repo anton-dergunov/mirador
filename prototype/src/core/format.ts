@@ -1,4 +1,4 @@
-import type { Place, Rating } from "./model";
+import type { Place } from "./model";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const seasons: Record<string, string> = { 21: "Spring", 22: "Summer", 23: "Autumn", 24: "Winter" };
@@ -35,8 +35,6 @@ export function monthSpan(list: number[] = []): string {
   return runs.map((r) => (r.length > 1 ? `${short(r[0])} to ${short(r.at(-1)!)}` : short(r[0]))).join(", ");
 }
 export const km = (n: number) => (n < 1 ? `${Math.round(n * 100) * 10} m` : n < 10 ? `${n.toFixed(1)} km` : `${Math.round(n)} km`);
-export const ratingNames: Partial<Record<Rating, string>> = { 5: "Exceptional", 4: "Great", 3: "Good", [-1]: "Not for me" };
-export const ratingHints: Partial<Record<Rating, string>> = { 5: "worth a journey", 4: "worth a detour", 3: "fine when I'm nearby", [-1]: "leave it out" };
 export const count = (n: number, one = "place", many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 export const googleMaps = (at: [number, number]) => `https://www.google.com/maps/search/?api=1&query=${at[1]}%2C${at[0]}`;

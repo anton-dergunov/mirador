@@ -36,7 +36,7 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 | `parentId` | its home: the area it is listed in. Empty means top level |
 | `alsoIn` | other areas that show it too |
 | `categoryIds` | none, one or several. The first one groups it in lists |
-| `state` | empty = in the collection; `inbox` = added quickly, to sort later; `proposed` = suggested by an agent; `rejected` = out of the way |
+| `state` | empty = in the collection; `proposed` = suggested by an agent; `rejected` = out of the way |
 | `stateReason` | why it was rejected, or why it is proposed |
 | `summary` | what it is, in a line or two. May be pasted, generated or looked up |
 | `note` | what I think of it, Markdown. Only I write here |
@@ -70,7 +70,7 @@ The first list, made from the vault's own headings and category note. It is agre
 | Food & drink | Cafes, Coffee shops, Tea houses, Restaurants |
 | Shopping | Markets, Shops |
 | Going out | Theatres & shows, Cinemas, Concerts & clubs |
-| Doing | Activities, Classes & workshops, Swimming & spas, Seasonal fields & picking, Experiences & festivals |
+| Activities | Activities, Classes & workshops, Swimming & spas, Seasonal fields & picking, Experiences & festivals |
 | Good for | Photography spots, Working or studying, Vegan |
 | Staying | Places to stay |
 
@@ -124,21 +124,15 @@ All of them can have a `note`, `time` and `timeEnd`, and `ifTime` for "if there 
 
 **Grouping** (R17): a list longer than the number in Settings groups itself by each place's first category. Shorter ones stay flat. Places without a category come last, without a label that calls them unfinished.
 
-**States:** only places without a state appear in lists, on the map and in counts. The inbox, proposals and rejected places each have their own view. A rejected place keeps everything it had, and new proposals are compared with it by name and location.
+**States:** only places without a state appear in lists, on the map and in counts. Proposals and rejected places each have their own view. A rejected place keeps everything it had, and new proposals are compared with it by name and location.
 
 ### Rating
 
 One rating: what I think of it now, whether I have been there or not. The history keeps earlier values.
 
-| Stored | Shown as |
-|---|---|
-| 5 | exceptional: worth a journey |
-| 4 | great: worth a detour |
-| 3 | good: fine when I'm nearby |
-| empty | not rated yet. Never read as low |
-| -1 | not for me |
+Stored as 1 to 5, and shown as that many stars. Empty means "not rated yet", and is never read as low. One and two stars are for a place that turned out not to be for me.
 
-The old notes use 5 and 4, which keep their meaning. 1 and 2 are allowed but unused, so that changing to five stars needs no conversion. Which one feels right is to be tested: [plan 17](../plans/17-open-questions.md).
+The old notes use 5 and 4, which keep their meaning.
 
 ### Dates
 

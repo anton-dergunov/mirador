@@ -50,7 +50,7 @@ export function setUpTiles() {
   addProtocol("stored", async ({ url }) => {
     const [kind, z, x, y] = url.replace("stored://", "").split("/");
     const data = await tile(kind as Kind, +z, +x, +y);
-    if (!data && kind === "terrain") throw missing();
+    if (!data && kind !== "detail") throw missing();       // The map then enlarges what it has.
     return { data: data ?? new ArrayBuffer(0) };
   });
   addProtocol("fonts", async ({ url }) => {

@@ -1,39 +1,17 @@
-/* Colours, type and shapes: one block per direction, light and dark, and one high-contrast block for e-ink. */
-:root { color-scheme: light; --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --good: #2f7d4a; --speed: .18s; }
-
-/* Outline: Rumbo's paper and dusk. */
-[data-d="outline"] {
-  --bg: #f4efe5; --surface: #fbf8f2; --sunk: #e9e1d2; --ink: #2b2620; --ink-2: #554d42; --ink-3: #7a7163; --rule: #ded4c2; --accent: #2e6a64; --on-accent: #fbf8f2; --link: #7d540f; --select: #e4ddcd;
-  --mine: #a4472b; --mine-bg: #f6e9df; --peak: #a4472b; --shadow: 0 1px 2px rgb(60 45 20 / .06), 0 6px 20px rgb(60 45 20 / .08); --radius: 10px;
+/* Colours, type and shapes: light, dark, and high contrast for e-ink. */
+:root {
+  color-scheme: light; --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --good: #2f7d4a; --speed: .18s; --radius: 10px;
+  --bg: #f7f3ea; --surface: #fdfbf6; --sunk: #ebe4d6; --ink: #2b2620; --ink-2: #554d42; --ink-3: #716859; --rule: #e0d7c6; --accent: #2e6a64; --on-accent: #fbf8f2; --link: #7d540f; --select: #e9e2d2;
+  --mine: #a4472b; --mine-bg: #f6e9df; --star: #b9770e; --shadow: 0 1px 2px rgb(60 45 20 / .06), 0 6px 20px rgb(60 45 20 / .08);
   --read: "Literata Variable", "Iowan Old Style", Georgia, serif; --ui: "IBM Plex Sans", -apple-system, system-ui, sans-serif; --title: var(--read); --fs: 16px; --fs-read: 17px; --lh: 1.58; --tw: 600;
 }
-[data-d="outline"][data-theme="dark"] {
-  --bg: #1b1814; --surface: #221e19; --sunk: #2e2922; --ink: #ebe3d5; --ink-2: #c0b6a5; --ink-3: #9d9382; --rule: #39332a; --accent: #7cc3b6; --on-accent: #1b1712; --link: #d9b26a; --select: #352f27;
-  --mine: #e39272; --mine-bg: #30241d; --peak: #e39272; --shadow: 0 8px 24px rgb(0 0 0 / .3);
+:root[data-theme="dark"] {
+  color-scheme: dark; --good: #7cc995;
+  --bg: #1b1814; --surface: #242019; --sunk: #2e2922; --ink: #ebe3d5; --ink-2: #c0b6a5; --ink-3: #9d9382; --rule: #39332a; --accent: #7cc3b6; --on-accent: #1b1712; --link: #d9b26a; --select: #352f27;
+  --mine: #e39272; --mine-bg: #30241d; --star: #e0ab4b; --shadow: 0 8px 24px rgb(0 0 0 / .3);
 }
-/* Pictures: no colour of its own, so that the photos have it all. */
-[data-d="pictures"] {
-  --bg: #ffffff; --surface: #ffffff; --sunk: #f0f0ee; --ink: #171717; --ink-2: #474747; --ink-3: #6f6f6d; --rule: #e3e3e0; --accent: #171717; --on-accent: #ffffff; --link: #171717; --select: #ececea;
-  --mine: #171717; --mine-bg: #f5f4ef; --peak: #171717; --shadow: 0 2px 6px rgb(0 0 0 / .08), 0 12px 32px rgb(0 0 0 / .12); --radius: 14px;
-  --read: "Onest Variable", -apple-system, system-ui, sans-serif; --ui: var(--read); --title: var(--read); --fs: 16px; --fs-read: 16.5px; --lh: 1.55; --tw: 650;
-}
-[data-d="pictures"][data-theme="dark"] {
-  --bg: #0f0f10; --surface: #18181a; --sunk: #232325; --ink: #f2f2f0; --ink-2: #c5c5c2; --ink-3: #989895; --rule: #2e2e31; --accent: #f2f2f0; --on-accent: #111112; --link: #f2f2f0; --select: #2a2a2d;
-  --mine: #f2f2f0; --mine-bg: #1f1f21; --peak: #f2f2f0; --shadow: 0 12px 32px rgb(0 0 0 / .5);
-}
-/* Map: cool and quiet, close to the map's own water and stone. */
-[data-d="map"] {
-  --bg: #e6ecef; --surface: #ffffff; --sunk: #edf2f4; --ink: #15232c; --ink-2: #40525d; --ink-3: #64757f; --rule: #dbe3e7; --accent: #2c5a6e; --on-accent: #ffffff; --link: #235a75; --select: #e0ebf0;
-  --mine: #b03a5b; --mine-bg: #faeef1; --peak: #b03a5b; --shadow: 0 1px 3px rgb(20 40 55 / .14), 0 8px 28px rgb(20 40 55 / .16); --radius: 12px;
-  --read: "Source Sans 3 Variable", -apple-system, system-ui, sans-serif; --ui: var(--read); --title: var(--read); --fs: 16.5px; --fs-read: 17px; --lh: 1.5; --tw: 650;
-}
-[data-d="map"][data-theme="dark"] {
-  --bg: #0f151a; --surface: #182027; --sunk: #222d35; --ink: #e8eef1; --ink-2: #b8c5cc; --ink-3: #8d9da6; --rule: #2a3740; --accent: #8fb7c9; --on-accent: #0f1b22; --link: #9cc9dd; --select: #263641;
-  --mine: #ee93ab; --mine-bg: #2c2027; --peak: #ee93ab; --shadow: 0 8px 28px rgb(0 0 0 / .45);
-}
-[data-theme="dark"] { color-scheme: dark; --good: #7cc995; }
 /* For the Boox: black on white, lines instead of shades, nothing moves. */
-[data-theme="contrast"][data-d] {
-  color-scheme: light; --bg: #fff; --surface: #fff; --sunk: #fff; --ink: #000; --ink-2: #000; --ink-3: #333; --rule: #000; --accent: #000; --on-accent: #fff; --link: #000; --select: #ddd;
-  --mine: #000; --mine-bg: #fff; --peak: #000; --good: #000; --shadow: 0 0 0 1.5px #000; --speed: 0s;
+:root[data-theme="contrast"] {
+  --bg: #fff; --surface: #fff; --sunk: #fff; --ink: #000; --ink-2: #000; --ink-3: #333; --rule: #000; --accent: #000; --on-accent: #fff; --link: #000; --select: #ddd;
+  --mine: #000; --mine-bg: #fff; --star: #000; --good: #000; --shadow: 0 0 0 1.5px #000; --speed: 0s;
 }

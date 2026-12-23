@@ -16,7 +16,7 @@ export function CategoryIcon({ category, ...rest }: { category?: Category } & Lu
 
 const colours: Record<string, [string, string]> = {
   Areas: ["#5a6472", "#a3adba"], Sights: ["#9c4a2f", "#e0987c"], Nature: ["#3f7a45", "#8cc48f"], "On the move": ["#2f6690", "#86b8de"], "Food & drink": ["#a8700f", "#e2b45c"],
-  Shopping: ["#8a4a7d", "#d29ac6"], "Going out": ["#6a4fa3", "#b7a1e6"], Doing: ["#17777a", "#6fc2c2"], "Good for": ["#566b1f", "#b3c672"], Staying: ["#6b5a48", "#c3ac93"],
+  Shopping: ["#8a4a7d", "#d29ac6"], "Going out": ["#6a4fa3", "#b7a1e6"], Activities: ["#17777a", "#6fc2c2"], "Good for": ["#566b1f", "#b3c672"], Staying: ["#6b5a48", "#c3ac93"],
 };
 export const groupColour = (group?: string, dark = false) => (colours[group ?? ""] ?? colours.Areas)[dark ? 1 : 0];
 

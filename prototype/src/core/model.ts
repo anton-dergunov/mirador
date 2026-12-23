@@ -2,10 +2,10 @@
 export interface Rec { id: string; position?: number; deleted?: boolean }
 export interface Location { label?: string; address?: string; lat?: number; lon?: number; precision?: "exact" | "approximate"; source?: string }
 export interface Fact { text: string; source?: string; checkedAt?: string }
-export type Rating = -1 | 1 | 2 | 3 | 4 | 5;
+export type Rating = 1 | 2 | 3 | 4 | 5;
 export interface Place extends Rec {
   name: string; otherNames?: string[]; parentId?: string; alsoIn?: string[]; categoryIds?: string[];
-  state?: "inbox" | "proposed" | "rejected"; stateReason?: string; summary?: string; note?: string; rating?: Rating;
+  state?: "proposed" | "rejected"; stateReason?: string; summary?: string; note?: string; rating?: Rating;
   locations?: Location[]; season?: { months?: number[]; text?: string }; duration?: { min: number; max?: number; unit: "h" | "d" };
   distanceKm?: number; ascentM?: number; facts?: Record<string, Fact>; countryCode?: string;
 }

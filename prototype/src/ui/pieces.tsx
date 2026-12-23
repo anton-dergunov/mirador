@@ -1,18 +1,18 @@
-// Small shared pieces. How they look is decided by each direction's colours and type.
-import { Ban, Check, ChevronDown, CircleCheck, Search, SlidersHorizontal, Star, Undo2, X } from "lucide-react";
+// Small shared pieces.
+import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, CircleCheck, Funnel, LayoutGrid, Rows3, Search, Star, Undo2, X } from "lucide-react";
 import { Marked } from "marked";
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { flag } from "../core/continents";
-import { levels, type Folds, type Level } from "../core/fold";
-import { ratingHints, ratingNames } from "../core/format";
+import { allOpen, allShut, toggled, type Folds } from "../core/fold";
 import { isFiltering, type Filter, type Library } from "../core/library";
 import type { Picture, Place, Rating } from "../core/model";
 import { go } from "../core/nav";
 import { dismiss, mediaBase, rate, undo, useLastChange } from "../core/store";
-import { useSwitches } from "../core/switches";
+import { setPref, usePrefs } from "../core/prefs";
 import { CategoryIcon, groupColour } from "./icons";
 
-export const wideScreen = () => innerWidth >= 900;
+/** Room for text and map side by side; otherwise the map is above the text. */
+export const wideScreen = () => innerWidth >= 900 || (innerWidth >= 640 && innerWidth > innerHeight);
 export const useWide = () => useSyncExternalStore((f) => { addEventListener("resize", f); return () => removeEventListener("resize", f); }, wideScreen);
 
 /** A place's picture, or its category's icon on a quiet ground where there is none. */
@@ -23,29 +23,14 @@ export function Pic({ lib, place, pic = lib.cover(place), big, eager }: { lib: L
   return <span className="pic none" style={{ "--c": `light-dark(${groupColour(c?.group)}, ${groupColour(c?.group, true)})` } as React.CSSProperties}>{code ? <span className="flag">{flag(code)}</span> : <CategoryIcon category={c} size={big ? 44 : 20} />}</span>;
 }
 
-export const Peak = ({ size = 13 }: { size?: number }) => <svg className="peak" width={size} height={size * 0.86} viewBox="0 0 14 12" aria-hidden><path d="M7 .8 13.4 11.4H.6Z" fill="currentColor" stroke="currentColor" strokeLinejoin="round" strokeWidth="1" /></svg>;
-/** One, two or three peaks; or stars. A place that isn't rated shows nothing, because that says nothing about it. */
-export function RatingMark({ rating, size = 12 }: { rating?: Rating; size?: number }) {
-  const { scale } = useSwitches();
-  if (!rating) return null;
-  const stars = Math.max(1, rating), text = scale === "stars" ? `${stars} of 5 stars` : (ratingNames[rating] ?? "Good");
-  return <span className={`rating r${rating}`} role="img" aria-label={text} title={text}>
-    {scale === "stars" ? Array.from({ length: stars }, (_, i) => <Star key={i} size={size} fill="currentColor" strokeWidth={0} />)
-      : rating === -1 ? <Ban size={size + 1} strokeWidth={2.2} /> : Array.from({ length: Math.max(1, rating - 2) }, (_, i) => <Peak key={i} size={size} />)}
-  </span>;
-}
+/** Filled stars only. A place that isn't rated shows nothing, because that says nothing about it. */
+export const RatingMark = ({ rating, size = 13 }: { rating?: Rating; size?: number }) => rating ? <span className="rating" role="img" aria-label={`${rating} of 5 stars`} title={`${rating} of 5 stars`}>
+  {Array.from({ length: rating }, (_, i) => <Star key={i} size={size} fill="currentColor" strokeWidth={0} />)}</span> : null;
+/** Five small stars. Tapping the present one again removes the rating. */
 export function RatingControl({ lib, place }: { lib: Library; place: Place }) {
-  const { scale } = useSwitches(); const now = lib.rating(place);
-  const set = (r: Rating) => rate(place, r === place.rating ? undefined : r);
-  if (scale === "stars") return <div className="rate stars" role="group" aria-label="Rating">
-    {([1, 2, 3, 4, 5] as Rating[]).map((r) => <button key={r} aria-pressed={now === r} aria-label={`${r} of 5`} className={now && now >= r ? "on" : ""} onClick={() => set(r)}><Star size={24} strokeWidth={1.6} fill={now && now >= r ? "currentColor" : "none"} /></button>)}
-    <span className="hint">{now ? "" : "Not rated yet"}</span>
-  </div>;
-  return <div className="rate" role="group" aria-label="Rating">
-    <div className="seg">{([-1, 3, 4, 5] as Rating[]).map((r) => <button key={r} aria-pressed={now === r} aria-label={ratingNames[r]} onClick={() => set(r)}>
-      {r === -1 ? <Ban size={17} /> : <span className="peaks">{Array.from({ length: r - 2 }, (_, i) => <Peak key={i} size={14} />)}</span>}</button>)}</div>
-    <span className="hint">{now ? <><b>{ratingNames[now]}</b>{ratingHints[now] && `, ${ratingHints[now]}`}</> : "Not rated yet"}</span>
-  </div>;
+  const now = lib.rating(place) ?? 0;
+  return <div className="rate" role="group" aria-label="Rating">{([1, 2, 3, 4, 5] as Rating[]).map((r) => <button key={r} aria-pressed={now === r} aria-label={`${r} of 5`} className={now >= r ? "on" : ""} onClick={() => rate(place, r === place.rating ? undefined : r)}>
+    <Star size={19} strokeWidth={1.6} fill={now >= r ? "currentColor" : "none"} /></button>)}</div>;
 }
 export const VisitedMark = ({ on }: { on: boolean }) => (on ? <span className="visited" role="img" aria-label="Visited" title="Visited"><CircleCheck size={16} strokeWidth={2.2} /></span> : null);
 
@@ -62,42 +47,53 @@ export function Text({ children, inline }: { children: string; inline?: boolean 
   return inline ? <span className="text" onClick={click} dangerouslySetInnerHTML={{ __html: safe }} /> : <div className="text" onClick={click} dangerouslySetInnerHTML={{ __html: safe }} />;
 }
 
-// ---- lists: the level of detail, and what is folded. Kept per list while the app is open.
-const kept = new Map<string, { level: Level; folds: Folds }>(); const watchers = new Set<() => void>();
-export function useFolding(key: string, start: Level) {
-  const read = () => kept.get(key) ?? kept.set(key, { level: start, folds: new Map() }).get(key)!;
-  const now = useSyncExternalStore((f) => (watchers.add(f), () => void watchers.delete(f)), read);
-  const put = (x: Partial<typeof now>) => { kept.set(key, { ...read(), ...x }); watchers.forEach((f) => f()); };
-  return { ...now, setLevel: (level: Level) => put({ level, folds: new Map() }), setFolds: (folds: Folds) => put({ folds }) };
+// ---- lists: what is folded, and how far they were scrolled. Kept per list while the app is open.
+const kept = new Map<string, Folds>(); const watchers = new Set<() => void>();
+export function useFolding(key: string, start: Folds) {
+  const now = useSyncExternalStore((f) => (watchers.add(f), () => void watchers.delete(f)), () => kept.get(key) ?? start);
+  const put = (f: Folds) => { kept.set(key, f); watchers.forEach((x) => x()); };
+  return { folds: now, toggle: (id: string) => put(toggled(now, id)), setAll: (open: boolean) => put(open ? allOpen : allShut) };
 }
-const levelNames: Record<Level, string> = { areas: "Areas", names: "Names", short: "Short", all: "All" };
-export const LevelControl = ({ level, set, areas }: { level: Level; set: (l: Level) => void; areas: boolean }) => <div className="seg levels" role="group" aria-label="Level of detail">
-  {levels.filter((l) => areas || l !== "areas").map((l) => <button key={l} aria-pressed={level === l || (!areas && level === "areas" && l === "names")} onClick={() => set(l)}>{levelNames[l]}</button>)}
-</div>;
+const scrolled = new Map<string, number>();
+/** A page that scrolls. With `keep` it comes back where it was left; `reveal` also makes sure that the last opened place is in sight. */
+export function Scroll({ keep, reveal, children }: { keep?: string; reveal?: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { ref.current!.scrollTop = (keep && scrolled.get(keep)) || 0; if (reveal) ref.current!.querySelector(".last")?.scrollIntoView({ block: "nearest" }); }, [keep]);
+  return <div className="scroll" ref={ref} onScroll={(e) => { if (keep) scrolled.set(keep, e.currentTarget.scrollTop); }}>{children}</div>;
+}
+/** The row above a list: how it is shown, and fold or unfold everything. */
+export function ListTools({ folds, setAll }: { folds?: Folds; setAll?: (open: boolean) => void }) {
+  const { layout } = usePrefs(), open = !!folds && (folds.open || folds.except.size > 0);
+  return <div className="list-tools"><div className="seg" role="group" aria-label="Show as">
+    <button aria-pressed={layout === "rows"} onClick={() => setPref("layout", "rows")}><Rows3 size={17} />Rows</button><button aria-pressed={layout === "tiles"} onClick={() => setPref("layout", "tiles")}><LayoutGrid size={17} />Tiles</button></div>
+    {folds && setAll && <button className="quiet-btn" onClick={() => setAll(!open)}>{open ? <ChevronsDownUp size={17} /> : <ChevronsUpDown size={17} />}{open ? "Fold all" : "Unfold all"}</button>}</div>;
+}
 
 let filter: Filter = {}; const filterWatchers = new Set<() => void>();
 export const setFilter = (f: Filter) => { filter = f; filterWatchers.forEach((x) => x()); };
 export const useFilter = () => useSyncExternalStore((f) => (filterWatchers.add(f), () => void filterWatchers.delete(f)), () => filter);
-export function FilterButton() {
-  const f = useFilter(); const [open, setOpen] = useState(false); const n = +!!f.visited + +!!f.rating + (f.groups?.length ?? 0) + +!!f.inSeason;
-  return <><button className={`round ${n ? "on" : ""}`} aria-label="Filter" onClick={() => setOpen(true)}><SlidersHorizontal size={20} />{n > 0 && <i>{n}</i>}</button>
-    {open && <Sheet title="Show only" close={() => setOpen(false)}><Filters /></Sheet>}</>;
+export function FilterButton({ lib }: { lib: Library }) {
+  const f = useFilter(); const [open, setOpen] = useState(false); const n = +!!f.visited + +!!f.rating + (f.groups?.length ?? 0);
+  return <><button className="bar-btn" aria-pressed={n > 0} onClick={() => setOpen(true)}><Funnel size={18} /><span>Filter</span>{n > 0 && <i>{n}</i>}</button>
+    {open && <Sheet title="Show only" close={() => setOpen(false)}><Filters lib={lib} /></Sheet>}</>;
 }
-export function Filters() {
-  const f = useFilter(); const { scale } = useSwitches(); const { visited, rating, groups = [], inSeason } = f;
-  const Chip = ({ on, set, children }: { on: boolean; set: () => void; children: ReactNode }) => <button className="chip" aria-pressed={on} onClick={set}>{on && <Check size={15} />}{children}</button>;
+const Chip = ({ on, set, children }: { on: boolean; set: () => void; children: ReactNode }) => <button className="chip" aria-pressed={on} onClick={set}>{on && <Check size={15} />}{children}</button>;
+export function Filters({ lib }: { lib: Library }) {
+  const f = useFilter(); const { visited, rating, groups = [], categories = [] } = f; const all = [...lib.categories.values()].filter((c) => !c.builtIn);
+  const flip = (list: string[], x: string) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
   return <div className="filters">
+    <h4>Type of place</h4><div className="chips">{[...new Set(all.map((c) => c.group))].map((g) => <Chip key={g} on={groups.includes(g)} set={() => setFilter({ ...f, groups: flip(groups, g), categories: categories.filter((c) => lib.categories.get(c)?.group !== g) })}>{g}</Chip>)}</div>
+    {groups.map((g) => { const inside = all.filter((c) => c.group === g); return inside.length > 1 && <div className="narrow-types" key={g}><small>{g}: everything, or only</small><div className="chips">{inside.map((c) => <Chip key={c.id} on={categories.includes(c.id)} set={() => setFilter({ ...f, categories: flip(categories, c.id) })}><CategoryIcon category={c} size={16} />{c.name}</Chip>)}</div></div>; })}
     <h4>Been there</h4><div className="chips"><Chip on={visited === "no"} set={() => setFilter({ ...f, visited: visited === "no" ? undefined : "no" })}>Not visited</Chip><Chip on={visited === "yes"} set={() => setFilter({ ...f, visited: visited === "yes" ? undefined : "yes" })}>Visited</Chip></div>
-    <h4>Rating</h4><div className="chips">{([3, 4, 5] as Rating[]).map((r) => <Chip key={r} on={rating === r} set={() => setFilter({ ...f, rating: rating === r ? undefined : r })}><RatingMark rating={r} />{scale === "stars" ? "" : ratingNames[r]}{r < 5 && " or better"}</Chip>)}</div>
-    <h4>When</h4><div className="chips"><Chip on={!!inSeason} set={() => setFilter({ ...f, inSeason: !inSeason })}>In season now</Chip></div>
-    <h4>What</h4><div className="chips">{["Sights", "Nature", "On the move", "Food & drink", "Shopping", "Going out", "Doing", "Good for", "Staying"].map((g) => <Chip key={g} on={groups.includes(g)} set={() => setFilter({ ...f, groups: groups.includes(g) ? groups.filter((x) => x !== g) : [...groups, g] })}>{g}</Chip>)}</div>
+    <h4>Rating</h4><div className="chips">{([3, 4, 5] as Rating[]).map((r) => <Chip key={r} on={rating === r} set={() => setFilter({ ...f, rating: rating === r ? undefined : r })}><RatingMark rating={r} />{r < 5 && "or more"}</Chip>)}</div>
     {isFiltering(f) && <button className="plain" onClick={() => setFilter({})}>Show everything</button>}
   </div>;
 }
 /** What is being filtered, said above the list, with a way out. */
-export function FilterNote({ shown }: { shown: number }) {
+export function FilterNote({ lib, shown }: { lib: Library; shown: number }) {
   const f = useFilter(); if (!isFiltering(f)) return null;
-  const what = [f.visited && (f.visited === "yes" ? "visited" : "not visited"), f.rating && `${(ratingNames[f.rating] ?? "").toLowerCase()}${f.rating < 5 ? " or better" : ""}`, f.inSeason && "in season", ...(f.groups ?? []).map((g) => g.toLowerCase())].filter(Boolean).join(", ");
+  const types = (f.groups ?? []).flatMap((g) => { const only = (f.categories ?? []).map((c) => lib.categories.get(c)!).filter((c) => c.group === g); return only.length ? only.map((c) => c.name) : [g]; });
+  const what = [...types.map((t) => t.toLowerCase()), f.visited && (f.visited === "yes" ? "visited" : "not visited"), f.rating && `${f.rating} stars${f.rating < 5 ? " or more" : ""}`].filter(Boolean).join(", ");
   return <p className="filter-note"><span>{shown} shown: {what}</span><button className="plain" onClick={() => setFilter({})}>Show everything</button></p>;
 }
 export const SearchField = ({ value, set, focus }: { value: string; set: (s: string) => void; focus?: boolean }) => <label className="search"><Search size={19} /><input type="search" enterKeyHint="search" placeholder="Search places and notes" value={value} autoFocus={focus} onChange={(e) => set(e.target.value)} />

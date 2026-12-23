@@ -4,15 +4,10 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 ## The rating scale
 
-**Now (provisional, D15):** exceptional, great, good, and "not for me". Anton expects to use this in practice, but five stars are more usual, so this isn't certain.
+**Now (D15):** one to five stars, with one and two for a place that turned out not to be for me.
 
-- **Try:** show both in the mockups (03). Then build the present choice (07), with the other behind a switch in Settings, and rate about 30 real UK places once they are imported (08).
-- **Look for:**
-  - Is there a place that falls between two levels?
-  - Does "good" get used, or does it feel too low for a place that was picked by hand?
-  - With two days somewhere, does "exceptional" leave a useful number of places: neither one nor half of the list?
-  - Is one negative level enough?
-- **To change it:** nothing to convert. Ratings are stored as -1 and 3 to 5; five stars add 1 and 2. Only the control and the filter change.
+- **Try:** rate about 30 real UK places once they are imported (08).
+- **Look for:** do one and two stars really say "not for me", or is a separate mark missing? Are three stars used, or do they feel too low for a place that was picked by hand? With two days somewhere, do five stars leave a useful number of places?
 
 ## One rating
 

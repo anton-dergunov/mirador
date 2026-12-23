@@ -46,7 +46,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | # | Requirement | Sessions |
 |---|---|---|
 | R25 | Lists in the style of Rumbo; tapping a place opens its details | 03, 06 |
-| R26 | Fold and expand like Org mode in Emacs, at a level of detail I choose: names only, short descriptions, or everything | 03, 06 |
+| R26 | Fold and expand like Org mode in Emacs. The first version folds headings, and shows each place with its name and one line; more levels of detail only if they are missed | 03, 06 |
 | R27 | Browse by country and region | 06 |
 | R28 | Browse on a map, with pinch and zoom | 09 |
 | R29 | See what is near me, or near a chosen place, and how far it is | 09 |
@@ -76,7 +76,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 
 | # | Requirement | Sessions |
 |---|---|---|
-| R44 | Adding a place is quick, also on the phone while I am out: capture it as it comes, and put it in order later | 07 |
+| R44 | Adding a place is quick, also on the phone while I am out. It goes straight to its area, with as much as possible worked out for me; there is no inbox to sort later | 07 |
 | R45 | Add from a pasted link, such as an Instagram reel or an article | 07, 11 |
 | R46 | Help with filling in an entry: find its location, pictures, links and practical facts, and put them in a tidy format | 11 |
 | R47 | Choose a picture from several candidates inside the app, or upload my own. A random picture isn't good enough. Full size is fine | 10 |

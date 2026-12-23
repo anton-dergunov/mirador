@@ -2,14 +2,12 @@
 import { useSyncExternalStore } from "react";
 
 export const options = {
-  d: ["outline", "pictures", "map"],
   theme: ["light", "dark", "contrast"],
-  scale: ["levels", "stars"],
   ratings: ["real", "filled"],
   group: ["10", "20", "30", "off"],
 } as const;
 export type Switches = { [K in keyof typeof options]: (typeof options)[K][number] };
-const start: Switches = { d: "outline", theme: "light", scale: "levels", ratings: "real", group: "30" };
+const start: Switches = { theme: "light", ratings: "real", group: "30" };
 const KEY = "mirador-mockup-switches";
 
 function read(): Switches {
@@ -23,7 +21,7 @@ function read(): Switches {
 }
 let now = typeof window === "undefined" ? start : read();
 const listeners = new Set<() => void>();
-const apply = () => { const r = document.documentElement; r.dataset.d = now.d; r.dataset.theme = now.theme; };
+const apply = () => { document.documentElement.dataset.theme = now.theme; };
 export function setSwitch<K extends keyof Switches>(key: K, value: Switches[K]) {
   now = { ...now, [key]: value };
   localStorage.setItem(KEY, JSON.stringify(now));

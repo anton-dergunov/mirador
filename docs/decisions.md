@@ -32,19 +32,23 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D14. One list of categories in broad groups, and no separate kind.** Kinds and categories said mostly the same thing ("cafe", "walk"). The broad group does the job of the kind in filters. A place can have no category, or several.
 
-**D15. One rating, from "not for me" to "exceptional".** It says what Anton thinks of the place now, visited or not; the history keeps earlier values. Three positive levels and a negative one, stored as 5, 4, 3 and -1, so that the old 5s and 4s keep their values and five stars would need no conversion. **The scale is provisional:** Anton isn't sure yet, and tests it ([plan 17](../plans/17-open-questions.md)).
+**D15. One rating, one to five stars.** It says what Anton thinks of the place now, visited or not; the history keeps earlier values. **Changed the same day, in session 03:** the first idea was three positive levels and "not for me", drawn as peaks. Anton found ordinary stars cleaner, and they take less room. One and two stars now do the job of "not for me", so there is no separate negative value *(this last part is an assumption, to be confirmed)*. The old 5s and 4s keep their values.
 
 **D16. Visited means that there is a visit**, with or without a date. No separate switch. Approximate dates (year, season, month, "about") are stored in EDTF, a standard for them.
 
 **D17. A trip is a foldable outline, with alternatives inside it.** Options, days, headings, places and lines of text, as deep as needed. A plan without dates is a trip without dates. Separate trips for each alternative were considered; shared days would have to be edited in each. Places are never copied into a trip.
 
-**D18. A rejected place keeps its record**, in a state that hides it everywhere else. So does an inbox entry and an agent's proposal, each with its own view.
+**D18. A rejected place keeps its record**, in a state that hides it everywhere else. So does an agent's proposal. Each has its own view. There is no inbox (D23).
 
 **D19. The stack: Python, FastAPI and SQLite; React and TypeScript; MapLibre** (settles P1). The record types are defined once, in Python, and the TypeScript types are generated from them. The records are in one generic table with their content as JSON, because the model will keep growing optional fields, and sync, history and export are then written once. The details are in [architecture.md](architecture.md).
 
 **D20. Conflicts are found field by field** (refines D5). A device sends the old and new value of each field it changed. If the server's value is still the old one, there is no conflict, even when another field of the same place was changed elsewhere. A real conflict becomes a record of its own, so any device can show it and answer. Order never asks, and lists of categories or areas are combined.
 
 **D21. History is kept per field, with one-step undo of any change.** Watchlist keeps versions of its whole catalogue instead; here the history of a single place matters more, and the data is small.
+
+**D22. One simple interface: text beside the map.** Two tabs, Places and Trips, and a button that shows or hides the map. The text shows one thing at a time, and the map always shows the same thing. Chosen by Anton after three richer mockups (an outline, an album, a map with panels) had each been too much: too many ways to the same thing, and list, map and place not connected. Features are added when their absence is felt. The details, the research and the layouts not chosen are in [design.md](design.md).
+
+**D23. No inbox.** Anton has one in other apps and doesn't use it: it only adds a second step. A new place goes straight to an area, worked out from what is open or from its location. If none can be worked out, it stands at the top level under "Elsewhere", with everything else that belongs to no country, and nothing marks it as unfinished. An inbox would make sense only for places that arrive by themselves; agents' proposals have their own state for that.
 
 ## Proposed, not settled
 

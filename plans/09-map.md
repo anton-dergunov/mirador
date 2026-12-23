@@ -10,7 +10,8 @@ Covers: R21, R28 to R30, R36, R39 to R41, R75, R76. Read: "Learned from the offl
 
 - [ ] All places on the map, grouped when crowded; visited, kind and rating visible at a glance.
 - [ ] The same filters as in the lists.
-- [ ] Tap a marker for a short view, then the full place, without losing the map.
+- [ ] Tap a marker to open the place in the text beside the map (D22).
+- [ ] Decide with Anton whether the list should follow when the map is moved, for example with a button "Only what is on the map".
 - [ ] Near me, and near a chosen place, with distances, as a list and on the map.
 - [ ] Download areas, see their size, update and remove them.
 - [ ] The map from the internet where no area is downloaded, and a switch to use only stored maps (R76).

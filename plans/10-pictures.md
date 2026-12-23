@@ -12,7 +12,8 @@ Covers: R32, R35, R47. Read: `fetch_place_images.py`, described in [../docs/refe
 - [ ] Choose one, ask for more, paste an address, upload my own, or have none.
 - [ ] Go through the places without a picture one after another.
 - [ ] Keep the full size on the server, stored by checksum, and a size that suits the screen on each device, available offline. A picture added offline waits with its record.
-- [ ] Keep the source with each picture.
+- [ ] Keep the source with each picture, in the record only: the app shows no credits.
+- [ ] One characteristic picture for each country, chosen on purpose and never borrowed from a place in it.
 
 Pictures that came with the import are already chosen and are not offered for review.
 

@@ -1,25 +1,26 @@
-// Where we are, in the address: #/area/ID/place/ID?map. Back and forward are the browser's own.
+// Where we are, in the address: #/area/ID/place/ID. Back and forward are the browser's own.
 import { useSyncExternalStore } from "react";
 
-export type View = "home" | "trips" | "inbox" | "search" | "conflict" | "icons";
-export interface Where { view: View; area?: string; place?: string; trip?: string; map?: boolean }
+export type View = "home" | "trips" | "conflict" | "icons";
+export interface Where { view: View; area?: string; place?: string; trip?: string }
+export type Tab = "places" | "trips";
 
 export function parse(hash: string): Where {
-  const [path, query] = hash.replace(/^#\/?/, "").split("?");
-  const parts = path.split("/").filter(Boolean); const w: Where = { view: "home" };
+  const parts = hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean); const w: Where = { view: "home" };
   for (let i = 0; i < parts.length; i++) {
     const k = parts[i];
     if (k === "area" || k === "place" || k === "trip") w[k] = parts[++i];
-    else if (["trips", "inbox", "search", "conflict", "icons"].includes(k)) w.view = k as View;
+    else if (["trips", "conflict", "icons"].includes(k)) w.view = k as View;
   }
-  if (query?.split("&").includes("map")) w.map = true;
   return w;
 }
-export const write = (w: Where) => "#/" + [w.view !== "home" && w.view, w.area && `area/${w.area}`, w.trip && `trip/${w.trip}`, w.place && `place/${w.place}`].filter(Boolean).join("/") + (w.map ? "?map" : "");
+export const write = (w: Where) => "#/" + [w.view !== "home" && w.view, w.area && `area/${w.area}`, w.trip && `trip/${w.trip}`, w.place && `place/${w.place}`].filter(Boolean).join("/");
+export const tabOf = (w: Where): Tab => (w.view === "trips" || w.trip ? "trips" : "places");
 
 let now: Where = typeof location === "undefined" ? { view: "home" } : parse(location.hash);
+const last: Record<Tab, Where> = { places: { view: "home" }, trips: { view: "trips" } }; last[tabOf(now)] = now;
 const listeners = new Set<() => void>();
-const tell = () => { now = parse(location.hash); listeners.forEach((f) => f()); };
+const tell = () => { now = parse(location.hash); last[tabOf(now)] = now; listeners.forEach((f) => f()); };
 if (typeof window !== "undefined") addEventListener("popstate", tell);
 let depth = 0;
 export function go(w: Partial<Where>, how: "push" | "replace" = "push") {
@@ -30,5 +31,7 @@ export function go(w: Partial<Where>, how: "push" | "replace" = "push") {
 }
 /** One step back; from a page opened directly, to where it belongs. */
 export function back(up: Partial<Where>) { if (history.state?.depth) history.back(); else go(up, "replace"); }
+/** The other tab opens where it was left; the present one goes to its top. */
+export const goTab = (tab: Tab) => go(tab === tabOf(now) ? { view: tab === "trips" ? "trips" : "home" } : last[tab]);
 export const where = () => now;
 export const useWhere = () => useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), () => now);

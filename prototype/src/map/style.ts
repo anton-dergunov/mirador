@@ -39,7 +39,7 @@ export function buildStyle(theme: "light" | "dark" | "contrast", globe: boolean)
     sky: { "sky-color": dark ? "#0c1118" : "#a9cbe6", "horizon-color": dark ? "#1a222d" : "#eef4f8", "fog-color": dark ? "#1a222d" : "#eef4f8",
       "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 0.8, 7, 0] },
     sources: {
-      world: { type: "vector", tiles: ["stored://world/{z}/{x}/{y}"], minzoom: 0, maxzoom: 6,
+      world: { type: "vector", tiles: ["stored://world/{z}/{x}/{y}"], minzoom: 0, maxzoom: 7,
         attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>' },
       detail: { type: "vector", tiles: ["stored://detail/{z}/{x}/{y}"], minzoom: 7, maxzoom: DETAIL },
       terrain: { type: "raster-dem", tiles: ["stored://terrain/{z}/{x}/{y}"], encoding: "terrarium", tileSize: 512, minzoom: 8, maxzoom: 12,
