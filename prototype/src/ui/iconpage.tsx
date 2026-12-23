@@ -1,0 +1,12 @@
+// Proposals for the app's icon. A mirador is a place with a view: a lookout, or a glazed balcony.
+import { back } from "../core/nav";
+import { ArrowLeft } from "lucide-react";
+const drawings: [string, string, string][] = [
+  ["Lookout", "Three peaks, as in the ratings, seen from a terrace", '<rect width="100" height="100" fill="#1f4e5f"/><circle cx="70" cy="28" r="9" fill="#f2c14e"/><path d="M8 72 30 38l12 18 14-24 36 40Z" fill="#dfe9e6"/><path d="M0 72h100v28H0Z" fill="#12323e"/><path d="M12 72v14M31 72v14M50 72v14M69 72v14M88 72v14" stroke="#dfe9e6" stroke-width="3.4"/><path d="M0 86.500h100" stroke="#dfe9e6" stroke-width="3.400"/>'],
+  ["Balcony window", "The arched window of a mirador, with a horizon in it", '<rect width="100" height="100" fill="#f1e7d3"/><path d="M24 84V46a26 26 0 0 1 52 0v38Z" fill="#7fb4c4"/><path d="M24 66c12-9 20-8 28-1s15 6 24-3v22H24Z" fill="#2f6b4f"/><circle cx="61" cy="43" r="6.500" fill="#f5d06f"/><path d="M50 20v64M24 56h52M24 84V46a26 26 0 0 1 52 0v38Z" fill="none" stroke="#7a3b22" stroke-width="5"/><path d="M17 84h66" stroke="#7a3b22" stroke-width="7" stroke-linecap="round"/>'],
+  ["Peak and pin", "A place on the map that is worth the climb", '<rect width="100" height="100" fill="#c8512f"/><path d="M50 90C33 68 22 56 22 41a28 28 0 0 1 56 0c0 15-11 27-28 49Z" fill="#fff6ea"/><path d="M31 53 44 31l7 11 5-8 13 19Z" fill="#c8512f"/>'],
+  ["M as a ridge", "The first letter as two summits, quiet enough for any screen", '<rect width="100" height="100" fill="#16222b"/><path d="M16 78 36 26l14 27 14-27 20 52" fill="none" stroke="#e9f1f0" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><circle cx="50" cy="26" r="6" fill="#f2a541"/>'],
+];
+const Drawn = ({ svg, size }: { svg: string; size: number }) => <svg viewBox="0 0 100 100" width={size} height={size} style={{ borderRadius: size * 0.225, flex: "none" }} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />;
+export const IconPage = () => <div className="icon-page"><button className="round" aria-label="Back" onClick={() => back({})}><ArrowLeft size={22} /></button><h1 data-title>Icon proposals</h1><p className="quiet">Tell me which one with a note, or what is wrong with all of them.</p>
+  {drawings.map(([name, why, svg]) => <section key={name}><Drawn svg={svg} size={120} /><Drawn svg={svg} size={60} /><Drawn svg={svg} size={29} /><div><b>{name}</b><p>{why}</p></div></section>)}</div>;

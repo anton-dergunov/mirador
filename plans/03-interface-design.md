@@ -8,8 +8,8 @@ Covers: R25, R26, R32, R33. Read: [../docs/data-model.md](../docs/data-model.md)
 
 ## Steps
 
-- [ ] Prepare sample content in `private/`, with real pictures, so that the mockups can be judged properly. `private/samples/` already has about 890 records made from the real notes (`load.py` turns them into plain records); they need pictures.
-- [ ] Mock up two or three directions of the main screens, for the tablet sideways and the phone upright:
+- [x] Prepare sample content in `private/`, with real pictures, so that the mockups can be judged properly. `private/samples/` already has about 890 records made from the real notes (`load.py` turns them into plain records); they need pictures.
+- [x] Mock up two or three directions of the main screens, for the tablet sideways and the phone upright:
   - home: where the app opens;
   - a country with its regions, folded at each level of detail;
   - a long list grouped by category, and a short flat one;
@@ -19,9 +19,13 @@ Covers: R25, R26, R32, R33. Read: [../docs/data-model.md](../docs/data-model.md)
   - the rating, both ways: three levels and a minus, and five stars;
   - the question on a conflict, with both versions of one field;
   - quick add on the phone.
-- [ ] Serve them so that they open on the iPad and the phones.
+- [x] Serve them so that they open on the iPad and the phones.
 - [ ] Iterate with Anton until one direction is chosen.
 - [ ] Write the result into `docs/design.md`: colours, type, spacing, icons (with licences), light and dark, and how each view behaves.
+
+## Where it stands
+
+Round 1 is ready since 2026-12-23: three directions (Outline, Pictures, Map) in [../prototype/](../prototype/README.md), which says how to run and compare them. Anton's notes arrive in `private/mockups/feedback.jsonl`. Each round: go through the open notes, change the mockups, mark the notes as handled, and ask Anton to look again. Anton decides on the iPad and a phone; the Boox only has to be readable (high contrast).
 
 ## Decide with Anton
 

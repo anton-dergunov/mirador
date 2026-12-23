@@ -1,0 +1,142 @@
+// The map with my places. Markers carry the category's icon; a tick means visited; the size follows the rating.
+import * as maplibregl from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import "maplibre-gl/dist/maplibre-gl.css";
+import type { FeatureCollection, Point } from "geojson";
+import { useEffect, useRef } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { Library } from "../core/library";
+import type { Place, Route } from "../core/model";
+import { useSwitches } from "../core/switches";
+import { CategoryIcon, groupColour } from "../ui/icons";
+import { buildStyle } from "./style";
+import { setUpTiles } from "./tiles";
+
+maplibregl.setWorkerUrl(workerUrl);
+
+export interface Pad { top: number; right: number; bottom: number; left: number }
+interface Props {
+  lib: Library; places: Place[]; countries?: Place[]; selected?: string; routes?: Route[]; names?: boolean; pad?: Pad;
+  /** The map moves to show all the places again when this changes. */
+  frame: string;
+  onSelect?: (id: string) => void; onMove?: (inView: Set<string>) => void; onEmpty?: () => void;
+}
+const lineColour = "#c2255c";
+
+/** One marker as an image: a disc in the group's colour, the category's icon, and a tick when visited. */
+async function drawMarker(id: string, lib: Library): Promise<ImageData | undefined> {
+  const [, category, visited, chosen] = id.split("|"); const c = lib.categories.get(category);
+  const theme = document.documentElement.dataset.theme!; const paper = theme === "dark" ? "#14171b" : "#ffffff";
+  const colour = theme === "contrast" ? "#000000" : groupColour(c?.group, theme === "dark");
+  const icon = renderToStaticMarkup(<CategoryIcon category={c} size={30} color={chosen ? colour : paper} strokeWidth={2.2} />).replace("<svg", '<svg x="17" y="17"');
+  const tick = visited ? `<circle cx="51" cy="14" r="11" fill="${paper}"/><circle cx="51" cy="14" r="9" fill="${theme === "contrast" ? "#000" : "#2f8a4f"}"/><path d="M46.8 14.4l3 3 5.6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="26" fill="${chosen ? paper : colour}" stroke="${chosen ? colour : paper}" stroke-width="${chosen ? 6 : 4}"/>${icon}${tick}</svg>`;
+  const img = new Image(64, 64); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await img.decode();
+  const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }); const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(img, 0, 0, 64, 64);
+  return ctx.getImageData(0, 0, 64, 64);
+}
+const blank = () => ({ width: 1, height: 1, data: new Uint8Array(4) });
+
+export function MapView(props: Props) {
+  const { lib, places, countries, selected, routes, names, pad, frame } = props;
+  const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props);
+  latest.current = props;
+  const { theme } = useSwitches(); const still = theme === "contrast";
+
+  const points = (): FeatureCollection<Point> => ({
+    type: "FeatureCollection",
+    features: latest.current.places.flatMap((p) => {
+      const at = lib.at(p); if (!at) return [];
+      const r = lib.rating(p), on = p.id === latest.current.selected;
+      return [{ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: {
+        id: p.id, name: p.name, image: `m|${p.categoryIds?.[0] ?? ""}|${lib.visited(p) ? 1 : ""}|${on ? 1 : ""}`,
+        size: on ? 0.66 : r === 5 ? 0.6 : r === 3 ? 0.46 : r === -1 ? 0.36 : 0.52, rank: on ? -9 : -(r ?? 4) } }];
+    }),
+  });
+  const lands = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: (latest.current.countries ?? []).flatMap((p) => {
+    const at = lib.at(p); const n = lib.below(p.id).length;
+    return at ? [{ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { id: p.id, name: p.name, n: n || "", r: 13 + Math.min(11, Math.sqrt(n) * 1.2) } }] : [];
+  }) });
+  const ways = (): FeatureCollection => ({ type: "FeatureCollection", features: (latest.current.routes ?? []).map((r) => ({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: r.lines } })) });
+
+  const style = () => {
+    const s = buildStyle(theme, true); const dark = theme === "dark";
+    const ink = dark ? "#f0f2f5" : "#22272e", halo = dark ? "#14171b" : "#ffffff", main = still ? "#000000" : dark ? "#8fb7c9" : "#2c5a6e";
+    const label = { "text-font": ["Noto Sans Medium"], "text-size": 12.5, "text-anchor": "top" as const, "text-offset": [0, 1.35] as [number, number], "text-max-width": 9 };
+    Object.assign(s.sources, {
+      ways: { type: "geojson", data: ways() }, lands: { type: "geojson", data: lands() },
+      places: { type: "geojson", data: points(), cluster: true, clusterRadius: 34, clusterMaxZoom: 13 },
+    });
+    s.layers.push(
+      { id: "way-edge", type: "line", source: "ways", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": halo, "line-width": 7, "line-opacity": 0.85 } },
+      { id: "way", type: "line", source: "ways", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": still ? "#000" : lineColour, "line-width": 3.5 } },
+      { id: "land", type: "circle", source: "lands", layout: { "circle-sort-key": ["get", "r"] }, paint: { "circle-color": main, "circle-radius": ["get", "r"], "circle-stroke-width": 2, "circle-stroke-color": halo } },
+      { id: "land-n", type: "symbol", source: "lands", layout: { "text-field": ["to-string", ["get", "n"]], "text-font": ["Noto Sans Medium"], "text-size": 13, "text-allow-overlap": true }, paint: { "text-color": halo } },
+      { id: "land-name", type: "symbol", source: "lands", layout: { ...label, "text-field": ["get", "name"], "text-offset": [0, 1.7], "symbol-sort-key": ["-", 0, ["get", "r"]] }, paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.6 } },
+      { id: "many", type: "circle", source: "places", filter: ["has", "point_count"], paint: { "circle-color": halo, "circle-radius": ["step", ["get", "point_count"], 15, 10, 18, 40, 22], "circle-stroke-width": 2.5, "circle-stroke-color": main } },
+      { id: "many-n", type: "symbol", source: "places", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Medium"], "text-size": 14, "text-allow-overlap": true }, paint: { "text-color": main } },
+      { id: "one", type: "symbol", source: "places", filter: ["!", ["has", "point_count"]], layout: { "icon-image": ["get", "image"], "icon-size": ["get", "size"], "icon-allow-overlap": true, "symbol-sort-key": ["get", "rank"] } },
+      { id: "one-name", type: "symbol", source: "places", minzoom: latest.current.names ? 0 : 12, filter: ["!", ["has", "point_count"]], layout: { ...label, "text-field": ["get", "name"], "symbol-sort-key": ["get", "rank"] }, paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.6 } },
+    );
+    return s;
+  };
+
+  const show = (moving: boolean) => {
+    const m = map.current; if (!m) return;
+    const { selected, places, countries, routes, pad = { top: 40, right: 40, bottom: 40, left: 40 } } = latest.current;
+    const chosen = selected ? lib.places.get(selected) : undefined, at = chosen && lib.at(chosen);
+    const opts = { duration: moving && !still ? 700 : 0, essential: true };
+    const line = routes?.flatMap((r) => r.lines.flat());
+    if (!line?.length && at) return void m.easeTo({ center: at, zoom: Math.max(m.getZoom(), chosen && lib.holds(chosen) ? 8 : 12.5), padding: pad, ...opts });
+    if (!line?.length && countries?.length) return void m.easeTo({ center: [12, 28], zoom: m.getContainer().clientWidth < 600 ? 1.1 : 2, padding: pad, ...opts });
+    let spots = line?.length ? line : places.flatMap((p) => { const a = lib.at(p); return a ? [a] : []; });
+    if (!spots.length) return;
+    if (!line?.length && spots.length > 8) {          // One place far from the others shouldn't shrink the map to nothing.
+      const mid = (k: 0 | 1) => spots.map((s) => s[k]).sort((a, b) => a - b)[spots.length >> 1]; const c = [mid(0), mid(1)];
+      const far = (s: [number, number]) => Math.hypot((s[0] - c[0]) * Math.cos((c[1] * Math.PI) / 180), s[1] - c[1]); const d = spots.map(far).sort((a, b) => a - b);
+      spots = spots.filter((s) => far(s) <= d[Math.floor(d.length * 0.92)] + 0.01);
+    }
+    const b = spots.reduce((x, s) => x.extend(s), new maplibregl.LngLatBounds(spots[0], spots[0]));
+    m.fitBounds(b, { padding: pad, maxZoom: 14, ...opts });
+  };
+
+  const seen = () => {
+    const m = map.current; const { onMove, places, countries } = latest.current; if (!m || !onMove) return;
+    const b = m.getBounds();
+    onMove(new Set([...places, ...(countries ?? [])].filter((p) => { const a = lib.at(p); return a && b.contains(a); }).map((p) => p.id)));
+  };
+
+  useEffect(() => {
+    setUpTiles();
+    const m = (map.current = new maplibregl.Map({ container: box.current!, style: style(), center: [12, 28], zoom: 1.2, maxZoom: 18, attributionControl: { compact: true }, fadeDuration: still ? 0 : 200 }));
+    (globalThis as { mapNow?: maplibregl.Map }).mapNow = m;
+    m.setMissingStyleImageResolver(async (id) => {
+      const img = id.startsWith("m|") ? await drawMarker(id, lib) : blank();
+      if (img && map.current === m && !m.hasImage(id)) m.addImage(id, img);
+    });
+    m.on("error", ({ error }) => { if ((error as { status?: number })?.status !== 404) console.warn("map:", error?.message ?? error); });
+    m.on("click", (e) => {
+      const near: [maplibregl.PointLike, maplibregl.PointLike] = [[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]];
+      const [hit] = m.queryRenderedFeatures(near, { layers: ["one", "many", "land", "one-name", "land-name"].filter((l) => m.getLayer(l)) });
+      if (!hit) return latest.current.onEmpty?.();
+      if (hit.properties.cluster) return void m.easeTo({ center: (hit.geometry as Point).coordinates as [number, number], zoom: m.getZoom() + 2.2, duration: still ? 0 : 500 });
+      latest.current.onSelect?.(hit.properties.id as string);
+    });
+    m.on("moveend", seen);
+    show(false);
+    m.once("load", () => { show(false); seen(); });
+    const size = new ResizeObserver(() => m.resize()); size.observe(box.current!);
+    return () => { size.disconnect(); m.remove(); map.current = undefined; };
+  }, [theme]);
+
+  const update = () => {
+    const m = map.current; if (!m?.getSource("places")) return;
+    (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands()); (m.getSource("ways") as maplibregl.GeoJSONSource).setData(ways());
+    m.setLayerZoomRange("one-name", latest.current.names ? 0 : 12, 24); seen();
+  };
+  useEffect(() => { const m = map.current; if (!m) return; if (m.isStyleLoaded()) update(); else m.once("idle", update); }, [lib, places, countries, selected, routes, names]);
+  useEffect(() => { if (map.current?.loaded()) show(true); }, [frame, selected, pad?.bottom, pad?.left, pad?.right]);
+  return <div className="map" ref={box} />;
+}

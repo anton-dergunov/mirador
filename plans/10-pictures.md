@@ -15,3 +15,7 @@ Covers: R32, R35, R47. Read: `fetch_place_images.py`, described in [../docs/refe
 - [ ] Keep the source with each picture.
 
 Pictures that came with the import are already chosen and are not offered for review.
+
+## Known from session 03
+
+Many of the vault's pictures are small: 195 of 349 files are under 400 pixels on their longer side, because the old script shrank them. That is enough for a list, but blurred as a cover on the tablet. They are the right pictures, so offer a larger copy of the same place, and never replace one without asking.
