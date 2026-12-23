@@ -16,7 +16,7 @@ As soon as the phone is repaired; it doesn't have to wait for this session. The 
 
 ## Steps
 
-- [ ] Attach one or more GPX files to a walk, trail or cycling route; show length, climb and stages.
+- [ ] The `routes` records, designed in session 02 but not tried, as the notes have no GPX file. Attach one or more GPX files to a walk, trail or cycling route; show length, climb and stages.
 - [ ] Show the route on the map with my position on it, and my places near the route.
 - [ ] Hand the GPX file to other apps.
 - [ ] Record my route, in the way the walks above showed to work. Save it with the visit or trip, and export it as GPX.

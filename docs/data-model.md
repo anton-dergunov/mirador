@@ -1,0 +1,284 @@
+# Mirador: data model
+
+What the app stores. It was tried on about 740 lines of Anton's real notes on 2026-12-23, before any code: they became 961 records, with every line accounted for. The reasons for the main choices are in [decisions.md](decisions.md) (D13 to D21), and how the records are kept and synced is in [architecture.md](architecture.md). All examples here are invented.
+
+## In short
+
+- **One kind of record for everything that is somewhere, or could be:** a country, a region, a city, a cafe, a walk, a wish. They form a tree.
+- **Only a name is required.** Everything else is optional, and nothing nags about what is missing.
+- **What can be worked out isn't stored.** Whether I have been somewhere follows from the visits. Whether a trip is over follows from its dates.
+- **My words and other text are separate fields.** Filling in details never touches what I wrote.
+
+## The records
+
+| Collection | One record is |
+|---|---|
+| `places` | a country, region, city, group of my own, sight, cafe, walk, trail, activity or idea |
+| `categories` | one entry in the list of categories |
+| `links` | one reference: a site, article, programme, reel or video |
+| `pages` | one long text attached to a place or trip |
+| `pictures` | one picture of a place, visit or trip |
+| `routes` | one GPX track of a place, visit or trip |
+| `visits` | one time I was at a place |
+| `trips` | one trip, planned or done |
+| `tripItems` | one line in a trip's outline |
+| `conflicts` | one question left by sync: two versions of the same field |
+| `settings` | one setting shared by all devices |
+
+**Every record** also has `id` (15 lowercase letters and digits, made by whoever creates it), `createdAt`, `editedAt`, `editedBy` (a device, an agent, an import), `deleted` and `revision` (given by the server). Records are never erased, only marked as deleted.
+
+### Place
+
+| Field | Meaning |
+|---|---|
+| `name` | my name for it, short and meaningful to me. The only required field |
+| `otherNames` | official name, name in the local script, former name. Search finds them all |
+| `parentId` | its home: the area it is listed in. Empty means top level |
+| `alsoIn` | other areas that show it too |
+| `categoryIds` | none, one or several. The first one groups it in lists |
+| `state` | empty = in the collection; `inbox` = added quickly, to sort later; `proposed` = suggested by an agent; `rejected` = out of the way |
+| `stateReason` | why it was rejected, or why it is proposed |
+| `summary` | what it is, in a line or two. May be pasted, generated or looked up |
+| `note` | what I think of it, Markdown. Only I write here |
+| `rating` | see [Rating](#rating) |
+| `locations` | a list, the main one first. Each has any of: `label` ("Old Town"), `address`, `lat` and `lon`, `precision` (exact, approximate), `source` |
+| `season` | `months` for filtering, `text` for the details ("peak in early July") |
+| `duration` | how long it takes: `min`, `max`, in hours or days |
+| `distanceKm`, `ascentM` | for walks, trails and cycling, when known without a GPX file |
+| `facts` | practical details by name: `opening`, `price`, `booking`, `access`, `transport`, `facilities`, or any other. Each has `text`, `source` and `checkedAt` |
+| `countryCode` | for a country: gives the flag, and the continent |
+| `position` | order among its neighbours |
+
+- **Facts are text, not structured hours and prices.** Real entries read like "Fri to Sun, closed in snow" or "half price after four". Only what is filtered or added up has a structure: season, duration, distance.
+- **Several locations** are for chains and for places with several entrances. A label is enough: "Old Town" without coordinates is already useful.
+- **A note or a summary can mention another place** as a link, `[the museum](place:ID)`, for "combine it with". It survives a rename.
+
+### Category
+
+`name`, `group` (the broad group, which does the job of a "kind" in filters), `icon`, `position`. Anton can add, rename, merge and reorder them.
+
+Four are built in, because the app treats them specially: **Country**, **Region**, **City or town**, and **Group**. A Group is only a heading of mine, such as "Further away": it is never on the map, never counted as a place and can't be visited.
+
+The first list, made from the vault's own headings and category note. It is agreed with Anton in session 08, before the import:
+
+| Group | Categories |
+|---|---|
+| Areas | Country, Region, City or town, Group |
+| Sights | Castles & palaces, Museums & galleries, Landmarks & views, Streets & old quarters, Temples & churches, Ruins & ancient sites, Villages, Attractions & theme parks |
+| Nature | Gardens & parks, Landscapes & natural landmarks, Beaches, Wildlife & zoos |
+| On the move | Walks, Trails, Cycling routes, Scenic trains, roads & boats |
+| Food & drink | Cafes, Coffee shops, Tea houses, Restaurants |
+| Shopping | Markets, Shops |
+| Going out | Theatres & shows, Cinemas, Concerts & clubs |
+| Doing | Activities, Classes & workshops, Swimming & spas, Seasonal fields & picking, Experiences & festivals |
+| Good for | Photography spots, Working or studying, Vegan |
+| Staying | Places to stay |
+
+The "Good for" group is mostly a second category: a coffee shop that is also good for working.
+
+### Link, page, picture, route
+
+- **Link:** `url`, `title`, `kind` (official, programme, article, video, social, map, booking, other), `note`, `position`, and the place or trip it belongs to. With a `categoryId` it is about one part of an area: an article on a city's coffee shops belongs to the city and appears above its coffee shops.
+- **Page:** `title`, `body` (Markdown), and its place or trip. For a timetable, a packing list for one trip, visa rules, practical notes for a long trail.
+- **Picture:** `file` (its checksum), `caption`, `source`, `credit`, `position` (the first is the cover), and its place, visit or trip.
+- **Route:** `file`, `name`, `kind` (planned, recorded), `distanceKm`, `ascentM`, `position` for stages in order, and its place, visit or trip.
+
+### Visit
+
+`placeId`, and optionally `date`, `note` and `tripId`. Photos are pictures that belong to the visit.
+
+- **Visited = has a visit.** "I was there, no idea when" is a visit without a date. So one tap on "Visited" is enough, and there is no separate switch that could disagree with the log.
+
+### Trip
+
+`name`, `date` (a day or a span, may be approximate), `areaIds` (the places it is about, which show it on their pages), `note`, `outcome`.
+
+- **Its state follows from the dates:** none = an idea or a plan; ahead = planned; around today = under way; past = done. `outcome` is only for what the dates can't say: `done` without a known date, or `dropped`.
+
+**Trip items** are the trip's outline, nested as deep as needed. Each has a `kind`:
+
+| Kind | Use | Fields |
+|---|---|---|
+| `option` | one of several alternatives, at any level: a whole plan, or one of three places for lunch | `text` or `placeId` |
+| `day` | a day or a span of days | `day`, `dayEnd`, `text` |
+| `heading` | anything else that groups: a city, a base for some nights, "Evening" | `text` or `placeId`, `nights` |
+| `item` | a place, a line of text ("Leave home"), or both ("evening walk" at a place) | `placeId`, `text`, `done` |
+
+All of them can have a `note`, `time` and `timeEnd`, and `ifTime` for "if there is time".
+
+- **Days are numbers, not dates.** With a start date the app shows the date of each day, and moving the trip moves its days. An undated plan simply shows "Day 3".
+- **Ticking a place in a trip creates the visit**, with the trip and the day's date. Unticking removes it. Only a line of plain text keeps its own `done`.
+- **A place is never copied into a trip.** The item points to it, so an edit shows everywhere.
+
+## Rules
+
+**The tree**
+- Anything can hold anything. A national park is a place and holds its sights; an activity such as "Lavender fields" holds the farms.
+- Whatever has children opens as an area. A country that is one city simply holds its places directly.
+- At the top level, countries come first, by continent. What is tied to no country ("Cruises") follows.
+- An area shows its own children and those that are "also in" it. Counting and filtering look at everything below, each place once.
+- A place can't be inside itself, at any distance.
+- **Season is inherited:** a farm without its own season has that of "Lavender fields", its home or any area it is also in.
+- Deleting an area asks what happens to what is in it. The usual answer: it moves one level up.
+
+**Grouping** (R17): a list longer than the number in Settings groups itself by each place's first category. Shorter ones stay flat. Places without a category come last, without a label that calls them unfinished.
+
+**States:** only places without a state appear in lists, on the map and in counts. The inbox, proposals and rejected places each have their own view. A rejected place keeps everything it had, and new proposals are compared with it by name and location.
+
+### Rating
+
+One rating: what I think of it now, whether I have been there or not. The history keeps earlier values.
+
+| Stored | Shown as |
+|---|---|
+| 5 | exceptional: worth a journey |
+| 4 | great: worth a detour |
+| 3 | good: fine when I'm nearby |
+| empty | not rated yet. Never read as low |
+| -1 | not for me |
+
+The old notes use 5 and 4, which keep their meaning. 1 and 2 are allowed but unused, so that changing to five stars needs no conversion. Which one feels right is to be tested: [plan 17](../plans/17-open-questions.md).
+
+### Dates
+
+Visits and trips use a small part of EDTF, the standard for uncertain dates. A date that doesn't exist, such as 30 February, is refused.
+
+| Entered | Stored |
+|---|---|
+| 2015 | `2015` |
+| about 2015 | `2015~` |
+| summer 2015 | `2015-22` (21 spring, 22 summer, 23 autumn, 24 winter) |
+| July 2015 | `2015-07` |
+| 14 July 2015 | `2015-07-14` |
+| 14 to 26 July 2015 | `2015-07-14/2015-07-26` |
+| I don't remember | nothing |
+
+They sort by their earliest possible day. A season is counted from March, June, September or December.
+
+## Examples
+
+Short form, without ids and the fields every record has. `parent` stands for `parentId`.
+
+**A country with my own groups, and a place that is only a name**
+
+```yaml
+- {name: Norland, category: Country, countryCode: XX}
+- {name: Capital & Nearby, category: Group, parent: Norland}
+- {name: Lower Lakes, category: Region, parent: Norland, duration: 3-4 days, note: Best by car.}
+- {name: The Tin Museum, parent: Capital & Nearby}
+```
+
+**A place with everything**
+
+```yaml
+name: Harbour Castle
+otherNames: [Slottet ved Havnen]
+parent: Capital & Nearby
+categories: [Castles & palaces, Gardens & parks]
+summary: Sea fort of 1540 with a walled garden.
+note: Go for the garden, not the rooms. Combine with [the Tin Museum](place:…).
+rating: 5
+locations: [{lat: 60.1, lon: 5.2, precision: exact, source: OpenStreetMap}]
+duration: {min: 2, max: 3, unit: h}
+facts:
+  opening: {text: "Tue to Sun, 10 to 17", source: "https://…", checkedAt: 2026-12}
+  price: {text: "12 EUR, garden free"}
+```
+
+**A season, and one farm in two lists**
+
+```yaml
+- {name: Lavender fields, category: Seasonal fields & picking, season: {months: [6, 7], text: peak in early July}}
+- {name: Sunflower fields, category: Seasonal fields & picking, season: {months: [8]}}
+- {name: Hill Farm, parent: Lavender fields, alsoIn: [Sunflower fields]}      # in season June to August
+```
+
+**A trail through three countries, and a wish without a place**
+
+```yaml
+- {name: Three Passes Trail, parent: Norland, alsoIn: [Osterland, Westmark], category: Trails, distanceKm: 140, duration: 9-11 days}
+- {name: "Cruise to the far south", category: "Scenic trains, roads & boats"}      # no parent: top level
+```
+
+**Visits**
+
+```yaml
+- {place: Harbour Castle}                                           # visited, no idea when
+- {place: Harbour Castle, date: 2015-22~, note: With the garden in bloom.}
+- {place: The Tin Museum, date: 2026-05-02, trip: Capital weekend}
+```
+
+**An undated trip with alternatives**
+
+```yaml
+trip: {name: Lower Lakes, areas: [Lower Lakes]}
+items:
+- option: Two days, by train
+  items: [Old Mill, Lake steamer, evening ghost walk]               # the last one is only text
+- option: Five days, by car
+  note: Hire the car on arrival.
+  items:
+  - {day: 1-2, items: [Old Mill, Lake steamer]}
+  - {day: 3, items: [Upper Falls, {item: Glass Village, ifTime: true}]}
+  - {heading: Fishing Village, nights: 2}
+```
+
+**A timed day**
+
+```yaml
+trip: {name: Day in Seaport, date: 2024-06-09}
+items:
+- {item: Leave home, time: 06:55}
+- {item: Walking tour, time: 10:30, timeEnd: 12:30}
+- heading: Lunch
+  items: [{option: Green Fork}, {option: Harbour Kitchen}]
+- {item: Baths, time: 18:00, timeEnd: 20:00}
+```
+
+## What the samples changed
+
+The first draft came from the requirements and Anton's answers. Writing real notes as records changed these points:
+
+- **`locations` became a list**, for chains such as a cafe in four districts, and a label alone is valid.
+- **`officialName` became `otherNames`**, because places have a local-script name, a former name and an "also known as".
+- **Links can be about one category of an area**, because references stand under each section of a long note.
+- **`nights`**, because journeys are planned as bases ("seven nights here, two there").
+- **Options at any level**, because a single lunch has three candidates.
+- **`timeEnd`**, for visits with an entry slot and for journeys.
+- **Season is inherited** from the area that has it.
+
+Not tried, because the notes have no example: `routes` (there is no GPX file in the vault), `conflicts` and `settings`.
+
+## For the import
+
+- A tick in a country note, or a place under "Visited", becomes a visit without a date. An old `review` becomes that visit's note.
+- A bullet's text becomes the `summary`, unless it is clearly Anton's own thought. When in doubt: `summary`.
+- "Worth it? Yes" and stars in generated text are not ratings.
+- A trip note without ticks doesn't say what was visited. Ask.
+- **Checking for lost text by single words is a good first test**: on the samples it found four lines that had been forgotten. It is too weak alone, because a common word may stand in another record. The import should compare each line with the records made from it.
+
+## Requirements covered
+
+| Requirement | Where |
+|---|---|
+| R4 my own names | `name`, `otherNames` |
+| R5 my own note | `note`, apart from `summary` |
+| R8 one kind of record | `places` |
+| R9 flexible areas, R10 London like the rest | the tree, and the Group category |
+| R11 introductions and notes | `summary`, `note` and `pages`, on any area |
+| R12 references | `links`, for a whole area or one category in it |
+| R13 long plans | `pages` |
+| R14 kinds of entries, R17 categories | `categories` with broad groups |
+| R15 venues | links of kind `programme` |
+| R16 no single location, season | `locations` is optional; `season`, inherited |
+| R18 structured details | `facts`, `locations`, `links` |
+| R19 several countries | `parentId` and `alsoIn` |
+| R20 rating | `rating`, from -1 to 5 |
+| R22 visited, and when | `visits`, with or without a date |
+| R23 rejected | `state: rejected` |
+| R24 how long it takes | `duration` |
+| R50 visit log | `visits`, with pictures and an optional trip |
+| R51 trips of every size and state | `trips`; the state follows from dates |
+| R53 alternatives | `tripItems` of kind `option` |
+| R54 trail, and a trip on it | a trail is a place, a trip points to it |
+| R74 trip notes as input | three of them were among the samples |

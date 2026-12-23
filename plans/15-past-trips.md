@@ -13,4 +13,4 @@ Covers: R57, R68, R74.
 - [ ] Add the places these trips bring up that Mirador doesn't have yet, as proposals.
 - [ ] The check for lost content.
 
-An unticked or merely listed place in a trip note was not necessarily visited. Ask, don't assume.
+An unticked or merely listed place in a trip note was not necessarily visited. Ask, don't assume. A date that doesn't exist is refused, and at least one note has one; the doubts found so far are in `private/samples/leftovers.md`.

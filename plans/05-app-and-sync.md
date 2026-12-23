@@ -4,15 +4,16 @@
 
 Mirador installed on every device, holding all the data, and safe to edit offline. The interface can be plain here.
 
-Covers: R35, R37, R38, R63, R65. Read: Calorie Logger's sync document and Rumbo's conflict code, both listed in [../docs/references.md](../docs/references.md).
+Covers: R35, R37, R38, R63, R65. Read: "Sync" and "The app" in [../docs/architecture.md](../docs/architecture.md), Calorie Logger's sync document and Rumbo's conflict code, both listed in [../docs/references.md](../docs/references.md).
 
 ## Steps
 
 - [ ] The app's frame in the chosen design, installable on iPhone, iPad and Android; updates wait for a tap.
 - [ ] A full copy of the data on the device; every read comes from it.
 - [ ] Changes made offline wait on the device and are sent later. What is waiting is visible.
-- [ ] A real conflict shows both versions and asks which to keep. Neither is lost, whichever is chosen.
-- [ ] Tests for the difficult cases: long offline periods, edits on two devices, a deletion against an edit, a restored server.
+- [ ] Merging field by field on the server, in `apply()`: lists combined, order never asked about, a conflict only for the field in question.
+- [ ] A real conflict shows both versions and asks which to keep, on any device. Neither is lost, whichever is chosen.
+- [ ] Tests for the difficult cases: long offline periods, edits on two devices, a deletion against an edit, two moves that would put areas inside each other, an answer that got lost, a second edit while a question is open, a restored server, an outdated app.
 
 ## Check on the devices
 

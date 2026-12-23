@@ -28,8 +28,24 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D12. The Android phone is the one for walking.** Anton expects to use an Android phone on the street and on the trail, the iPad for calm planning at home or in a hotel, and the old iPhone only now and then. All of them stay supported. When a choice about navigation or recording has to favour one device, it is the Android phone.
 
-## Proposed, not settled
+**D13. One record for every place and area, in a tree.** A country, a city, a group of Anton's own, a cafe and a wish are the same record; whatever holds others opens as an area. The notes need it: a national park is a place and holds its sights, and "Lavender fields" is an activity that holds farms. Each place has one home and can also be shown in other areas, which fits a trail through three countries and a sight listed twice. Treating all its areas as equal was considered; then "where is it" would have several answers for every place. Tried on real notes in session 02 ([data-model.md](data-model.md)).
 
-**P1. Stack:** Python, FastAPI and SQLite on the server; React and TypeScript in the browser, as in Acervo; MapLibre for the map. Settled in session 02.
+**D14. One list of categories in broad groups, and no separate kind.** Kinds and categories said mostly the same thing ("cafe", "walk"). The broad group does the job of the kind in filters. A place can have no category, or several.
+
+**D15. One rating, from "not for me" to "exceptional".** It says what Anton thinks of the place now, visited or not; the history keeps earlier values. Three positive levels and a negative one, stored as 5, 4, 3 and -1, so that the old 5s and 4s keep their values and five stars would need no conversion. **The scale is provisional:** Anton isn't sure yet, and tests it ([plan 17](../plans/17-open-questions.md)).
+
+**D16. Visited means that there is a visit**, with or without a date. No separate switch. Approximate dates (year, season, month, "about") are stored in EDTF, a standard for them.
+
+**D17. A trip is a foldable outline, with alternatives inside it.** Options, days, headings, places and lines of text, as deep as needed. A plan without dates is a trip without dates. Separate trips for each alternative were considered; shared days would have to be edited in each. Places are never copied into a trip.
+
+**D18. A rejected place keeps its record**, in a state that hides it everywhere else. So does an inbox entry and an agent's proposal, each with its own view.
+
+**D19. The stack: Python, FastAPI and SQLite; React and TypeScript; MapLibre** (settles P1). The record types are defined once, in Python, and the TypeScript types are generated from them. The records are in one generic table with their content as JSON, because the model will keep growing optional fields, and sync, history and export are then written once. The details are in [architecture.md](architecture.md).
+
+**D20. Conflicts are found field by field** (refines D5). A device sends the old and new value of each field it changed. If the server's value is still the old one, there is no conflict, even when another field of the same place was changed elsewhere. A real conflict becomes a record of its own, so any device can show it and answer. Order never asks, and lists of categories or areas are combined.
+
+**D21. History is kept per field, with one-step undo of any change.** Watchlist keeps versions of its whole catalogue instead; here the history of a single place matters more, and the data is small.
+
+## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). Settled in session 09.

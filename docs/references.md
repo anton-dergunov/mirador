@@ -72,7 +72,7 @@ From [the test app](../experiments/offline-map/README.md), on 2026-12-23: in Chr
 
 ## What to reuse from Anton's other projects
 
-Paths are from `~/projects`.
+Paths are from `~/projects`. What was taken from each, and what was left behind, is in [architecture.md](architecture.md#what-came-from-the-other-projects).
 
 | For | Look at |
 |---|---|
@@ -80,6 +80,7 @@ Paths are from `~/projects`.
 | Asking on a conflict | `products/rumbo/app/merge.js`, `products/rumbo/app/sync-ui.js` |
 | Foldable lists | `products/rumbo/app/outline.js` |
 | Server layout, snapshots, Git backup | `products/acervo-llm-dictionary/docs/architecture/durability.md`, `products/acervo-llm-dictionary/src/acervo/services/snapshots.py`, `products/acervo-llm-dictionary/src/acervo/services/backup.py` |
+| One way in for every change, with dry run | `tools/watchlist/server/catalogue.py` |
 | Agent plan files with dry run and undo | `tools/watchlist/server/plan.py`, `tools/watchlist/docs/agent-catalogue.md` |
 | Calling Gemini within a budget | `tools/watchlist/server/llm.py` |
 | Deployment | `tools/watchlist/deploy/` |

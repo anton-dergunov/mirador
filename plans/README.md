@@ -19,8 +19,8 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 |---|---|---|---|
 | 00 | Try the existing apps | A first look at TREK, AdventureLog and TRIP: [the report](../docs/competitive-analysis.md). Mirador is being built | ✅ 2026-12-23 |
 | 01 | Offline map test | Maps, globe, hills and routes work offline on the iPad, the iPhone and the Boox: [what was learned](../docs/references.md#learned-from-the-offline-map-test). Recording a real walk waits for the Android phone (12) | ✅ 2026-12-23 |
-| 02 | [Data model and architecture](02-data-model.md) | The records and the technical design, tried on real samples | ⏭ |
-| 03 | [Interface design](03-interface-design.md) | Clickable mockups for tablet and phone, to choose from | |
+| 02 | Data model and architecture | [The records](../docs/data-model.md) and [the technical design](../docs/architecture.md), tried on real notes | ✅ 2026-12-23 |
+| 03 | [Interface design](03-interface-design.md) | Clickable mockups for tablet and phone, to choose from | ⏭ |
 | 04 | [Server, command line, deployment, backups](04-server.md) | A running server with versions, undo and backups | |
 | 05 | [Installable app and sync](05-app-and-sync.md) | The app on every device, with offline edits and the conflict question | |
 | 06 | [Browsing](06-browsing.md) | Areas, foldable lists, grouping, the place page, search and filters | |
@@ -37,8 +37,7 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 
 ## Open questions
 
-- One rating or two: "how much I want to go" and "how good it was"? The old notes have a single rating, given after a visit. → 02
-- Do kinds and categories stay two things, or become one? → 02
+- The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 03, 06 to 08, 13
 - Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone → 12
 - How map areas are chosen, and where the online map comes from → 09
 - What happens to the old notes once everything is moved and checked? Anton decides. → 14
