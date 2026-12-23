@@ -1,16 +1,18 @@
 # Other apps: a first look at TREK, AdventureLog and TRIP
 
-> **This is inspiration, not a specification.** What Mirador is comes from [requirements.md](requirements.md) and nowhere else. Nothing on this page is a task, a feature list or a design to follow, and "TREK does it this way" is never a reason to do it that way. A coding session doesn't need to read this page; it may glance at it when curious how someone else solved something. No code may be copied: TREK is AGPL and AdventureLog is GPL.
+> **This is inspiration, not a specification.** What Mirador is comes from [requirements.md](requirements.md) and nowhere else. Nothing on this page is a task, a feature list or a design to follow, and "TREK does it this way" is never a reason to do it that way. A coding session doesn't need to read this page; it may glance at it when curious how someone else solved something. Looking at their source for an approach is fine; copying code is not, since TREK is AGPL and AdventureLog is GPL.
 
 Looked at on 2026-12-23, for well under an hour: TRIP 1.50.1, AdventureLog 0.14.0 and TREK 5.3.0, each run from its official image with the same ten invented entries. It is a first impression, not a test. In the text, **seen** means it was tried in the running app, and **read** means it comes from the app's documentation or source.
 
 ## In short
 
-**The impression supports building Mirador.** All three are good at what they are for. None of them is a personal library of places that works without internet, and that is the centre of Mirador.
+**Mirador is being built** (D1 in [decisions.md](decisions.md)); this look at the alternatives confirmed it. All three are good at what they are for. None of them is a personal library of places that works without internet, and that is the centre of Mirador.
 
 1. **The places can't be read offline in any of them** (R35, R37). TREK comes closest: its trips open and can be edited offline, but its library of places outside trips doesn't open at all.
 2. **None has areas of my own with notes on them** (R9, R11). There are fixed administrative regions, tags, or one flat list per country.
 3. **The places themselves are thin where it matters.** TRIP needs coordinates for every place and has no rating or visit dates (R8, R20, R50). TREK can mark a place as visited, but records when only through a trip (R22). AdventureLog treats places best, but has no offline copy.
+
+Anton tried TREK as well, and found the interface overloaded with things that aren't needed here. AdventureLog has the best interface of the three, but Mirador has to suit the tablet and the phone, and Anton's own workflow, better than that.
 
 If Mirador weren't built, AdventureLog would be the nicest place to keep the collection at home, and TREK the best companion during a trip.
 

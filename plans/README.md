@@ -17,8 +17,8 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 
 | # | Session | What you get | Status |
 |---|---|---|---|
-| 00 | [Try the existing apps](00-try-existing-apps.md) | TREK, AdventureLog and TRIP tried with real places, compared with the requirements, and removed again | ⏭ |
-| 01 | [Offline map test](01-offline-map-test.md) | Proof on your devices that maps, routes and your position work offline, and how far route recording can go | |
+| 00 | Try the existing apps | A first look at TREK, AdventureLog and TRIP: [the report](../docs/competitive-analysis.md). Mirador is being built | ✅ 2026-12-23 |
+| 01 | [Offline map test](01-offline-map-test.md) | Proof on your devices that maps, routes and your position work offline, and how far route recording can go | ⏭ |
 | 02 | [Data model and architecture](02-data-model.md) | The records and the technical design, tried on real samples | |
 | 03 | [Interface design](03-interface-design.md) | Clickable mockups for tablet and phone, to choose from | |
 | 04 | [Server, command line, deployment, backups](04-server.md) | A running server with versions, undo and backups | |
