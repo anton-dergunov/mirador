@@ -1,6 +1,6 @@
 # Mirador: data model
 
-What the app stores. It was tried on about 740 lines of Anton's real notes on 2026-12-23, before any code: they became 961 records, with every line accounted for. The reasons for the main choices are in [decisions.md](decisions.md) (D13 to D21), and how the records are kept and synced is in [architecture.md](architecture.md). All examples here are invented.
+What the app stores. It was tried on about 740 lines of Anton's real notes on 2026-12-23, before any code: they became 892 records, with every line accounted for. The reasons for the main choices are in [decisions.md](decisions.md) (D13 to D21), and how the records are kept and synced is in [architecture.md](architecture.md). All examples here are invented.
 
 ## In short
 
@@ -108,6 +108,7 @@ All of them can have a `note`, `time` and `timeEnd`, and `ifTime` for "if there 
 
 - **Days are numbers, not dates.** With a start date the app shows the date of each day, and moving the trip moves its days. An undated plan simply shows "Day 3".
 - **Ticking a place in a trip creates the visit**, with the trip and the day's date. Unticking removes it. Only a line of plain text keeps its own `done`.
+- **A past trip doesn't make its places visited.** What was planned and not ticked stays as it is: a plan usually holds more than the trip did.
 - **A place is never copied into a trip.** The item points to it, so an edit shows everywhere.
 
 ## Rules
@@ -254,7 +255,7 @@ Not tried, because the notes have no example: `routes` (there is no GPX file in 
 - A tick in a country note, or a place under "Visited", becomes a visit without a date. An old `review` becomes that visit's note.
 - A bullet's text becomes the `summary`, unless it is clearly Anton's own thought. When in doubt: `summary`.
 - "Worth it? Yes" and stars in generated text are not ratings.
-- A trip note without ticks doesn't say what was visited. Ask.
+- **A place in a past trip is not a visit.** Anton plans more than gets done, to have options (said on 2026-12-23). Only a tick, a "Visited" list or Anton's word makes a visit.
 - **Checking for lost text by single words is a good first test**: on the samples it found four lines that had been forgotten. It is too weak alone, because a common word may stand in another record. The import should compare each line with the records made from it.
 
 ## Requirements covered

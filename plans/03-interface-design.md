@@ -8,7 +8,7 @@ Covers: R25, R26, R32, R33. Read: [../docs/data-model.md](../docs/data-model.md)
 
 ## Steps
 
-- [ ] Prepare sample content in `private/`, with real pictures, so that the mockups can be judged properly. `private/samples/` already has about 960 records made from the real notes (`load.py` turns them into plain records); they need pictures.
+- [ ] Prepare sample content in `private/`, with real pictures, so that the mockups can be judged properly. `private/samples/` already has about 890 records made from the real notes (`load.py` turns them into plain records); they need pictures.
 - [ ] Mock up two or three directions of the main screens, for the tablet sideways and the phone upright:
   - home: where the app opens;
   - a country with its regions, folded at each level of detail;

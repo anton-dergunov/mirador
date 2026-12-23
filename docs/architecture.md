@@ -46,7 +46,7 @@ One SQLite file. The records are in one generic table; the rest is only on the s
 | `devices` | name, token, last seen |
 | `imports` | which file, line and vault commit a record came from, and the values last imported |
 
-**Why one generic table, and not one per collection as in Acervo:** the model will keep growing optional fields. This way a new field needs no database migration, and sync, history, undo and export are written once for all collections. What it costs: SQLite doesn't check the fields, so the pydantic models do, on every write. Queries inside JSON are slower, which doesn't matter: the samples' 961 records are 175 KB, the whole collection will be a few MB, and the screens don't query the server.
+**Why one generic table, and not one per collection as in Acervo:** the model will keep growing optional fields. This way a new field needs no database migration, and sync, history, undo and export are written once for all collections. What it costs: SQLite doesn't check the fields, so the pydantic models do, on every write. Queries inside JSON are slower, which doesn't matter: the samples' 892 records are 166 KB, the whole collection will be a few MB, and the screens don't query the server.
 
 ## Changing data
 

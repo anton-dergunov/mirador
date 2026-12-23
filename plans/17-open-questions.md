@@ -4,7 +4,7 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 ## The rating scale
 
-**Now (provisional, D15):** exceptional, great, good, and "not for me". Anton expects to use this in practice, but five stars are more usual, and he isn't sure.
+**Now (provisional, D15):** exceptional, great, good, and "not for me". Anton expects to use this in practice, but five stars are more usual, so this isn't certain.
 
 - **Try:** show both in the mockups (03). Then build the present choice (07), with the other behind a switch in Settings, and rate about 30 real UK places once they are imported (08).
 - **Look for:**
