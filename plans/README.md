@@ -18,8 +18,8 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | # | Session | What you get | Status |
 |---|---|---|---|
 | 00 | Try the existing apps | A first look at TREK, AdventureLog and TRIP: [the report](../docs/competitive-analysis.md). Mirador is being built | ✅ 2026-12-23 |
-| 01 | [Offline map test](01-offline-map-test.md) | Proof on your devices that maps, routes and your position work offline, and how far route recording can go | ⏭ |
-| 02 | [Data model and architecture](02-data-model.md) | The records and the technical design, tried on real samples | |
+| 01 | Offline map test | Maps, globe, hills and routes work offline on the iPad, the iPhone and the Boox: [what was learned](../docs/references.md#learned-from-the-offline-map-test). Recording a real walk waits for the Android phone (12) | ✅ 2026-12-23 |
+| 02 | [Data model and architecture](02-data-model.md) | The records and the technical design, tried on real samples | ⏭ |
 | 03 | [Interface design](03-interface-design.md) | Clickable mockups for tablet and phone, to choose from | |
 | 04 | [Server, command line, deployment, backups](04-server.md) | A running server with versions, undo and backups | |
 | 05 | [Installable app and sync](05-app-and-sync.md) | The app on every device, with offline edits and the conflict question | |
@@ -39,7 +39,8 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 
 - One rating or two: "how much I want to go" and "how good it was"? The old notes have a single rating, given after a visit. → 02
 - Do kinds and categories stay two things, or become one? → 02
-- Is route recording good enough in a web app, or is a fallback needed? → 01
+- Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone → 12
+- How map areas are chosen, and where the online map comes from → 09
 - What happens to the old notes once everything is moved and checked? Anton decides. → 14
 
 ## Later

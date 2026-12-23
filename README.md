@@ -6,7 +6,7 @@ Mirador is a personal, curated collection of places: the ones I'd like to visit,
 
 It is self-hosted and made for one person. The code can be shared; the places stay private.
 
-**Status:** planning. There is no application yet. The next step is [session 01](plans/01-offline-map-test.md).
+**Status:** planning. There is no application yet. A [test app](experiments/offline-map/README.md) has shown that the offline map works. The next step is [session 02](plans/02-data-model.md).
 
 - [Requirements](docs/requirements.md)
 - [Decisions, and why](docs/decisions.md)

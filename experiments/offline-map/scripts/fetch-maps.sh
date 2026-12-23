@@ -3,7 +3,7 @@
 # Needs `pmtiles` (brew install pmtiles). Output goes to maps/, which git ignores.
 set -eu
 cd "$(dirname "$0")/.."
-# Protomaps keeps daily builds for about a week: pass a newer date (YYYYMMDD) when this one is gone.
+# Protomaps removes most daily builds after a while: pass a newer date (YYYYMMDD) when this one is gone.
 BUILD="${1:-20261223}"
 BASEMAP="https://build.protomaps.com/$BUILD.pmtiles"
 TERRAIN="https://download.mapterhorn.com/planet.pmtiles"

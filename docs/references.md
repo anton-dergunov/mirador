@@ -21,9 +21,22 @@ Checked on 2026-12-23.
 
 ### Learned from the offline map test
 
-From [the test app](../experiments/offline-map/README.md), on 2026-12-23, in Chrome and in WebKit (Safari's engine) on the Mac. **Not yet confirmed on the iPad, the iPhone or Android.**
+From [the test app](../experiments/offline-map/README.md), on 2026-12-23: in Chrome and WebKit on the Mac, and on Anton's devices ([the raw reports](../experiments/offline-map/results/2026-12-23-devices.md)).
 
-**It works.** With the server stopped and the network off, the closed app opens again with its map, names, icons, hills, places and a route.
+**It works.** Without network, the closed app opens again with its map, names, icons, hills, places and a route, also after a restart of the device. All files were intact and no map error was logged.
+
+| | iPad (13 inch, M4) | iPhone (old) | Boox Tab X C (Android, e-ink) |
+|---|---|---|---|
+| Storage the browser allows | 41 GB | 41 GB | 10.8 GB (Chrome on the Mac says the same) |
+| Persistent storage | granted | granted | granted |
+| First picture: usual, and after a restart | 0.3 s, 2.1 s | 0.9 s, 4.2 s | 1.4 s, 1.6 s |
+| Reading a tile, typically | 4 to 10 ms | 6 to 14 ms | 25 to 27 ms |
+| Frames a second in the test flight | 58 to 60 | 55 to 60, but 24 when zooming from the globe to a street for the first time | not measured |
+| Position | 1.2 and 2.1 s, exact to about 20 m | 0.8 and 1.2 s, exact to 9 to 14 m; once "unavailable" at once, offline after the restart | none in 30 s, offline |
+
+- **The iPhone's stutter is loading, not drawing the globe:** the same zoom flown again ran at 58 frames a second, and its longest pause fell from 943 to 56 ms. A likely cause, not checked: height lines are computed on the main thread.
+- **Location without internet hasn't been seen to work yet.** Both attempts known to be offline failed, on the iPhone and on the Boox. A device without a network has to rely on GPS alone, which is slow at first and poor indoors, and it isn't known whether the Boox has GPS. To be tried outdoors with the Android phone.
+- **Not tried:** recording a real walk on any device, the iPhone in Safari against the installed app, the battery, and whether the files survive several days.
 
 **Sizes** of cut-outs by highest zoom level, in MB. The areas were cut; the countries were only calculated with `pmtiles extract --dry-run`.
 
@@ -52,10 +65,10 @@ From [the test app](../experiments/offline-map/README.md), on 2026-12-23, in Chr
 - **The globe is part of MapLibre** and uses the same files. No second library is needed. TREK's Atlas globe is its own code (AGPL), and its trip map shows a globe only with Mapbox, which it doesn't store offline.
 - **Hills:** shading comes from [Mapterhorn](https://mapterhorn.com)'s height files, and `maplibre-contour` draws height lines from the same files on the device, so lines need no extra download. Its worker has to be off, and its way of getting tiles replaced, to read stored files.
 - **The stock map style isn't made for walking:** it draws footpaths in near-white. They need their own colour, while pavements along streets have to stay pale, or they bury a city.
-- **Fonts** come as 256 small files each, most of them empty. Packed into one file per font they install faster. Using the device's own fonts instead works too, and would save the 11 MB.
+- **Fonts** come as 256 small files each, most of them empty. Packed into one file per font they install faster. Using the device's own fonts instead works too, and would save the 11 MB; the shipped ones were kept (D11).
 - **Pitfalls:** MapLibre 6 needs `setWorkerUrl` in a bundle. Let go of a map file before deleting it. Chrome's own count of used storage left most of the map files out, so add up the files instead.
 
-**Location in an installed app on iPhone:** two developers [report](https://developer.apple.com/forums/thread/804381) that iOS 26 and 27 sometimes refuse it, or ask again, while Safari works, and that the permission status can say "denied" while positions arrive. So ask only after a tap, never retry by itself, and trust only a real position or a real error.
+**Location in an installed app on iPhone:** two developers [report](https://developer.apple.com/forums/thread/804381) that iOS 26 and 27 sometimes refuse it, or ask again, while Safari works, and that the permission status can say "denied" while positions arrive. None of our five attempts on the iPad and the iPhone was refused. Still, ask only after a tap, never retry by itself, and trust only a real position or a real error.
 
 ## What to reuse from Anton's other projects
 

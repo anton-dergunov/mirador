@@ -13,7 +13,7 @@ npm run build
 scripts/serve.sh start    # also: stop, status
 ```
 
-`npm run assets` fetches the fonts and icons again; they are in the repository. Protomaps keeps its daily builds for about a week, so `npm run maps -- 20270115` takes a newer date; build again afterwards.
+`npm run assets` fetches the fonts and icons again; they are in the repository. Protomaps removes most of its daily builds after a while. When this one is gone, pass a newer date, for example `npm run maps -- 20270115`, and build again.
 
 **HTTPS for the devices.** Installing, offline use and location need it. Port 8445 is one that nothing else uses here; check with `tailscale serve status` first, and never use `tailscale serve reset`, which would remove the other apps' ports.
 
@@ -24,35 +24,21 @@ tailscale serve --https=8445 off                           # remove only this on
 
 **Tests.** `npm test` checks the rules (tiles, downloads, gaps, GPX). `npm run e2e` runs the app in Chrome and in WebKit, Safari's engine: it breaks off a download, stops the server, opens the app again without network, and simulates a walk with a refused location.
 
-## What to try on the devices
+## What is still to try
 
-Install it: Safari → Share → Add to Home Screen, or Chrome → menu → Install app. Open it **from the icon**; Safari and the installed app don't share their maps.
+The iPad, the iPhone and the Boox were tried on 2026-12-23: [the raw reports](results/2026-12-23-devices.md). Keep the app installed on them, and this folder in place, until the rest is done.
 
-**iPad, Boox and iPhone**
-1. Maps → Download all. Leave the app halfway and come back: it should go on by itself. Then "Ask to keep them", if the button is there.
-2. Airplane mode on. Close the app fully, open it again. Look at the globe, Central London, Box Hill, Chamonix. Tap a place.
-3. Report → Check the files → Share the report.
-4. Restart the device, open the app without network, and check the files again.
-
-**iPad: is the map good?**
-- Zoom from the globe to a street and back. Report → Measure smoothness, once with the globe and once without (Layers).
-- Hill shading and height lines on Box Hill and Chamonix: which of the two helps?
-- Map detail 15, 14 and 13: from where on is something missing for walking? Each step halves the download.
-- Names in China, Thailand and the Arab countries, with the app's own and the device's fonts.
-
-**iPhone: location, then a walk**
-- "Locate me" in Safari, then in the installed app. Again after closing it, after a restart, and the next day. Does it ask again, or refuse?
-- Record → a walk of 15 minutes, three times: "Screen on", "Screen locked", "Another app in front". Type in the battery before and after.
-
-**Boox**
-- "Locate me" outdoors or at a window, with Wi-Fi off. If it finds a position, one short recording.
+**On each device, after several days:** Report → Check the files.
 
 **Android phone, once it is repaired: the walks that decide about recording**
-- The steps for all devices, then the three walks as on the iPhone.
-- The same walks with battery saving off for Chrome (Settings → Apps → Chrome → Battery → Unrestricted), if the first ones have gaps.
-- How quickly the position appears in airplane mode, and how exact it is in a street and in a wood.
+1. Open the address in Chrome → menu → Install app, and open it from the icon. Maps → Download all.
+2. Airplane mode on, close the app fully, open it again: is the map there?
+3. Still in airplane mode, outdoors: "Locate me". How quickly does it find the position, and how exact is it in a street and in a wood?
+4. Record → a walk of 15 minutes, three times: "Screen on", "Screen locked", "Another app in front".
+5. If there are gaps, the same walks with battery saving off for Chrome (Settings → Apps → Chrome → Battery → Unrestricted).
+6. Report → Share the report.
 
-**After several days, on each device:** Report → Check the files.
+**If there is time:** the same walks with the iPhone (type in the battery before and after), and "Locate me" in Safari against the installed app.
 
 Recorded walks and exported GPX files are private: keep them in `private/`. The shared report holds no coordinates.
 
