@@ -33,7 +33,7 @@ The iPad, the iPhone and the Boox were tried on 2026-12-23: [the raw reports](re
 **Android phone, once it is repaired: the walks that decide about recording**
 1. Open the address in Chrome → menu → Install app, and open it from the icon. Maps → Download all.
 2. Airplane mode on, close the app fully, open it again: is the map there?
-3. Still in airplane mode, outdoors: "Locate me". How quickly does it find the position, and how exact is it in a street and in a wood?
+3. Airplane mode off again, but Wi-Fi and mobile data off, outdoors: "Locate me". How quickly does it find the position, and how exact is it in a street and in a wood? Then once in airplane mode, to see whether it works there too.
 4. Record → a walk of 15 minutes, three times: "Screen on", "Screen locked", "Another app in front".
 5. If there are gaps, the same walks with battery saving off for Chrome (Settings → Apps → Chrome → Battery → Unrestricted).
 6. Report → Share the report.

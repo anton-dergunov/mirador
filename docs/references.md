@@ -32,10 +32,10 @@ From [the test app](../experiments/offline-map/README.md), on 2026-12-23: in Chr
 | First picture: usual, and after a restart | 0.3 s, 2.1 s | 0.9 s, 4.2 s | 1.4 s, 1.6 s |
 | Reading a tile, typically | 4 to 10 ms | 6 to 14 ms | 25 to 27 ms |
 | Frames a second in the test flight | 58 to 60 | 55 to 60, but 24 when zooming from the globe to a street for the first time | not measured |
-| Position | 1.2 and 2.1 s, exact to about 20 m | 0.8 and 1.2 s, exact to 9 to 14 m; once "unavailable" at once, offline after the restart | none in 30 s, offline |
+| Position | 1.2 and 2.1 s, exact to about 20 m | 0.8 and 1.2 s, exact to 9 to 14 m; quick and precise with Wi-Fi and mobile data off; "unavailable" in airplane mode | none in 30 s, in airplane mode |
 
 - **The iPhone's stutter is loading, not drawing the globe:** the same zoom flown again ran at 58 frames a second, and its longest pause fell from 943 to 56 ms. A likely cause, not checked: height lines are computed on the main thread.
-- **Location without internet hasn't been seen to work yet.** Both attempts known to be offline failed, on the iPhone and on the Boox. A device without a network has to rely on GPS alone, which is slow at first and poor indoors, and it isn't known whether the Boox has GPS. To be tried outdoors with the Android phone.
+- **Location works without internet, but not in airplane mode so far.** With only Wi-Fi and mobile data off, Anton got a quick and precise position on the iPhone (tried by hand, not in the reports). In airplane mode the iPhone said "unavailable" at once, and the Boox found nothing in 30 s; it isn't known whether the Boox has GPS. So for a walk without internet, switch off mobile data and Wi-Fi rather than using airplane mode.
 - **Not tried:** recording a real walk on any device, the iPhone in Safari against the installed app, the battery, and whether the files survive several days.
 
 **Sizes** of cut-outs by highest zoom level, in MB. The areas were cut; the countries were only calculated with `pmtiles extract --dry-run`.

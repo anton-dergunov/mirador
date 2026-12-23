@@ -10,7 +10,7 @@ Covers: R40 to R43, R54. Read: "Learned from the offline map test" in [../docs/r
 
 As soon as the phone is repaired; it doesn't have to wait for this session. The installed test app does it, with the checklist in [../experiments/offline-map/README.md](../experiments/offline-map/README.md).
 
-- [ ] Position outdoors in airplane mode: how quickly, and how exact in a street and in a wood. The iPhone and the Boox found none offline.
+- [ ] Position outdoors with Wi-Fi and mobile data off, which worked well on the iPhone: how quickly, and how exact in a street and in a wood. Then once in airplane mode, where the iPhone and the Boox found none.
 - [ ] Three walks of 15 minutes: screen on, screen locked, another app in front. Note the gaps and the battery.
 - [ ] Decide D8 with Anton: recording in the web app, importing GPX from a tracker, or a small Android wrapper.
 
