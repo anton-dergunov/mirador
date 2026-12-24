@@ -46,9 +46,15 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D21. History is kept per field, with one-step undo of any change.** Watchlist keeps versions of its whole catalogue instead; here the history of a single place matters more, and the data is small.
 
-**D22. One simple interface: text beside the map.** Two tabs, Places and Trips, and a button that shows or hides the map. The text shows one thing at a time, and the map always shows the same thing. Chosen by Anton after three richer mockups (an outline, an album, a map with panels) had each been too much: too many ways to the same thing, and list, map and place not connected. Features are added when their absence is felt. The details, the research and the layouts not chosen are in [design.md](design.md).
+**D22. One simple interface: text beside the map.** Two tabs, Places and Trips, and a button that shows or hides the map. The text shows one thing at a time, and the map always shows the same thing. Chosen by Anton after three richer mockups (an outline, an album, a map with panels) had each been too much: too many ways to the same thing, and list, map and place not connected. Features are added when their absence is felt. **Confirmed on 2026-12-24**, after Anton tried it: approved for the most part, and details are tuned while the app is built. The details, the research and the layouts not chosen are in [design.md](design.md).
 
 **D23. No inbox.** Anton has one in other apps and doesn't use it: it only adds a second step. A new place goes straight to an area, worked out from what is open or from its location. If none can be worked out, it stands at the top level under "Elsewhere", with everything else that belongs to no country, and nothing marks it as unfinished. An inbox would make sense only for places that arrive by themselves; agents' proposals have their own state for that.
+
+## 2026-12-24
+
+**D24. The online map comes from a public service, straight to the device** (refines D6). The home server may store map areas, but is never a condition: the map has to work with internet and without the server (R76, R77). For the server, whole map files are better than collecting single tiles: the services offer them for download, and it doesn't raise the question whether collecting is allowed. **Open until session 09:** OpenFreeMap or Protomaps. Anton is open to both and hasn't seen OpenFreeMap yet; looking like the areas of the offline map test is not a criterion. The facts are in [references.md](references.md#where-the-online-map-can-come-from).
+
+**D25. No separate mockups for adding, editing and conflicts.** They are designed in the app itself, in sessions 05 and 07, from the descriptions in [design.md](design.md#still-to-design).
 
 ## Proposed, not settled
 

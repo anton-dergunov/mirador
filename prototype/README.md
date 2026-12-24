@@ -1,6 +1,6 @@
 # Interface mockup
 
-One mockup of Mirador's interface, to try on the devices (session 03, round 2). The concept is in [../docs/design.md](../docs/design.md). It only browses: adding and editing come in round 3. Not the app: nothing syncs, nothing works offline, and changes stay on the device that made them. Built with the app's own stack, so that the screens can move over. The three directions of round 1 are in Git's history.
+One mockup of Mirador's interface, tried on the devices and approved for the most part (session 03). The concept is in [../docs/design.md](../docs/design.md). It only browses: adding and editing are designed in the app itself. Not the app: nothing syncs, nothing works offline, and changes stay on the device that made them. Built with the app's own stack, so that the screens can move over. The three directions of round 1 are in Git's history.
 
 ## Run it
 
@@ -25,7 +25,7 @@ uv run scripts/maps.py               # says how big the map around all places wo
 scripts/maps.sh                      # some larger areas and hills, about 280 MB; also uses those of experiments/offline-map
 ```
 
-Streets are there only around the places, plus a world overview. The app itself will load other areas from the internet (R76).
+**Grey parts of the map are a limit of this mockup.** It only has the files prepared on this computer: streets within 3 km of each place, and a world overview. The app itself will load everything else from the internet (R76).
 
 ## The yellow tab
 

@@ -1,13 +1,15 @@
 // The whole app in one rule: the text on the left shows one thing, and the map on the right shows the same thing.
 // On a narrow screen the map is above the text. The Map button hides it, and the text gets all the room.
 import { ArrowLeft, ChevronLeft, ChevronRight, Luggage, Map as MapIcon, MapPin } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { flag } from "../core/continents";
 import { isFiltering, type Library } from "../core/library";
 import type { Place, Trip } from "../core/model";
 import { back, go, goTab, tabOf, useWhere, write, type Where } from "../core/nav";
 import { setPref, usePrefs } from "../core/prefs";
+import { track } from "../core/split";
 import { MapView, type Spot } from "../map/MapView";
+import { Divider } from "../ui/divider";
 import { ConflictPage } from "../ui/tasks";
 import { FilterButton, Scroll, useFilter, useWide } from "../ui/pieces";
 import { inTurn, nodes } from "../ui/tree";
@@ -53,9 +55,9 @@ export function Shell({ lib }: { lib: Library }) {
     : tab === "trips" ? <TripsView lib={lib} />
     : <PlacesView lib={lib} area={area} list={list} open={open} last={last} />;
   const before = useRef(false); useEffect(() => { before.current = !!place; }, [place]);
-  const top = !place && !trip && !area && !conflict, unplaced = place && !lib.at(place);
+  const top = !place && !trip && !area && !conflict, unplaced = place && !lib.at(place), way = wide ? "wide" : "narrow", split = track(way, prefs.split[way]);
 
-  return <div className={`shell ${wide ? "wide" : "narrow"} ${prefs.map ? "with-map" : ""}`}>
+  return <div className={`shell ${way} ${prefs.map ? "with-map" : ""}`} style={{ "--split": split } as CSSProperties}>
     <header className="top"><nav className="tabs" aria-label="Main">
       <button aria-current={tab === "places" ? "page" : undefined} onClick={() => goTab("places")}><MapPin size={18} />Places</button><button aria-current={tab === "trips" ? "page" : undefined} onClick={() => goTab("trips")}><Luggage size={18} />Trips</button></nav>
       <span className="gap" /><FilterButton lib={lib} /><button className="bar-btn" aria-pressed={prefs.map} onClick={() => setPref("map", !prefs.map)}><MapIcon size={18} /><span>Map</span></button></header>
@@ -66,8 +68,8 @@ export function Shell({ lib }: { lib: Library }) {
         {place && !conflict && at >= 0 && shown.length > 1 && <span className="steps"><button className="round" aria-label="Previous place" disabled={at === 0} onClick={() => step(-1)}><ChevronLeft size={21} /></button><button className="round" aria-label="Next place" disabled={at === shown.length - 1} onClick={() => step(1)}><ChevronRight size={21} /></button></span>}</div>}
       <Scroll keep={place ? undefined : key} reveal={!place && before.current} key={place ? key : "list"}>{page}</Scroll>
     </main>
-    {prefs.map && <aside className="map-side" aria-label="Map"><MapView lib={lib} places={spots ? [] : onMap} spots={spots} selected={place?.id} routes={place ? lib.routes(place) : undefined} names={onMap.length < 25} frame={`${area?.id}|${trip?.id}|${option}|${tab}|${JSON.stringify(filter)}`} onSelect={select} />
-      {unplaced && <p className="no-spot">{place.name} has no location yet</p>}</aside>}
+    {prefs.map && <aside className="map-side" aria-label="Map"><MapView lib={lib} places={spots ? [] : onMap} spots={spots} selected={place?.id} routes={place ? lib.routes(place) : undefined} names={onMap.length < 25} size={`${way} ${split}`} frame={`${area?.id}|${trip?.id}|${option}|${tab}|${JSON.stringify(filter)}`} onSelect={select} />
+      {unplaced && <p className="no-spot">{place.name} has no location yet</p>}<Divider key={way} way={way} /></aside>}
   </div>;
 }
 

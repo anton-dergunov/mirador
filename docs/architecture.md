@@ -119,6 +119,7 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 - **Pictures:** the server keeps the full size and makes smaller ones. Each device downloads the size that suits its screen for all pictures, so that they are there offline (R35). The full size is fetched when wanted.
 - **A picture added offline** waits on the device with its record.
 - **Map areas** aren't records and don't sync. The server offers a list of areas with sizes, and each device chooses. Files, pieces of 4 MB and checksums work as in the [offline map test](references.md#learned-from-the-offline-map-test).
+- **A piece of map is looked for in this order** (R76, D24): on the device; on the server, if it can be reached; on the internet, from a public service, unless switched off. Otherwise the coarse overview stays. A server that doesn't answer must not slow the map down.
 
 ## The app
 

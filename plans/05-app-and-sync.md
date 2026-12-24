@@ -4,7 +4,7 @@
 
 Mirador installed on every device, holding all the data, and safe to edit offline. The interface can be plain here.
 
-Covers: R35, R37, R38, R63, R65. Read: "Sync" and "The app" in [../docs/architecture.md](../docs/architecture.md), Calorie Logger's sync document and Rumbo's conflict code, both listed in [../docs/references.md](../docs/references.md).
+Covers: R35, R37, R38, R63, R65, R77. Read: "Sync" and "The app" in [../docs/architecture.md](../docs/architecture.md), Calorie Logger's sync document and Rumbo's conflict code, both listed in [../docs/references.md](../docs/references.md).
 
 ## Steps
 
@@ -12,9 +12,10 @@ Covers: R35, R37, R38, R63, R65. Read: "Sync" and "The app" in [../docs/architec
 - [ ] A full copy of the data on the device; every read comes from it.
 - [ ] Changes made offline wait on the device and are sent later. What is waiting is visible.
 - [ ] Merging field by field on the server, in `apply()`: lists combined, order never asked about, a conflict only for the field in question.
-- [ ] A real conflict shows both versions and asks which to keep, on any device. Neither is lost, whichever is chosen.
+- [ ] A real conflict shows both versions and asks which to keep, on any device, in one screen for every kind of field ("Still to design" in [../docs/design.md](../docs/design.md)). Neither is lost, whichever is chosen.
 - [ ] Tests for the difficult cases: long offline periods, edits on two devices, a deletion against an edit, two moves that would put areas inside each other, an answer that got lost, a second edit while a question is open, a restored server, an outdated app.
 
 ## Check on the devices
 
-Airplane mode, edit on two devices, reconnect, answer the question.
+- Airplane mode, edit on two devices, reconnect, answer the question.
+- Internet, but the server can't be reached (R77): the app opens and works without delays or error messages, and syncs when the server is back.

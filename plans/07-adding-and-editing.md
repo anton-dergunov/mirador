@@ -4,7 +4,7 @@
 
 Everything can be added and changed in the app, quickly, also offline and with one hand on the phone.
 
-Covers: R4, R5, R11 to R13, R20, R22, R23, R37, R44, R45, R48, R59.
+Covers: R4, R5, R11 to R13, R20, R22, R23, R37, R44, R45, R48, R59. Read: "Still to design" in [../docs/design.md](../docs/design.md). These screens had no mockup (D25), so show Anton the first version early.
 
 ## Steps
 

@@ -30,3 +30,17 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 - **Try:** a few weeks of normal use after session 05.
 - **Look for:** how often a question appears, and whether it is ever about two additions to the same note. If so, merge texts that changed in different lines, as Rumbo does.
+
+## The word "Ideas"
+
+**Now:** trips without a date stand under "Ideas", between "Planned" and the past ones.
+
+- **Try:** trips in the app (13).
+- **Look for:** does it fit a trip that is planned in detail but has no date yet?
+
+## The app's icon
+
+**Now:** a simple test icon. Of the proposals in the mockup (yellow tab, flask, Icon proposals), "Lookout" is ahead.
+
+- **Try:** the favourites on the Home Screen, once the app can be installed (05).
+- **Look for:** is it still clear when small, and next to the other apps?

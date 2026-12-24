@@ -21,6 +21,8 @@ interface Props {
   lib: Library; places: Place[]; spots?: Spot[]; selected?: string; routes?: Route[]; names?: boolean; pad?: Pad;
   /** The map moves to show all the places again when this changes. */
   frame: string;
+  /** The map's part of the screen. When it changes, the places are shown again, unless the map was moved by hand. */
+  size?: string;
   onSelect?: (id: string) => void;
 }
 const lineColour = "#c2255c";
@@ -42,8 +44,8 @@ async function drawMarker(id: string, lib: Library): Promise<ImageData | undefin
 const blank = () => ({ width: 1, height: 1, data: new Uint8Array(4) });
 
 export function MapView(props: Props) {
-  const { lib, places, spots, selected, routes, names, pad, frame } = props;
-  const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props);
+  const { lib, places, spots, selected, routes, names, pad, frame, size } = props;
+  const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props), byHand = useRef(false);
   latest.current = props;
   const { theme } = useSwitches(); const still = theme === "contrast";
 
@@ -84,7 +86,7 @@ export function MapView(props: Props) {
   };
 
   const show = (moving: boolean) => {
-    const m = map.current; if (!m) return;
+    const m = map.current; if (!m) return; byHand.current = false;
     const { selected, places, spots: discs, routes, pad = { top: 40, right: 40, bottom: 40, left: 40 } } = latest.current;
     const chosen = selected ? lib.places.get(selected) : undefined, at = chosen && lib.at(chosen);
     const opts = { duration: moving && !still ? 700 : 0, essential: true };
@@ -111,16 +113,17 @@ export function MapView(props: Props) {
       if (img && map.current === m && !m.hasImage(id)) m.addImage(id, img);
     });
     m.on("error", ({ error }) => { if ((error as { status?: number })?.status !== 404) console.warn("map:", error?.message ?? error); });
+    m.on("movestart", (e) => { if (e.originalEvent) byHand.current = true; });
     m.on("click", (e) => {
       const near: [maplibregl.PointLike, maplibregl.PointLike] = [[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]];
       const [hit] = m.queryRenderedFeatures(near, { layers: ["one", "many", "land", "one-name", "land-name"].filter((l) => m.getLayer(l)) });
       if (!hit) return;
-      if (hit.properties.cluster) return void m.easeTo({ center: (hit.geometry as Point).coordinates as [number, number], zoom: m.getZoom() + 2.2, duration: still ? 0 : 500 });
+      if (hit.properties.cluster) { byHand.current = true; return void m.easeTo({ center: (hit.geometry as Point).coordinates as [number, number], zoom: m.getZoom() + 2.2, duration: still ? 0 : 500 }); }
       latest.current.onSelect?.(hit.properties.id as string);
     });
     show(false);
     m.once("load", () => show(false));
-    const size = new ResizeObserver(() => m.resize()); size.observe(box.current!);
+    const size = new ResizeObserver(() => { m.resize(); m.redraw(); }); size.observe(box.current!);      // Drawn at once, or it flickers while the border is dragged.
     return () => { size.disconnect(); m.remove(); map.current = undefined; };
   }, [theme]);
 
@@ -132,5 +135,6 @@ export function MapView(props: Props) {
   useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("load", update); }, [lib, places, spots, selected, routes, names]);
   // Not only when the map is idle: new places make it load again, and it would then stay where it was.
   useEffect(() => { show(true); }, [frame, selected, pad?.bottom, pad?.left, pad?.right]);
+  useEffect(() => { if (!byHand.current && map.current) { map.current.resize(); show(true); } }, [size]);
   return <div className="map" ref={box} />;
 }

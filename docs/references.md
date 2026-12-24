@@ -70,6 +70,26 @@ From [the test app](../experiments/offline-map/README.md), on 2026-12-23: in Chr
 
 **Location in an installed app on iPhone:** two developers [report](https://developer.apple.com/forums/thread/804381) that iOS 26 and 27 sometimes refuse it, or ask again, while Safari works, and that the permission status can say "denied" while positions arrive. None of our five attempts on the iPad and the iPhone was refused. Still, ask only after a tap, never retry by itself, and trust only a real position or a real error.
 
+### Where the online map can come from
+
+Looked at on 2026-12-24, for R76. For a town that is empty in the mockup, OpenFreeMap and OpenStreetMap returned detailed tiles at zoom 10 and 14, and allow requests from any web app (CORS). Protomaps refused without a key, so its tiles are not tried yet.
+
+| | [OpenFreeMap](https://openfreemap.org) | [Protomaps, hosted](https://protomaps.com/api) | [OpenStreetMap's own](https://operations.osmfoundation.org/policies/vector/) |
+|---|---|---|---|
+| Key | none, no registration | free for non-commercial use, after signing up; limited to named sites | none |
+| Limits | none on views or requests; no guarantee of availability | a soft limit of [1 million tiles a month](https://protomaps.com/about); a map that goes over it isn't shut down | no guarantee |
+| Keeping tiles offline | allowed: up to 3,000 tiles and 50 MB per download, at most 4 requests at once, each download started by the user | not stated | forbidden |
+| Data format (schema) | OpenMapTiles, up to zoom 14 | Protomaps, as in our offline map test, up to zoom 15 | Shortbread |
+| Whole world as a file | yes, weekly, also as PMTiles | yes, daily | not looked at |
+
+- **OpenStreetMap's own service is out**, because of the offline rule.
+- **The limit is far away.** Estimate: at most about 16 tiles fill the 13-inch iPad, and about 200 are needed to fly from the globe to a street. A million is 5,000 such flights a month with nothing kept.
+- **One schema for online and stored maps** means one map style. Both candidates allow it, since each offers its world file. The present style is made for Protomaps' schema; OpenFreeMap's needs another.
+- **Protomaps' world file is for downloading and cutting.** [Reading it directly from an app is discouraged](https://docs.protomaps.com/basemaps/downloads).
+- Obsidian's Maps plugin uses OpenFreeMap [by default](https://github.com/obsidianmd/obsidian-maps).
+- **Holes between areas of different detail:** MapLibre has an experimental option for vector sources, `sparse`, that fills a missing tile from the nearest coarser one instead of leaving it empty. Read in the source of version 6.23, not tried.
+- Heights: [Mapterhorn](https://mapterhorn.com) also serves single tiles that a web app may request.
+
 ## What to reuse from Anton's other projects
 
 Paths are from `~/projects`. What was taken from each, and what was left behind, is in [architecture.md](architecture.md#what-came-from-the-other-projects).

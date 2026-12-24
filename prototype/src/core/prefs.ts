@@ -1,8 +1,9 @@
 // What this device remembers about how things are shown.
 import { useSyncExternalStore } from "react";
+import type { Split } from "./split";
 
-interface Prefs { map: boolean; layout: "rows" | "tiles" }
-const KEY = "mirador-mockup-prefs", start: Prefs = { map: true, layout: "rows" };
+interface Prefs { map: boolean; layout: "rows" | "tiles"; split: Split }
+const KEY = "mirador-mockup-prefs", start: Prefs = { map: true, layout: "rows", split: {} };
 let now: Prefs = start;
 try { now = { ...start, ...JSON.parse(globalThis.localStorage?.getItem(KEY) ?? "{}") }; } catch { /* start fresh */ }
 const listeners = new Set<() => void>();

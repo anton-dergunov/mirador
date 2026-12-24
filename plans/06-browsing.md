@@ -15,4 +15,4 @@ Covers: R9, R11, R15, R17, R18, R20, R21, R25 to R27, R30 to R32, R34, R39. Read
 - [ ] Filters: visited or not, category or its broad group, rating, in season now (inherited from the area).
 - [ ] A way to go through venues: every link of the kind "programme".
 - [ ] Search across everything, offline, in any language.
-- [ ] The text beside the map on the tablet, below it on the phone, and the Map button (D22).
+- [ ] The text beside the map on the tablet, above it on the phone, the Map button (D22), and the border that can be dragged. Reuse the mockup's code in `prototype/`.

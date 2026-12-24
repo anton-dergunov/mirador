@@ -6,9 +6,17 @@ import { date, dayDate, duration, monthSpan } from "./format";
 import { Library } from "./library";
 import { names, type Data } from "./model";
 import { parse, tabOf, write } from "./nav";
+import { shareAt, track } from "./split";
 
 const data = { ...Object.fromEntries(names.map((n) => [n, []])), ...JSON.parse(readFileSync("public/sample/data.json", "utf8")) } as Data;
 const lib = new Library(data, false, 30, 7); const named = (n: string) => [...lib.places.values()].find((p) => p.name === n)!;
+
+describe("the border between text and map", () => {
+  it("follows the finger", () => { expect(shareAt("wide", 700, 1400)).toBe(0.5); expect(shareAt("narrow", 422, 844)).toBe(0.5); });
+  it("leaves both sides their room", () => { expect(shareAt("wide", 5, 1000)).toBe(0.3); expect(shareAt("wide", 990, 1000)).toBe(0.8); expect(shareAt("narrow", 0, 800)).toBe(0.15); expect(shareAt("narrow", 800, 800)).toBe(0.65); });
+  it("stays where it starts on a screen without room for both", () => expect(shareAt("wide", 300, 450)).toBe(0.44));
+  it("ignores a remembered size that makes no sense", () => { for (const x of [undefined, 0, 1.2, NaN, "half" as unknown as number]) expect(track("wide", x)).toBeUndefined(); expect(track("wide", 0.5)).toContain("50%"); });
+});
 
 describe("the tree", () => {
   it("counts a place once, in however many areas it is shown", () => {

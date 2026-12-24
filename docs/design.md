@@ -1,11 +1,11 @@
 # Mirador: how the interface works
 
-Chosen with Anton in session 03, on 2026-12-23, after three richer mockups had turned out to be overloaded. The concept below is what the second mockup shows ([../prototype/](../prototype/README.md)). **It still has to be confirmed on the devices.** Colours, type and spacing are written down here once it is.
+Chosen with Anton in session 03, after three richer mockups had turned out to be overloaded, and **approved for the most part on 2026-12-24**. Details are tuned while the app is built. [The mockup](../prototype/README.md) shows it.
 
 ## The concept
 
 1. **Text on one side, the map on the other.** The text shows one thing at a time: a list, a place or a trip. Tapping a place puts it where the list was. Back returns to the list, where it was left. With enough width the map is on the right, otherwise above the text.
-2. **Two tabs, Places and Trips, and a Map button.** The button shows or hides the map for whatever is open. Without the map the text gets all the room. Each device remembers it.
+2. **Two tabs, Places and Trips, and a Map button.** The button shows or hides the map for whatever is open. Without the map the text gets all the room. **The border between them can be dragged**, and a double tap puts it back. Each device remembers both, with one size for side by side and one for map above text.
 3. **The map always shows what the text shows.** An area is framed; a place is centred and marked, among its neighbours. Tapping a pin opens that place in the text. A place without a location says so on the map.
 4. **A tap on a name opens it. The small arrow before a heading only folds.** There are no other arrows in lists. The path above a title leads up.
 
@@ -28,7 +28,27 @@ Chosen with Anton in session 03, on 2026-12-23, after three richer mockups had t
 - **Pictures show no credits.** This is a private collection. The source stays in the record. The map keeps its small OpenStreetMap credit.
 - **Walks and trails are places.** They stand in every country they belong to, and the type filter finds them.
 
-## Still to design, in round 3 of session 03
+## The border between text and map
+
+As in Carrel. Both sides follow the finger, and neither can be made smaller than is usable. The line is thin, with a small grip, and a finger has about 12 px on each side of it. With a mouse, that room is only on the map's side, because the text has its scrollbar there. On a keyboard, the arrow keys move it and Enter puts it back. After a drag, the map shows all the places again, unless it was moved by hand.
+
+## The look
+
+The exact values are in [tokens.css](../prototype/src/styles/tokens.css) and [shared.css](../prototype/src/styles/shared.css), and move over to the app.
+
+- **Colours:** warm paper and dark brown ink, one accent (green-blue) for what is chosen or switched on, amber for stars, green for visited, and a reddish tint for my own note, so that it stands out from pasted text. Each broad group of categories has its own colour, for its icon and its pin.
+- **Three themes:** light, dark, and high contrast for the Boox: black on white, lines instead of shades, no animation.
+- **Type:** Literata for titles and longer texts, IBM Plex Sans for everything else. Text is 16 px, reading text 17 px, a page title 28 px. Nothing is smaller than 12 px.
+- **Spacing:** buttons are 44 px high, rows at least 48 px, or 66 px with a picture. A place's text is at most 800 px wide. Corners are rounded by 10 px.
+- **Icons:** Lucide, one for each category.
+- **Side by side** from 900 px width, or from 640 px when the screen is wider than high. To start with, the text gets 44% of the width there, and the map 34% of the height on an upright screen.
+
+Licences: Lucide is ISC; Literata and IBM Plex Sans are under the SIL Open Font License 1.1.
+
+## Still to design
+
+In the app itself, in sessions 05 (the conflict) and 07 (the rest).
+
 
 - **Adding a place.** A search comes first, not a form. The result brings its location, and with it the area and a likely category; both can be changed on one card. The open area is the default. The area is picked in a tree with a search field, never in a long drop-down list. When nothing is found, the name alone is enough.
 - **Editing.** One Edit button for a place, an area or a trip, which makes every field editable.
@@ -45,7 +65,7 @@ Looked at on 2026-12-23.
 | [Apple, tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) | "Use a tab bar to support navigation, not to provide actions." Fewer tabs are easier | Two tabs; Map, Filter and later Add are buttons |
 | [Apple, split views](https://developer.apple.com/design/human-interface-guidelines/split-views) | Let people hide a pane, and keep the selection highlighted | The Map button; the last opened place is marked in the list |
 | [Android, canonical layouts](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) | Where only list or detail fits, Back brings the list back | Back returns to the same spot in the list |
-| [Nielsen Norman Group, bottom sheets](https://www.nngroup.com/articles/bottom-sheet/) | Not for long content, never stacked; the grab handle is easy to miss | On the phone the screen is divided, without a sheet to drag |
+| [Nielsen Norman Group, bottom sheets](https://www.nngroup.com/articles/bottom-sheet/) | Not for long content, never stacked; the grab handle is easy to miss | On the phone the screen is divided, without a sheet over the map |
 | Help pages of [Google Maps](https://support.google.com/maps/answer/7280933) and [Apple Maps](https://support.apple.com/guide/ipad/organize-places-with-custom-guides-ipad77efe3c9/ipados) | A place is found first, then saved to a list | Adding starts with a search |
 
 Limits: Baymard studied hotel booking and doesn't cover phones. Wanderlog's help pages couldn't be read. None of the sources tested a private collection of places, so Anton's own use decides.
