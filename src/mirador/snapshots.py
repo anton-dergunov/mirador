@@ -12,6 +12,7 @@ A start or daily snapshot is skipped when the data is the same as in the newest 
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -20,7 +21,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .db import MIGRATIONS, new_id
+from .db import MIGRATIONS, new_id, now
 from .models import SCHEMA_VERSION
 
 KINDS = ("start", "daily", "manual", "before-restore")
@@ -159,6 +160,9 @@ def restore(db_path: Path, directory: Path, name: str) -> dict:
             c.execute("DETACH DATABASE present")
         c.execute("INSERT INTO meta (key, value) VALUES ('restoredFrom', ?) "
                   "ON CONFLICT (key) DO UPDATE SET value = excluded.value", (name,))
+        c.execute("INSERT INTO meta (key, value) VALUES ('restored', ?) "
+                  "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                  (json.dumps({"datasetId": row[0], "revision": row[1], "at": now()}),))
     finally:
         c.close()
     # The replaced database's write-ahead files would bring back what the restore removes.

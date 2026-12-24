@@ -22,7 +22,7 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 | `visits` | one time I was at a place |
 | `trips` | one trip, planned or done |
 | `tripItems` | one line in a trip's outline |
-| `conflicts` | one question left by sync: two versions of the same field |
+| `conflicts` | one question left by sync: two versions of the same field, or "delete or keep?" |
 | `settings` | one setting shared by all devices |
 
 **Every record** also has `id` (15 lowercase letters and digits, made by whoever creates it), `createdAt`, `editedAt`, `editedBy` (a device, an agent, an import), `deleted` and `revision` (given by the server). Records are never erased, only marked as deleted.
@@ -242,7 +242,7 @@ The first draft came from the requirements and Anton's answers. Writing real not
 - **`timeEnd`**, for visits with an entry slot and for journeys.
 - **Season is inherited** from the area that has it.
 
-Not tried, because the notes have no example: `routes` (there is no GPX file in the vault), `conflicts` and `settings`. Session 04 added them to the model: a route belongs to a place, a visit or a trip, like a picture; a setting has a `key` and a `value`, one per key; a conflict names the record and field, and holds the server's and the incoming side.
+Not tried, because the notes have no example: `routes` (there is no GPX file in the vault), `conflicts` and `settings`. Session 04 added them to the model: a route belongs to a place, a visit or a trip, like a picture; a setting has a `key` and a `value`, one per key, and its id is made from the key, so that two devices creating the same setting offline make one record; a conflict (as built in session 05) names the record and the field, its kind (`field` or `delete`), and holds two sides, `present` and `other`, each with value, author and time.
 
 ## For the import
 

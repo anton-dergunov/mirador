@@ -1,6 +1,9 @@
-# The image needs only the server's code and its lock file.
+# The image needs only the server's code, its lock file and the built app.
 *
 !src/
+!web/
+web/*
+!web/dist/
 !pyproject.toml
 !uv.lock
 !deploy/

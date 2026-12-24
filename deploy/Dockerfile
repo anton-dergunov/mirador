@@ -17,6 +17,8 @@ COPY pyproject.toml uv.lock /app/
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src/ /app/src/
 RUN uv sync --frozen --no-dev --no-editable
+# The app, built by `mirador deploy` before it ships.
+COPY web/dist/ /app/web/dist/
 
 # The user the container runs as: the owner of the data directories on the host.
 ARG APP_UID=1000

@@ -25,14 +25,14 @@ Mirador runs as one Docker container on any Linux host you can reach with ssh. I
 ## Every time
 
 ```sh
-bin/mirador deploy        # rsync the code to ROOT/app, write mirador.env, rebuild, wait for /health
+bin/mirador deploy        # build the app here (needs Node), rsync the code to ROOT/app, write mirador.env, rebuild, wait for /health
 bin/mirador status        # the container, the dataset, the counts, the newest snapshot, the last backup
 bin/mirador logs          # the container's recent log
 ```
 
 The first command that needs the API signs this computer in by itself: it asks the helper for a pairing code and exchanges it for a token, kept in `.mirador-token` (git-ignored).
 
-**Signing in a device:** `bin/mirador device add iPad` prints a code of six letters and digits, valid for 10 minutes. Type it in the app when it asks. `bin/mirador device list` shows the devices, `bin/mirador device revoke iPad` signs one out.
+**Signing in a device:** `bin/mirador device add iPad` prints a code of six letters and digits, valid for 10 minutes. Open Mirador's address on the device, install it (iPhone and iPad: Share, Add to Home Screen; Android: Install app), open the installed app, and type the code there. `bin/mirador device list` shows the devices, `bin/mirador device revoke iPad` signs one out.
 
 ## What is where
 
@@ -56,7 +56,7 @@ bin/mirador snapshots                  # pick one
 bin/mirador restore mirador-20270105T030000Z-daily-s1.db
 ```
 
-The helper stops the container, the restore saves the present database as a `before-restore` snapshot, puts the chosen one in place with a **new dataset id**, and the container starts again. Devices stay signed in. Because the dataset id changed, every device stops syncing and asks what to do with edits it holds that the restored database doesn't have; nothing is overwritten by itself. A wrong restore is undone by restoring the `before-restore` snapshot.
+The helper stops the container, the restore saves the present database as a `before-restore` snapshot, puts the chosen one in place with a **new dataset id**, and the container starts again. Devices stay signed in. Because the dataset id changed, every device stops syncing and asks, under Settings and sync: put back what the server is missing, or use the server's version. It lists the difference first and can save a copy; nothing is overwritten by itself. A wrong restore is undone by restoring the `before-restore` snapshot.
 
 **From the Git backup**, when the server's disk is lost:
 

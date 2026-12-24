@@ -28,33 +28,41 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 - **Pictures show no credits.** This is a private collection. The source stays in the record. The map keeps its small OpenStreetMap credit.
 - **Walks and trails are places.** They stand in every country they belong to, and the type filter finds them.
 
+## Settings, sync and questions
+
+Built in session 05. The other screens of that session are plain on purpose; 06 and 07 replace them.
+
+- **One round button at the top right, Settings and sync.** A small number on it counts the changes that wait, and a dot says that something needs an answer. Being offline shows neither an error nor a message.
+- **The page behind it**, from the top: a new version, signing in again, a restored server, questions, refused changes, then sync, the look, and this device. What doesn't apply isn't shown.
+- **A question has one screen for every kind of field.** Both versions stand side by side, or one above the other on the phone, each with its device and time and its own "Keep this one". In texts the differing words are marked, and "Combine them" puts both into one field to edit. "Delete or keep?" says what would happen to the places inside.
+- **A place with an open question** carries a small sign in lists and a line at the top of its page. It works normally otherwise.
+- **The first screen of a new device** asks for the code. In Safari on an iPhone or iPad it explains installing first, because the installed app keeps its own data and a code works once.
+
 ## The border between text and map
 
 As in Carrel. Both sides follow the finger, and neither can be made smaller than is usable. The line is thin, with a small grip, and a finger has about 12 px on each side of it. With a mouse, that room is only on the map's side, because the text has its scrollbar there. On a keyboard, the arrow keys move it and Enter puts it back. After a drag, the map shows all the places again, unless it was moved by hand.
 
 ## The look
 
-The exact values are in [tokens.css](../prototype/src/styles/tokens.css) and [shared.css](../prototype/src/styles/shared.css), and move over to the app.
+The exact values are in [tokens.css](../web/src/styles/tokens.css) and [shared.css](../web/src/styles/shared.css).
 
 - **Colours:** warm paper and dark brown ink, one accent (green-blue) for what is chosen or switched on, amber for stars, green for visited, and a reddish tint for my own note, so that it stands out from pasted text. Each broad group of categories has its own colour, for its icon and its pin.
 - **Three themes:** light, dark, and high contrast for the Boox: black on white, lines instead of shades, no animation.
 - **Type:** Literata for titles and longer texts, IBM Plex Sans for everything else. Text is 16 px, reading text 17 px, a page title 28 px. Nothing is smaller than 12 px.
 - **Spacing:** buttons are 44 px high, rows at least 48 px, or 66 px with a picture. A place's text is at most 800 px wide. Corners are rounded by 10 px.
 - **Icons:** Lucide, one for each category.
-- **The app's icon:** "Lookout", peaks seen from a terrace, which is what a mirador is (D26). The original is [icon.svg](../prototype/public/icon.svg), drawn for this project.
+- **The app's icon:** "Lookout", peaks seen from a terrace, which is what a mirador is (D26). The original is [icon.svg](../web/public/icon.svg), drawn for this project.
 - **Side by side** from 900 px width, or from 640 px when the screen is wider than high. To start with, the text gets 44% of the width there, and the map 34% of the height on an upright screen.
 
 Licences: Lucide is ISC; Literata and IBM Plex Sans are under the SIL Open Font License 1.1.
 
 ## Still to design
 
-In the app itself, in sessions 05 (the conflict) and 07 (the rest).
-
+In the app itself, in session 07.
 
 - **Adding a place.** A search comes first, not a form. The result brings its location, and with it the area and a likely category; both can be changed on one card. The open area is the default. The area is picked in a tree with a search field, never in a long drop-down list. When nothing is found, the name alone is enough.
 - **Editing.** One Edit button for a place, an area or a trip, which makes every field editable.
 - **A visit** gets its date and note directly, the first one included.
-- **A conflict** has one screen for every kind of field: the field's name, both versions, keep one.
 
 ## Why: what the research found
 

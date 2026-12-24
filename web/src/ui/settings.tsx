@@ -1,0 +1,57 @@
+// Settings, and everything about sync that somebody may want to know or has to decide.
+import { useEffect, useState } from "react";
+import { engine, replica, useStatus, useWaiting } from "../app";
+import { count } from "../core/format";
+import type { Library } from "../core/library";
+import { setPref, usePrefs, type Theme } from "../core/prefs";
+import { checkForUpdate, update, useUpdateReady } from "../pwa";
+import { missing, type Missing } from "../sync/restore";
+import type { Everything } from "../sync/server";
+import { Section, useAction } from "./pieces";
+import { Ask } from "./places";
+import { SignInForm } from "./signin";
+import { recordName, when } from "./words";
+
+declare const __VERSION__: string;
+
+/** The server's data was replaced by an older copy. What is different, and what to do about it. */
+function Replaced({ lib }: { lib: Library }) {
+  const [found, setFound] = useState<{ all: Everything; m: Missing }>(), [failed, setFailed] = useState(false), { busy, run, problem } = useAction(), waiting = replica.waiting().length;
+  useEffect(() => {
+    engine.server.everything(replica.meta.token!).then((all) => setFound({ all, m: missing(replica.confirmed(), all, replica.meta.datasetId) }), () => setFailed(true));
+  }, []);
+  const copy = () => {
+    const file = new Blob([JSON.stringify({ savedAt: new Date().toISOString(), records: replica.confirmed(), waiting: replica.waiting() }, null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "mirador-copy.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  };
+  const names = (list: Missing["gone"]) => { const all = list.map(([c, r]) => (c === "places" || c === "trips" ? String(r.name) : recordName(lib, c, r.id))); return all.slice(0, 12).join(", ") + (all.length > 12 ? ` and ${all.length - 12} more` : ""); };
+  const m = found?.m;
+  return <Section title="The server went back to an older copy"><p>Its data was replaced by a backup{replica.meta.replaced?.restored?.at ? ` (${when(replica.meta.replaced.restored.at)})` : ""}. This device may hold newer changes, so it has stopped syncing until you decide. Everything here still works.</p>
+    {failed ? <p className="quiet">The server can't be reached now, so the difference isn't known yet.</p> : !m ? <p className="quiet">Comparing…</p> : <ul className="diff">
+      {m.gone.length > 0 && <li><b>Missing on the server ({m.gone.length}):</b> {names(m.gone)}</li>}{m.newer.length > 0 && <li><b>Newer on this device ({m.newer.length}):</b> {names(m.newer)}</li>}
+      {!m.ops.length && <li>This device has nothing that the server is missing.</li>}{waiting > 0 && <li><b>Not sent yet:</b> {count(waiting, "change")}. They are sent whatever you choose.</li>}</ul>}
+    {problem}
+    <div className="actions">{found && m!.ops.length > 0 && <button className="btn main" disabled={busy} onClick={() => run(async () => { await replica.putBack(found.all, m!.ops); void engine.syncNow(); })}>Put back what the server is missing</button>}
+      <button className={`btn ${m && !m.ops.length ? "main" : ""}`} disabled={busy || !m} onClick={() => run(async () => { await replica.useServer(); void engine.syncNow(); })}>Use the server's version</button><button className="btn" onClick={copy}>Save a copy first</button></div>
+    <p className="quiet small">To decide later, just leave this page.</p></Section>;
+}
+
+const themes: [Theme, string][] = [["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"], ["contrast", "E-ink"]];
+export function SettingsPage({ lib }: { lib: Library }) {
+  const status = useStatus(), waiting = useWaiting(0), ready = useUpdateReady(), { theme } = usePrefs(), refused = replica.refused(), { busy, run, problem } = useAction(), { meta } = replica;
+  const state = { idle: `In step with the server${meta.lastSync ? `, ${when(meta.lastSync)}` : ""}.`, syncing: "Syncing…", offline: `The server can't be reached. Everything works, and changes are sent when it is back.${meta.lastSync ? ` Last synced ${when(meta.lastSync)}.` : ""}`,
+    signedOut: "Signed out.", outdated: "Waiting for the update.", replaced: "Stopped until you decide." }[status.state];
+  return <div className="page place"><h1>Settings and sync</h1>
+    {(ready || status.state === "outdated") && <Section title={ready ? "A new version is ready" : "This version is too old to sync"}><p>{ready ? "It is on the device already." : "What you change is kept, and sent after the update."}</p>
+      <div className="actions">{ready ? <button className="btn main" onClick={() => void update(status.state === "syncing" ? engine.syncNow() : undefined)}>Update now</button> : <button className="btn" onClick={checkForUpdate}>Look for the update</button>}</div></Section>}
+    {status.state === "signedOut" && <Section title="Sign in again"><p>This device was signed out. Its data and what waits are still here.</p><SignInForm /></Section>}
+    {status.state === "replaced" && <Replaced lib={lib} />}
+    {lib.questions.length > 0 && <Section title="To choose">{lib.questions.map((q) => <Ask key={q.id} lib={lib} q={q} />)}</Section>}
+    {refused.length > 0 && <Section title="Not accepted by the server"><p className="quiet">These changes are only on this device.</p><ul className="changes">{refused.map((c) => <li key={c.id}><b>{c.message}</b><small>{when(c.at)}: {c.refused!.reason}</small>
+      <div className="actions"><button className="btn" disabled={busy} onClick={() => run(async () => { await replica.retry(c.id); void engine.syncNow(); })}>Try again</button><button className="btn" disabled={busy} onClick={() => run(() => replica.discard(c.id))}>Discard</button></div></li>)}</ul>{problem}</Section>}
+    <Section title="Sync"><p>{state}</p>
+      {waiting.length > 0 && <><h4>Waiting to be sent ({waiting.length})</h4><ul className="changes">{waiting.slice(-50).reverse().map((c) => <li key={c.id}>{c.message}<small>{when(c.at)}</small></li>)}</ul></>}
+      {["idle", "syncing", "offline"].includes(status.state) && <div className="actions"><button className="btn" disabled={status.state === "syncing"} onClick={() => void engine.syncNow()}>Sync now</button></div>}</Section>
+    <Section title="Look"><div className="seg" role="group" aria-label="Look">{themes.map(([id, name]) => <button key={id} aria-pressed={theme === id} onClick={() => setPref("theme", id)}>{name}</button>)}</div></Section>
+    <Section title="This device"><p>{meta.device ?? "Not signed in"}. {count(lib.places.size)} on the device. Version {__VERSION__}.</p></Section></div>;
+}

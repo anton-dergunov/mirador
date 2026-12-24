@@ -1,6 +1,6 @@
 # Mirador: architecture
 
-How Mirador is built. Designed on 2026-12-23 in session 02. The server, its command line, deployment and backups exist since session 04 (2026-12-24); sync and the app come in session 05. The records are in [data-model.md](data-model.md), the reasons in [decisions.md](decisions.md).
+How Mirador is built. Designed on 2026-12-23 in session 02. The server, its command line, deployment and backups exist since session 04, sync and the installable app since session 05 (both 2026-12-24). The records are in [data-model.md](data-model.md), the reasons in [decisions.md](decisions.md).
 
 ## Overview
 
@@ -30,7 +30,7 @@ How Mirador is built. Designed on 2026-12-23 in session 02. The server, its comm
 | Map | MapLibre, PMTiles, `maplibre-contour` | D6, D11 |
 | Record types | defined once, in pydantic. The TypeScript types are generated from its JSON Schema | Acervo keeps two definitions by hand and needs tests to hold them together |
 
-Layout: `src/mirador/` for the server and the command line (`models.py`, `db.py`, `apply.py`, `api.py`, `auth.py`, `snapshots.py`, `backup.py`, `jobs.py`, `cli.py`, `admin.py`), `web/` for the app (so far only `web/src/model.gen.ts`, written by `scripts/gen-types`; a test fails when it is stale), `deploy/` with its [README](../deploy/README.md), `tests/` with invented records. Python packages are managed with uv.
+Layout: `src/mirador/` for the server and the command line (`models.py`, `db.py`, `apply.py`, `merge.py`, `sync.py`, `api.py`, `auth.py`, `snapshots.py`, `backup.py`, `jobs.py`, `cli.py`, `admin.py`), `web/` for the app (below; `web/src/model.gen.ts` is written by `scripts/gen-types`, and a test fails when it is stale), `deploy/` with its [README](../deploy/README.md), `tests/` with invented records. Python packages are managed with uv.
 
 ## Storage on the server
 
@@ -65,23 +65,29 @@ This differs from Watchlist on purpose. It stores versions of the whole catalogu
 
 **Who may write what:** the author is part of every change (`device:…`, `agent`, `import`). For `agent`, `apply` refuses ratings, visits, rejecting and deleting, unless the call says that Anton asked for it (D9), which is recorded with the change. A rule in the code holds better than one in a guide. An agent may undo what an agent did without asking.
 
-**Operations** are `create`, `update` (new values; `null` removes a field; optionally the `old` values expected), `delete` (optionally the revision `seen`) and `undelete`. The server sets `revision`, `createdAt`, `editedAt` and `editedBy`; a change can't. Records are stored without empty fields. A change sent again with the same id returns its first result. Deleting a place that still holds others is refused unless the same change moves or deletes them. Until session 05, an `old` value that doesn't match refuses the change; merging replaces that.
+**Operations** are `create`, `update` (new values; `null` removes a field; optionally the `old` values expected), `delete` (optionally the revision `seen`) and `undelete`. The server sets `revision`, `createdAt`, `editedAt` and `editedBy`; a change can't. Records are stored without empty fields. A change sent again with the same id returns its first result. Deleting a place that still holds others is refused unless the same change moves or deletes them.
+
+**Two ways to treat an outdated `old` value.** A change from an app device is merged, and a real conflict becomes a question (below). A change from anybody else is refused, because an agent or a script can read again at once (D31).
+
+**Every refusal has a code** beside its sentence, with the details and what to do, so that an agent knows how to react. `stale` (HTTP 409, exit code 3) says the field, its present value, and who changed it when: read again and decide anew, never just repeat. The others (HTTP 422, exit code 1) are `needs_anton`, `not_found`, `deleted`, `exists`, `still_holds`, `loop`, `invalid` and `nothing_to_change`. The list with the advice is `ADVICE` in `apply.py`.
 
 ## Sync
 
 One request, `POST /api/sync`, sends what waits and brings what is new.
 
 ```
-→ schemaVersion, datasetId, device, cursor,
+→ schemaVersion, datasetId, cursor,
   changes: [{id, at, message, ops: [{op, collection, id, fields: {note: {old, new}}, seen}]}]
 ← datasetId, cursor, records (everything newer than the cursor),
-  results: [{id, status: applied | partly | refused, conflicts, reason}]
+  results: [{id, status: applied | partly | refused, conflicts, code, reason}]
 ```
+
+Only app devices may call it; the token says which device it is. A device without a `datasetId` yet starts at cursor 0 and gets everything.
 
 - **The cursor is a counter, not a clock.** The server numbers each change. A clock would miss a record written while a request is on its way.
 - **Edits carry the old and the new value of each field**, never the whole record.
 - **A change has its own id.** If the answer got lost and the device sends it again, the server returns the first result.
-- **One bad change doesn't block the rest.** It is refused alone, stays on the device, and is shown.
+- **One bad change doesn't block the rest.** Each is a transaction of its own. A bad one is refused alone, stays on the device, and is shown with "Try again" and "Discard". An error of the database itself fails the whole request instead, and the device tries again later.
 - **When:** after an edit (with a short wait), when the app opens or gets focus, when the network returns, and every minute while visible. One at a time.
 - **An edit and its place in the queue are one transaction** on the device. Pulled records never overwrite a value that still waits: the waiting value is shown on top.
 
@@ -95,26 +101,29 @@ For each field in a change, the server compares its present value with the `old`
 | present value = `new` already | nothing to do |
 | a list of ids or names: `categoryIds`, `alsoIn`, `otherNames`, `areaIds` | additions and removals from both sides are combined |
 | `facts` | each fact is a field of its own |
-| `position` | the later one to arrive wins. Order is never worth a question |
+| `position` | the later one to arrive wins. Order is never worth a question, and never brings back a deleted record |
 | anything else | **a conflict, for this field only** |
 
 Links, visits, pictures, pages and trip items are records of their own, so adding some on two devices never conflicts. That is a reason for keeping them apart from the place.
 
 ### Conflicts
 
-- The server keeps its present value and stores a `conflicts` record: the record, the field, both values, both devices, both times. The rest of the change is applied.
+- The server keeps its present value and stores a `conflicts` record: the record, the field, the kind (`field` or `delete`), and two sides, `present` (what the record holds) and `other`, each with its value, author and time. The rest of the change is applied.
+- If the field is written again by anybody, `present` follows. When both sides have become equal, the question closes by itself.
 - Conflicts sync like other records. So **any device can show the question and answer it**, not only the one that caused it.
-- The question shows both versions side by side (R38). Answers: this one, that one, or edit a combination. The answer is an ordinary change, and both versions stay in the history.
+- The question shows both versions side by side (R38). Answers: this one, that one, or edit a combination. The answer is an ordinary change that writes the chosen value and deletes the `conflicts` record; if the question itself has changed since the device saw it, it stays open. Both versions stay in the history, which also lists the questions about a record.
 - Until then the place works normally, with a small sign.
 - If the same device sends another edit of that field in the meantime, its side of the open question is updated. No second question.
 
-**Deleting against editing.** A deletion says which revision the device had seen (`seen`). If somebody else has changed the record since, or an edit arrives for a deleted record, the record **stays visible** and the question is "delete or keep?". Adding something to a deleted area counts as an edit of the area.
+**Deleting against editing.** A deletion says which revision the device had seen (`seen`). If somebody else has changed the record since, or an edit arrives for a deleted record, the record **stays visible** and the question is "delete or keep?". Adding something to a deleted area counts as an edit of the area, and deleted areas above it come back too, each with its question.
 
-**Two moves that would put areas inside each other** can't both apply. The second is a conflict on `parentId`.
+**Two moves that would put areas inside each other** can't both apply. The second is a conflict on `parentId`. Choosing it anyway first moves the other one out of the way, so that the same question can't come back.
+
+**Deleting an area** never deletes what is in it: the places move one level up, also when the question is answered with "delete" (D33).
 
 ### When the server is not the one the device knows
 
-- **Another `datasetId`** means that the database was restored or replaced. The device stops syncing and asks. It shows how many changes wait and what it has that the server doesn't. Nothing is overwritten or sent by itself. Restoring a backup must therefore create a new `datasetId`, and the restore command does it.
+- **Another `datasetId`** means that the database was restored or replaced. The device stops syncing and asks. It shows how many changes wait and what it has that the server doesn't, and offers to save a copy as a file. The answers are "Put back what the server is missing", "Use the server's version" (what waits is still sent), or later (D32). Nothing is overwritten or sent by itself. What is missing is worked out from the revisions: the restored database says which revision it went back to, so only what is newer than that is put back, and never over something newer on the server. Restoring a backup must therefore create a new `datasetId`, and the restore command does it.
 - **Another schema version** means that the app is outdated. Sync waits for the update; reading and editing go on, and what waits is kept. This is needed only when a field is renamed or changes its meaning. A new optional field needs nothing: an old app sends only the fields it edited, so it can't wipe one it doesn't know.
 
 ## Files
@@ -127,12 +136,27 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 
 ## The app
 
+| In `web/` | Does |
+|---|---|
+| `src/sync/db.ts` | IndexedDB: the records, the changes that wait, and a few facts. What belongs together is one transaction, whole or not at all |
+| `src/sync/replica.ts` | all records in memory, with the waiting changes on top of what the server confirmed |
+| `src/sync/engine.ts` | when to sync, one exchange at a time, also with several windows open |
+| `src/sync/edits.ts`, `questions.ts`, `restore.ts` | building a change, answering a question, what a restored server is missing |
+| `src/core/` | everything worked out from the records (`library.ts`), addresses, dates in words, the theme |
+| `src/ui/` | the screens |
+| `src/pwa.ts` | installing and updating |
+
+- **`bin/mirador deploy` builds it on the laptop** and ships the files, so neither the server nor the image needs Node (D34). FastAPI serves them: hashed files are cached for good, `index.html` and the service worker never. A content security policy allows only the app's own files.
+- **An edit form saves against what it opened with.** If another device changes the same field meanwhile, saving leads to a question and not to an overwrite.
 - **Start:** draw from the device's copy, then sync. No network before the first picture.
 - All records are held in memory while the app runs. Lists, filters, "near me" and search work on them. A tree of children, visits per place and the like are computed, not stored.
 - **Search** runs on the device, over names, notes, summaries, pages and links, in any script and without regard to accents (R31).
 - **IndexedDB can hang on iPhones** after long sleep, so every call has a time limit and the database is reopened, as in Rumbo.
 - The app asks for persistent storage after the first sync.
-- **Updates wait for a tap.**
+- **Updates wait for a tap.** A new version downloads quietly, looked for when the app comes to the front and every hour.
+- **Being offline is not an error.** The Settings button shows a small number when changes have waited for more than four seconds, and a dot when something needs an answer.
+
+**Tests:** `npm test` runs the app's own sync code on several simulated devices against the real server, with random edits, lost answers and time offline, and checks that all devices end up equal and that every text ever typed can still be found. `npm run e2e` uses the built app in Chromium and WebKit, and saves pictures of every screen on every size of device in the three themes.
 
 ## Command line and agents
 
@@ -172,6 +196,5 @@ Restoring is one command, `bin/mirador restore NAME`: it saves the present datab
 
 ## Left to later sessions
 
-- The shape of `conflicts` in detail, and `/api/sync`: session 05. A first `conflicts` record exists (the field, and the server's and the incoming side).
 - Proposed changes to existing places, as opposed to new ones: a stored plan that isn't applied yet. Sessions 08 and 11.
 - Which search library: session 06.

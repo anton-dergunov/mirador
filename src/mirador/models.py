@@ -232,6 +232,8 @@ AnyValue = Annotated[Any, Field(json_schema_extra={"tsType": "unknown"})]
 
 
 class ConflictSide(M):
+    """One version: its value, who made it, and when (the device's own time, if it was offline)."""
+
     value: AnyValue = None
     by: str | None = None
     at: str | None = None
@@ -239,21 +241,34 @@ class ConflictSide(M):
 
 
 class Conflict(Record):
-    """A question left by sync: two versions of one field, or a deletion against an edit. Refined in session 05."""
+    """A question left by sync. `present` is what the record holds now, `other` the version that could be kept
+    instead. `field` is a field's name, or facts.NAME. For kind `delete` the values say whether the record is
+    deleted. Answering is an ordinary change that writes the chosen value and deletes this record."""
 
     collection: str
     recordId: Id
-    field: str | None = None
+    field: str = Field(min_length=1)
     kind: Literal["field", "delete"] = "field"
-    server: ConflictSide
-    incoming: ConflictSide
+    present: ConflictSide
+    other: ConflictSide
+
+
+def setting_id(key: str) -> str:
+    """A setting's id follows from its key, so that two devices creating the same one offline make one record."""
+    return key.lower().ljust(15, "0")
 
 
 class Setting(Record):
     """One setting shared by all devices."""
 
-    key: str = Field(min_length=1)
+    key: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9]{0,14}$")
     value: AnyValue = None
+
+    @model_validator(mode="after")
+    def id_from_key(self):
+        if self.id != setting_id(self.key):
+            raise ValueError(f"the setting {self.key!r} has the id {setting_id(self.key)}")
+        return self
 
 
 TYPES: dict[str, type[Record]] = {
@@ -280,4 +295,21 @@ REFERENCES: dict[str, dict[str, str]] = {
     "visits": {"placeId": "places", "tripId": "trips"},
     "trips": {"areaIds": "places"},
     "tripItems": {"tripId": "trips", "parentId": "tripItems", "placeId": "places"},
+}
+
+# The fields that say what a record belongs to. Working on a record whose owner is deleted brings the owner back.
+OWNERS: dict[str, tuple[str, ...]] = {
+    "places": ("parentId",),
+    "links": ("placeId", "tripId"),
+    "pages": ("placeId", "tripId"),
+    "pictures": ("placeId", "visitId", "tripId"),
+    "routes": ("placeId", "visitId", "tripId"),
+    "visits": ("placeId",),
+    "tripItems": ("tripId", "parentId"),
+}
+
+# Lists of ids or names, where additions and removals from two devices are combined.
+COMBINED: dict[str, frozenset[str]] = {
+    "places": frozenset({"otherNames", "alsoIn", "categoryIds"}),
+    "trips": frozenset({"areaIds"}),
 }

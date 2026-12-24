@@ -20,6 +20,10 @@ Every write takes --dry-run, -m MESSAGE and --anton-asked. Changes made here are
 agents are the command line's main users: an agent never sets ratings or visits, rejects or deletes, unless
 Anton asked for it (--anton-asked). Scripts may say --author import.
 
+A refused change names a code and what to do: stale (exit code 3: somebody changed it since you read it, so
+read again and decide anew), needs_anton, not_found, deleted, exists, still_holds, loop, invalid,
+nothing_to_change (exit code 1). Nothing of a refused change is written.
+
 Places are named by path, "Norland/Lower Lakes/Old Mill", by a unique name, or by id.
 Settings: .mirador-deploy beside the README (see .mirador-deploy.example); MIRADOR_* variables win.
 """
@@ -49,7 +53,17 @@ ID = re.compile(r"^[a-z0-9]{15}$")
 
 
 class Fail(Exception):
-    pass
+    code = 1
+
+
+class RefusedChange(Fail):
+    """The server refused a change: its code, what is known about it, and what to do."""
+
+    def __init__(self, body: dict):
+        self.code = 3 if body["code"] == "stale" else 1
+        lines = [f"refused [{body['code']}]: {body['message']}"]
+        lines += [f"  {k}: {json.dumps(v, ensure_ascii=False)}" for k, v in (body.get("details") or {}).items()]
+        super().__init__("\n".join([*lines, f"  what to do: {body['advice']}"]))
 
 
 def die(msg: str, code: int = 1):
@@ -159,9 +173,10 @@ class Api:
                 raise Fail(f"can't reach {self.url}{hint}: {e}") from None
             if r.status_code != 401:
                 break
-        if r.status_code == 422 and r.headers.get("content-type", "").startswith("application/json"):
+        if r.status_code in (409, 422) and r.headers.get("content-type", "").startswith("application/json"):
             body = r.json()
-            raise Fail("refused: " + (body.get("message") or json.dumps(body.get("detail"))))
+            if body.get("status") == "refused":
+                raise RefusedChange(body)
         if r.status_code >= 400:
             try:
                 detail = r.json().get("detail")
@@ -323,6 +338,7 @@ def write(api: Api, a, ops: list[dict], message: str | None = None) -> dict:
 
 def cmd_serve(cfg, a):
     env = _local_env(cfg)
+    env.setdefault("MIRADOR_WEB", str(REPO / "web/dist"))
     env.setdefault("MIRADOR_JOBS", "off" if a.no_jobs else "on")
     print(f"Serving {env['MIRADOR_ROOT']} on http://127.0.0.1:{a.port}  (Ctrl-C stops)")
     os.execvpe(sys.executable, [sys.executable, "-m", "mirador.api", "--port", str(a.port)], env)
@@ -335,6 +351,15 @@ def _version() -> str:
     except (OSError, subprocess.CalledProcessError):
         v = "unknown"
     return f"{v} {time.strftime('%Y-%m-%d %H:%M')}"
+
+
+def _build_web(version: str) -> None:
+    """Build the app here and ship the files, so that neither the server nor the image needs Node."""
+    web = REPO / "web"
+    if not (web / "node_modules").is_dir():
+        subprocess.run(["npm", "ci"], cwd=web, check=True)
+    subprocess.run(["npm", "run", "--silent", "build"], cwd=web, check=True,
+                   env={**os.environ, "MIRADOR_VERSION": version})
 
 
 def _local_tz() -> str:
@@ -372,16 +397,17 @@ def _need_server(cfg):
 
 def cmd_deploy(cfg, a):
     _need_server(cfg)
-    root = cfg["MIRADOR_ROOT"].rstrip("/")
+    root, version = cfg["MIRADOR_ROOT"].rstrip("/"), _version()
+    _build_web(version)
     dirs = " ".join(shlex.quote(f"{root}/{d}") for d in ("", "app", "data", "files", "snapshots", "backup"))
     # chmod: a parent that hands down ACLs (as on a NAS) would keep the container's user from writing.
     _ssh(cfg, f"mkdir -p {dirs} && chmod 755 {dirs}")
     subprocess.run(["rsync", "-rt", "--delete", "--exclude=__pycache__", "--exclude=.DS_Store",
                     "--chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r", "--relative",
-                    "./src/mirador", "./deploy", "./pyproject.toml", "./uv.lock", "./.dockerignore",
+                    "./src/mirador", "./web/dist", "./deploy", "./pyproject.toml", "./uv.lock", "./.dockerignore",
                     f"{cfg['MIRADOR_TARGET']}:{root}/app/"], cwd=REPO, check=True)
     env = {"MIRADOR_HOST_ROOT": root, "MIRADOR_PORT": cfg["MIRADOR_PORT"], "MIRADOR_UID": cfg["MIRADOR_UID"],
-           "MIRADOR_GID": cfg["MIRADOR_GID"], "MIRADOR_VERSION": _version(),
+           "MIRADOR_GID": cfg["MIRADOR_GID"], "MIRADOR_VERSION": version,
            "TZ": cfg.get("MIRADOR_TZ") or _local_tz(),
            "MIRADOR_BACKUP_REPO": cfg.get("MIRADOR_BACKUP_REPO") or "", "MIRADOR_BACKUP_TOKEN": _backup_token(cfg)}
     for k, v in env.items():
@@ -732,7 +758,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         globals()[f"cmd_{a.cmd}"](cfg, a)
     except Fail as e:
-        die(str(e))
+        die(str(e), e.code)
     except subprocess.CalledProcessError as e:
         die(f"{shlex.join(str(x) for x in e.cmd)} failed ({e.returncode})")
     return 0

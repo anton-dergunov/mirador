@@ -66,6 +66,16 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D30. Changes made through the command line count as an agent's by default.** Agents are its main users, and Anton edits in the app. So `apply()` refuses ratings, visits, rejecting and deleting from it unless `--anton-asked` is given, which is recorded with the change. Scripts say `--author import`. An agent may undo what an agent did without that flag.
 
+**D31. Only the app asks; agents and scripts are refused** (session 05, refines D20). Questions to Anton come only from edits made on the devices. An agent or script that sends an outdated `old` value can read again at once, so its change is refused, with a code that says what happened and how to react.
+
+**D32. After a restore, each device asks what to do.** It shows what it has that the server is missing, and offers to put that back, to use the server's version, or to decide later, with a copy to save first. Doing any of it automatically was ruled out: after a bad import, putting everything back would bring the mistake back as well.
+
+**D33. Deleting an area never deletes the places in it.** They move one level up, and the app says so beforehand. This also protects a place that another device added to the area in the meantime.
+
+**D34. The app is built on the laptop by `bin/mirador deploy`**, and shipped as files. There is no Node on the server.
+
+**D35. Until the full import (session 14), the shape of the records may change freely.** The schema version goes up, the devices fetch everything again, and no conversions are written, because until then nothing in the database is irreplaceable. From session 14 on, a change of shape needs a conversion.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). Settled in session 09.

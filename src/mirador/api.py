@@ -11,11 +11,12 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from . import apply as changes_mod
-from . import auth, db, jobs, snapshots
+from . import auth, db, jobs, snapshots, sync
 from .apply import Refused
 from .config import Settings
 from .models import SCHEMA_VERSION, TYPES
@@ -24,6 +25,9 @@ log = logging.getLogger("mirador")
 COOKIE = "mirador"
 CLI_AUTHOR = re.compile(r"^(agent|import)(:[A-Za-z0-9._-]{1,40})?$")
 PAIR_FAILURES_PER_10_MIN = 20
+# The app is all from here. Scripts can't be smuggled in through a note, and nothing can be sent elsewhere.
+CSP = ("default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; "
+       "frame-ancestors 'none'")
 
 
 class ChangeIn(BaseModel):
@@ -81,12 +85,16 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
 
     app = FastAPI(title="Mirador", version=settings.version, lifespan=lifespan, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.state.conn, app.state.lock, app.state.settings, app.state.jobs = conn, lock, settings, timetable
 
     @app.exception_handler(Refused)
     async def refused(_: Request, e: Refused):
-        return JSONResponse(e.as_dict(), status_code=422)
+        return JSONResponse(e.as_dict(), status_code=409 if e.code == "stale" else 422)
 
+    @app.exception_handler(sync.Mismatch)
+    async def mismatch(_: Request, e: sync.Mismatch):
+        return JSONResponse(e.body, status_code=409)
 
     def author_of(d: dict, asked: str | None) -> str:
         if d["kind"] == "cli":
@@ -144,11 +152,9 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
         with lock:
             ds = db.dataset(conn)
             recs = changes_mod.records(conn, collection, since, include_deleted=deleted)
-        grouped: dict[str, list] = {}
-        for r in recs:
-            grouped.setdefault(r.pop("_collection"), []).append(r)
+            about = sync.about(conn)
         return {"datasetId": ds["datasetId"], "revision": ds["revision"], "schemaVersion": SCHEMA_VERSION,
-                "records": grouped}
+                "restored": about["restored"], "records": sync.grouped(recs)}
 
     @app.get("/api/records/{collection}/{id}")
     def get_record(_: Device, collection: str, id: str):
@@ -197,6 +203,13 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
             return changes_mod.apply(conn, body.ops, author, body.message, dry_run=body.dryRun,
                                      anton_asked=body.antonAsked, change_id=body.id)
 
+    @app.post("/api/sync")
+    def post_sync(d: Device, body: dict[str, Any]):
+        if d["kind"] != "app":
+            raise HTTPException(403, "only an app device syncs; the command line uses /api/changes")
+        with lock:
+            return {**sync.exchange(conn, body, author_of(d, None)), "device": d["name"]}
+
     @app.post("/api/changes/{ref}/undo")
     def post_undo(d: Device, ref: str, body: UndoIn):
         author = author_of(d, body.author)
@@ -241,6 +254,20 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
                 return auth.revoke(conn, ref)
         except auth.AuthError as e:
             raise HTTPException(404, str(e)) from None
+
+    # --- the app -------------------------------------------------------------------------------------------
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def web(path: str):
+        root = settings.web.resolve()
+        file = (root / ("index.html" if path in ("", "pair") else path)).resolve()
+        if path.startswith("api/") or not file.is_relative_to(root) or not file.is_file():
+            missing = "the app isn't built: npm run build in web/" if path in ("", "pair") else "not found"
+            raise HTTPException(404, missing)
+        # Files under assets/ have their checksum in the name. The rest is asked for again every time.
+        cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+        return FileResponse(file, headers={"Cache-Control": cache, "Content-Security-Policy": CSP,
+                                           "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
 
     return app
 

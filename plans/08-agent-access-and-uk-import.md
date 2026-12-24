@@ -10,6 +10,7 @@ Covers: R58, R59, R67 to R73. Read: "For the import" in [../docs/data-model.md](
 
 **Agent access**
 - [ ] Plan files: add, change and move places in a readable text file, with a dry run, one-step undo, and the agent named as the author.
+- [ ] `bin/mirador edit` sends the `old` values it has read, so that an edit made meanwhile refuses it (`stale`) and isn't overwritten. So far only `apply` with a file can do that.
 - [ ] Proposals: suggested places are marked as such, and Anton accepts or skips them in the app.
 - [ ] `docs/agent-places.md`, with the rules from `AGENT-GUIDE.md`: never set ratings or visits, never remove or reject a place.
 

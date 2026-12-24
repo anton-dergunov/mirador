@@ -1,0 +1,47 @@
+// What can be changed, as operations. Only fields that really changed are sent, each with the value seen before.
+import type { Library } from "../core/library";
+import type { Place, Visit } from "../model.gen";
+import type { Replica } from "./replica";
+import { newId, same, type Edit, type Name, type Op, type Rec } from "./types";
+
+export function changed(now: Rec, values: Record<string, unknown>): Record<string, Edit> {
+  return Object.fromEntries(Object.entries(values).filter(([k, v]) => !same(now[k], v)).map(([k, v]) => [k, { old: now[k] ?? null, new: v ?? null }]));
+}
+const label: Record<string, string> = {
+  name: "name", otherNames: "other names", parentId: "area", alsoIn: "other areas", categoryIds: "categories", state: "state", stateReason: "reason", summary: "description",
+  note: "note", rating: "rating", locations: "location", season: "season", duration: "how long it takes", distanceKm: "distance", ascentM: "ascent", facts: "practical details",
+  countryCode: "country code", position: "order", date: "date", areaIds: "areas", outcome: "outcome", text: "text", url: "address", title: "title", body: "text", kind: "kind", value: "value",
+  placeId: "place", tripId: "trip", visitId: "visit", caption: "caption", time: "time", timeEnd: "end", day: "day", dayEnd: "last day", nights: "nights", done: "done", ifTime: "if there is time",
+};
+export const fieldName = (path: string) => { const [f, key] = path.split("."); return key ?? label[f] ?? f; };
+
+/** Changes fields of a record. The message says what waits, and is kept in the history. `seen` is the record as it was
+ *  when a form was opened: what arrived since then was not seen, and must lead to a question and not be overwritten. */
+export function editRecord(replica: Replica, collection: Name, id: string, values: Record<string, unknown>, name: string, seen?: object) {
+  const now = (seen ?? replica.get(collection, id)) as Rec | undefined;
+  if (!now) return Promise.reject(new Error("This record isn't there any more."));
+  const fields = changed(now, values), what = Object.keys(fields).map(fieldName).join(", ");
+  return replica.commit(`${name}: ${what}`, Object.keys(fields).length ? [{ op: "update", collection, id, fields }] : []);
+}
+export async function addPlace(replica: Replica, fields: Partial<Place> & { name: string }): Promise<string> {
+  const id = newId();
+  await replica.commit(`${fields.name}: added`, [{ op: "create", collection: "places", id, fields: { ...fields } }]);
+  return id;
+}
+
+/** Everything directly inside a record of a tree, whatever its state. */
+const inside = (records: Rec[], id: string) => records.filter((r) => !r.deleted && r.parentId === id);
+/** Deletes a record. What is inside it moves one level up, and is never deleted with it. */
+export function removeOps(replica: Replica, collection: Name, id: string): Op[] {
+  const now = replica.get(collection, id) as Rec | undefined;
+  if (!now || now.deleted) return [];
+  const kids = collection === "places" || collection === "tripItems" ? inside(replica.data()[collection] as unknown as Rec[], id) : [];
+  return [...kids.map((k): Op => ({ op: "update", collection, id: k.id, fields: { parentId: { old: id, new: now.parentId ?? null } } })), { op: "delete", collection, id, seen: replica.seen(collection, id) }];
+}
+export const removePlace = (replica: Replica, p: Place) => replica.commit(`${p.name}: deleted`, removeOps(replica, "places", p.id));
+export const insideCount = (replica: Replica, id: string) => inside(replica.data().places as unknown as Rec[], id).length;
+
+export function setVisited(replica: Replica, lib: Library, p: Place, on: boolean) {
+  if (on) return replica.commit(`${p.name}: visited`, [{ op: "create", collection: "visits", id: newId(), fields: { placeId: p.id } }]);
+  return replica.commit(`${p.name}: not visited`, lib.visitsOf(p).map((v: Visit): Op => ({ op: "delete", collection: "visits", id: v.id, seen: replica.seen("visits", v.id) })));
+}

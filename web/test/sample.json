@@ -1,0 +1,1028 @@
+{
+ "categories": [
+  {
+   "id": "ccountry0000000",
+   "name": "Country",
+   "group": "Areas",
+   "position": 0,
+   "builtIn": "country"
+  },
+  {
+   "id": "cregion00000000",
+   "name": "Region",
+   "group": "Areas",
+   "position": 1,
+   "builtIn": "region"
+  },
+  {
+   "id": "ccity0000000000",
+   "name": "City or town",
+   "group": "Areas",
+   "position": 2,
+   "builtIn": "city"
+  },
+  {
+   "id": "cgroup000000000",
+   "name": "Group",
+   "group": "Areas",
+   "position": 3,
+   "builtIn": "group"
+  },
+  {
+   "id": "ccastles0000000",
+   "name": "Castles & palaces",
+   "group": "Sights",
+   "position": 4
+  },
+  {
+   "id": "cmuseums0000000",
+   "name": "Museums & galleries",
+   "group": "Sights",
+   "position": 5
+  },
+  {
+   "id": "cgardens0000000",
+   "name": "Gardens & parks",
+   "group": "Nature",
+   "position": 6
+  },
+  {
+   "id": "clandscapes0000",
+   "name": "Landscapes & natural landmarks",
+   "group": "Nature",
+   "position": 7
+  },
+  {
+   "id": "cwalks000000000",
+   "name": "Walks",
+   "group": "On the move",
+   "position": 8
+  },
+  {
+   "id": "ctrails00000000",
+   "name": "Trails",
+   "group": "On the move",
+   "position": 9
+  },
+  {
+   "id": "ccafes000000000",
+   "name": "Cafes",
+   "group": "Food & drink",
+   "position": 10
+  },
+  {
+   "id": "ctheatres000000",
+   "name": "Theatres & shows",
+   "group": "Going out",
+   "position": 11
+  },
+  {
+   "id": "cseason00000000",
+   "name": "Seasonal fields & picking",
+   "group": "Activities",
+   "position": 12
+  }
+ ],
+ "places": [
+  {
+   "id": "norland00000000",
+   "name": "Norland",
+   "categoryIds": [
+    "ccountry0000000"
+   ],
+   "position": 1,
+   "countryCode": "NO",
+   "locations": [
+    {
+     "lat": 61,
+     "lon": 8.5,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "capital00000000",
+   "name": "Capital & Nearby",
+   "categoryIds": [
+    "cgroup000000000"
+   ],
+   "position": 2,
+   "parentId": "norland00000000"
+  },
+  {
+   "id": "castle000000000",
+   "name": "Harbour Castle",
+   "categoryIds": [
+    "ccastles0000000",
+    "cgardens0000000"
+   ],
+   "position": 3,
+   "parentId": "capital00000000",
+   "otherNames": [
+    "Slottet ved Havnen"
+   ],
+   "summary": "Sea fort of 1540 with a walled garden.",
+   "note": "Go for the garden, not the rooms. Combine with [the Tin Museum](place:tin000000000000).",
+   "rating": 5,
+   "locations": [
+    {
+     "lat": 60.1,
+     "lon": 5.2,
+     "precision": "approximate"
+    }
+   ],
+   "duration": {
+    "min": 2,
+    "max": 3,
+    "unit": "h"
+   },
+   "facts": {
+    "opening": {
+     "text": "Tue to Sun, 10 to 17",
+     "checkedAt": "2026-12"
+    },
+    "price": {
+     "text": "12 EUR, garden free"
+    }
+   }
+  },
+  {
+   "id": "tin000000000000",
+   "name": "The Tin Museum",
+   "categoryIds": [
+    "cmuseums0000000"
+   ],
+   "position": 4,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.12,
+     "lon": 5.25,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "theatre00000000",
+   "name": "Quay Theatre",
+   "categoryIds": [
+    "ctheatres000000"
+   ],
+   "position": 5,
+   "parentId": "capital00000000",
+   "summary": "Small stage in an old boathouse."
+  },
+  {
+   "id": "lavender0000000",
+   "name": "Lavender fields",
+   "categoryIds": [
+    "cseason00000000"
+   ],
+   "position": 6,
+   "parentId": "capital00000000",
+   "season": {
+    "months": [
+     6,
+     7
+    ],
+    "text": "peak in early July"
+   }
+  },
+  {
+   "id": "hill00000000000",
+   "name": "Hill Farm",
+   "categoryIds": [
+    "cseason00000000"
+   ],
+   "position": 7,
+   "parentId": "lavender0000000",
+   "alsoIn": [
+    "sunflower000000"
+   ]
+  },
+  {
+   "id": "sunflower000000",
+   "name": "Sunflower fields",
+   "categoryIds": [
+    "cseason00000000"
+   ],
+   "position": 8,
+   "parentId": "capital00000000",
+   "season": {
+    "months": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "x00walk00000000",
+   "name": "Old Quay Walk 1",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 9,
+   "parentId": "capital00000000",
+   "summary": "Quiet, with a view of the water.",
+   "locations": [
+    {
+     "lat": 60.05,
+     "lon": 5.1,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x01cafe00000000",
+   "name": "Green Lane Cafe 2",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 10,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.056,
+     "lon": 5.13,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x02cafe00000000",
+   "name": "Old Quay Cafe 3",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 11,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.062,
+     "lon": 5.159999999999999,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x03walk00000000",
+   "name": "Green Lane Walk 4",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 12,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.068,
+     "lon": 5.1899999999999995,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x04cafe00000000",
+   "name": "Old Quay Cafe 5",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 13,
+   "parentId": "capital00000000",
+   "summary": "Quiet, with a view of the water.",
+   "locations": [
+    {
+     "lat": 60.074,
+     "lon": 5.22,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x05cafe00000000",
+   "name": "Green Lane Cafe 6",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 14,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.08,
+     "lon": 5.25,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x06walk00000000",
+   "name": "Old Quay Walk 7",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 15,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.086,
+     "lon": 5.279999999999999,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x07cafe00000000",
+   "name": "Green Lane Cafe 8",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 16,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.092,
+     "lon": 5.1,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x08cafe00000000",
+   "name": "Old Quay Cafe 9",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 17,
+   "parentId": "capital00000000",
+   "summary": "Quiet, with a view of the water.",
+   "locations": [
+    {
+     "lat": 60.098,
+     "lon": 5.13,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x09walk00000000",
+   "name": "Green Lane Walk 10",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 18,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.104,
+     "lon": 5.159999999999999,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x10cafe00000000",
+   "name": "Old Quay Cafe 11",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 19,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.11,
+     "lon": 5.1899999999999995,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x11cafe00000000",
+   "name": "Green Lane Cafe 12",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 20,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.116,
+     "lon": 5.22,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x12walk00000000",
+   "name": "Old Quay Walk 13",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 21,
+   "parentId": "capital00000000",
+   "summary": "Quiet, with a view of the water.",
+   "locations": [
+    {
+     "lat": 60.122,
+     "lon": 5.25,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x13cafe00000000",
+   "name": "Green Lane Cafe 14",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 22,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.128,
+     "lon": 5.279999999999999,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x14cafe00000000",
+   "name": "Old Quay Cafe 15",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 23,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.134,
+     "lon": 5.1,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x15walk00000000",
+   "name": "Green Lane Walk 16",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 24,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.14,
+     "lon": 5.13,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x16cafe00000000",
+   "name": "Old Quay Cafe 17",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 25,
+   "parentId": "capital00000000",
+   "summary": "Quiet, with a view of the water.",
+   "locations": [
+    {
+     "lat": 60.145999999999994,
+     "lon": 5.159999999999999,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x17cafe00000000",
+   "name": "Green Lane Cafe 18",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 26,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.151999999999994,
+     "lon": 5.1899999999999995,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x18walk00000000",
+   "name": "Old Quay Walk 19",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 27,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.157999999999994,
+     "lon": 5.22,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x19cafe00000000",
+   "name": "Green Lane Cafe 20",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 28,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.163999999999994,
+     "lon": 5.25,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x20cafe00000000",
+   "name": "Old Quay Cafe 21",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 29,
+   "parentId": "capital00000000",
+   "summary": "Quiet, with a view of the water.",
+   "locations": [
+    {
+     "lat": 60.169999999999995,
+     "lon": 5.279999999999999,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x21walk00000000",
+   "name": "Green Lane Walk 22",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 30,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.175999999999995,
+     "lon": 5.1,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x22cafe00000000",
+   "name": "Old Quay Cafe 23",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 31,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.181999999999995,
+     "lon": 5.13,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x23cafe00000000",
+   "name": "Green Lane Cafe 24",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 32,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.187999999999995,
+     "lon": 5.159999999999999,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x24walk00000000",
+   "name": "Old Quay Walk 25",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 33,
+   "parentId": "capital00000000",
+   "summary": "Quiet, with a view of the water.",
+   "locations": [
+    {
+     "lat": 60.193999999999996,
+     "lon": 5.1899999999999995,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x25cafe00000000",
+   "name": "Green Lane Cafe 26",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 34,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.199999999999996,
+     "lon": 5.22,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x26cafe00000000",
+   "name": "Old Quay Cafe 27",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 35,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.205999999999996,
+     "lon": 5.25,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x27walk00000000",
+   "name": "Green Lane Walk 28",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 36,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.211999999999996,
+     "lon": 5.279999999999999,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x28cafe00000000",
+   "name": "Old Quay Cafe 29",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 37,
+   "parentId": "capital00000000",
+   "summary": "Quiet, with a view of the water.",
+   "locations": [
+    {
+     "lat": 60.217999999999996,
+     "lon": 5.1,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x29cafe00000000",
+   "name": "Green Lane Cafe 30",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 38,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.224,
+     "lon": 5.13,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x30walk00000000",
+   "name": "Old Quay Walk 31",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 39,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.23,
+     "lon": 5.159999999999999,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x31cafe00000000",
+   "name": "Green Lane Cafe 32",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 40,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.236,
+     "lon": 5.1899999999999995,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x32cafe00000000",
+   "name": "Old Quay Cafe 33",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 41,
+   "parentId": "capital00000000",
+   "summary": "Quiet, with a view of the water.",
+   "locations": [
+    {
+     "lat": 60.242,
+     "lon": 5.22,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "x33walk00000000",
+   "name": "Green Lane Walk 34",
+   "categoryIds": [
+    "cwalks000000000"
+   ],
+   "position": 42,
+   "parentId": "capital00000000",
+   "locations": [
+    {
+     "lat": 60.248,
+     "lon": 5.25,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "lakes0000000000",
+   "name": "Lower Lakes",
+   "categoryIds": [
+    "cregion00000000"
+   ],
+   "position": 43,
+   "parentId": "norland00000000",
+   "duration": {
+    "min": 3,
+    "max": 4,
+    "unit": "d"
+   },
+   "note": "Best by car."
+  },
+  {
+   "id": "mill00000000000",
+   "name": "Old Mill",
+   "categoryIds": [
+    "clandscapes0000"
+   ],
+   "position": 44,
+   "parentId": "lakes0000000000",
+   "locations": [
+    {
+     "lat": 61.2,
+     "lon": 7.4,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "falls0000000000",
+   "name": "Upper Falls",
+   "categoryIds": [
+    "clandscapes0000"
+   ],
+   "position": 45,
+   "parentId": "lakes0000000000",
+   "locations": [
+    {
+     "lat": 61.2,
+     "lon": 7.55,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "glass0000000000",
+   "name": "Glass Village",
+   "categoryIds": [
+    "clandscapes0000"
+   ],
+   "position": 46,
+   "parentId": "lakes0000000000",
+   "locations": [
+    {
+     "lat": 61.2,
+     "lon": 7.65,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "three0000000000",
+   "name": "Three Passes Trail",
+   "categoryIds": [
+    "ctrails00000000"
+   ],
+   "position": 47,
+   "parentId": "norland00000000",
+   "distanceKm": 140,
+   "duration": {
+    "min": 9,
+    "max": 11,
+    "unit": "d"
+   },
+   "alsoIn": [
+    "osterland000000"
+   ],
+   "locations": [
+    {
+     "lat": 61.5,
+     "lon": 8,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "osterland000000",
+   "name": "Osterland",
+   "categoryIds": [
+    "ccountry0000000"
+   ],
+   "position": 48,
+   "countryCode": "SE",
+   "locations": [
+    {
+     "lat": 62,
+     "lon": 15,
+     "precision": "approximate"
+    }
+   ]
+  },
+  {
+   "id": "cruise000000000",
+   "name": "Cruise to the far south",
+   "categoryIds": [
+    "ctrails00000000"
+   ],
+   "position": 49
+  },
+  {
+   "id": "quick0000000000",
+   "name": "The cafe with the blue door",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "position": 50,
+   "parentId": "norland00000000"
+  }
+ ],
+ "links": [
+  {
+   "id": "l10000000000000",
+   "placeId": "theatre00000000",
+   "url": "https://example.org/programme",
+   "title": "Quay Theatre",
+   "kind": "programme"
+  },
+  {
+   "id": "l20000000000000",
+   "placeId": "capital00000000",
+   "categoryId": "ccafes000000000",
+   "url": "https://example.org/cafes",
+   "title": "Ten cafes by the water",
+   "kind": "article"
+  }
+ ],
+ "pages": [],
+ "pictures": [],
+ "routes": [],
+ "visits": [
+  {
+   "id": "v10000000000000",
+   "placeId": "castle000000000",
+   "date": "2015-22~",
+   "note": "With the garden in bloom."
+  },
+  {
+   "id": "v20000000000000",
+   "placeId": "castle000000000"
+  }
+ ],
+ "trips": [
+  {
+   "id": "trip00000000000",
+   "name": "Lower Lakes",
+   "areaIds": [
+    "lakes0000000000"
+   ]
+  }
+ ],
+ "tripItems": [
+  {
+   "id": "i01000000000000",
+   "tripId": "trip00000000000",
+   "kind": "option",
+   "position": 1,
+   "text": "Two days, by train"
+  },
+  {
+   "id": "i02000000000000",
+   "tripId": "trip00000000000",
+   "kind": "item",
+   "position": 2,
+   "parentId": "i01000000000000",
+   "placeId": "mill00000000000"
+  },
+  {
+   "id": "i03000000000000",
+   "tripId": "trip00000000000",
+   "kind": "item",
+   "position": 3,
+   "parentId": "i01000000000000",
+   "text": "Lake steamer"
+  },
+  {
+   "id": "i04000000000000",
+   "tripId": "trip00000000000",
+   "kind": "option",
+   "position": 4,
+   "text": "Five days, by car",
+   "note": "Hire the car on arrival."
+  },
+  {
+   "id": "i05000000000000",
+   "tripId": "trip00000000000",
+   "kind": "day",
+   "position": 5,
+   "parentId": "i04000000000000",
+   "day": 1,
+   "dayEnd": 2
+  },
+  {
+   "id": "i06000000000000",
+   "tripId": "trip00000000000",
+   "kind": "item",
+   "position": 6,
+   "parentId": "i05000000000000",
+   "placeId": "mill00000000000"
+  },
+  {
+   "id": "i07000000000000",
+   "tripId": "trip00000000000",
+   "kind": "day",
+   "position": 7,
+   "parentId": "i04000000000000",
+   "day": 3
+  },
+  {
+   "id": "i08000000000000",
+   "tripId": "trip00000000000",
+   "kind": "item",
+   "position": 8,
+   "parentId": "i07000000000000",
+   "placeId": "falls0000000000"
+  },
+  {
+   "id": "i09000000000000",
+   "tripId": "trip00000000000",
+   "kind": "item",
+   "position": 9,
+   "parentId": "i07000000000000",
+   "placeId": "glass0000000000",
+   "ifTime": true
+  },
+  {
+   "id": "i10000000000000",
+   "tripId": "trip00000000000",
+   "kind": "heading",
+   "position": 10,
+   "parentId": "i04000000000000",
+   "text": "Fishing Village",
+   "nights": 2
+  },
+  {
+   "id": "i11000000000000",
+   "tripId": "trip00000000000",
+   "kind": "item",
+   "position": 11,
+   "parentId": "i10000000000000",
+   "text": "Boat at noon",
+   "time": "12:00",
+   "timeEnd": "14:00"
+  }
+ ],
+ "conflicts": []
+}

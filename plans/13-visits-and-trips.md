@@ -18,6 +18,7 @@ Covers: R21, R22, R34, R50 to R57. Read: "Visit", "Trip" and "Dates" in [../docs
 - [ ] The outline: options, days, headings with nights, places and plain lines, folded and moved freely.
 - [ ] Put places into a trip from a list, from the map, or from "nearby".
 - [ ] Alternatives within a plan.
+- [ ] `day` and `dayEnd` merge separately in sync, so edits on two devices can add up to an item that ends before it begins. That change is then refused and shown, not lost; treat the two as one value.
 - [ ] Days, optional: drag places between them, with a place for "if there is time". No warnings.
 - [ ] A trip on the map, and offline.
 - [ ] Ticking a place in a trip makes the visit. After a trip: mark what was visited, in one go.

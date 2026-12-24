@@ -1,0 +1,194 @@
+// Everything that is worked out from the records and never stored: the tree, counts, what is visited, seasons.
+import { continentOf, continents } from "./continents";
+import type { Category, Conflict, Link, Page, Picture, Place, Route, Trip, TripItem, Visit } from "../model.gen";
+import type { Data, Name, Rec } from "../sync/types";
+
+export type Rating = NonNullable<Place["rating"]>;
+
+const by = <T,>(list: T[], key: (x: T) => string | null | undefined) => {
+  const map = new Map<string, T[]>();
+  for (const x of list) { const k = key(x); if (k) (map.get(k) ?? map.set(k, []).get(k)!).push(x); }
+  return map;
+};
+const live = <T extends { id: string; deleted?: boolean }>(list: T[]) => list.filter((x) => !x.deleted);
+/** By position, then as they were made: a list keeps its order on every device. */
+const inOrder = <T extends { position?: number; createdAt?: string | null; id: string; deleted?: boolean }>(list: T[]) =>
+  live(list).sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || (a.createdAt ?? "9").localeCompare(b.createdAt ?? "9") || a.id.localeCompare(b.id));
+const none: never[] = [];
+
+/** `groups` are broad types; `categories` narrow the groups they belong to. */
+export interface Filter { visited?: "yes" | "no"; rating?: Rating; groups?: string[]; categories?: string[]; text?: string }
+export const isFiltering = (f: Filter) => !!(f.visited || f.rating || f.groups?.length || f.text?.trim());
+
+export const plain = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+
+export interface Group { category?: Category; places: Place[] }
+
+export class Library {
+  readonly places = new Map<string, Place>();
+  readonly categories: Map<string, Category>;
+  readonly trips: Trip[];
+  /** Open questions about records that are still there. */
+  readonly questions: Conflict[];
+  private kids: Map<string, Place[]>; private visits: Map<string, Visit[]>; private links: Map<string, Link[]>;
+  private pages: Map<string, Page[]>; private pictures: Map<string, Picture[]>; private routesOf: Map<string, Route[]>;
+  private items: Map<string, TripItem[]>; private byId = new Map<string, Trip>();
+  private belowCache = new Map<string, Place[]>();
+
+  constructor(readonly data: Data, readonly groupAbove = 30, readonly month = new Date().getMonth() + 1) {
+    this.categories = new Map(inOrder(data.categories).map((c) => [c.id, c]));
+    const all = inOrder(data.places);
+    for (const p of all) this.places.set(p.id, p);
+    const shown = all.filter((p) => !p.state);
+    this.kids = by(shown, (p) => p.parentId || "top");
+    for (const p of shown) for (const area of p.alsoIn ?? none) {
+      const list = this.kids.get(area) ?? this.kids.set(area, []).get(area)!;
+      if (!list.includes(p)) list.push(p);
+    }
+    this.visits = by(live(data.visits), (v) => v.placeId);
+    const owner = (x: { placeId?: string | null; tripId?: string | null }) => x.placeId ?? x.tripId;
+    this.links = by(inOrder(data.links), owner); this.pages = by(inOrder(data.pages), owner);
+    this.pictures = by(inOrder(data.pictures), (x) => x.placeId); this.routesOf = by(inOrder(data.routes), (x) => x.placeId);
+    this.trips = live(data.trips); for (const t of this.trips) this.byId.set(t.id, t);
+    const items = inOrder(data.tripItems);
+    this.items = by(items, (i) => i.parentId ?? i.tripId);
+    this.questions = live(data.conflicts).filter((c) => { const r = this.record(c.collection, c.recordId); return r && !r.deleted; });
+  }
+
+  record = (collection: string, id: string): Rec | undefined => (this.data[collection as Name] as unknown as Rec[] | undefined)?.find((r) => r.id === id);
+
+  // ---- the tree
+  children = (id = "top"): Place[] => this.kids.get(id) ?? none;
+  parent = (p: Place) => (p.parentId ? this.places.get(p.parentId) : undefined);
+  path(p: Place): Place[] {
+    const out: Place[] = [];
+    for (let x = this.parent(p); x && !out.includes(x); x = this.parent(x)) out.unshift(x);
+    return out;
+  }
+  category = (p: Place) => (p.categoryIds?.[0] ? this.categories.get(p.categoryIds[0]) : undefined);
+  isArea = (p: Place) => !!this.category(p)?.builtIn;
+  /** Opens as a list: every built-in area, and anything else that holds places. */
+  holds = (p: Place) => this.isArea(p) || this.children(p.id).length > 0;
+  country = (p: Place) => [p, ...this.path(p).toReversed()].find((x) => x.countryCode);
+
+  /** The real places under an area, each once, however many of its areas show it. */
+  below(id: string): Place[] {
+    const known = this.belowCache.get(id);
+    if (known) return known;
+    const seen = new Set<string>(), out: Place[] = [];
+    const walk = (x: string) => {
+      for (const p of this.children(x)) {
+        if (seen.has(p.id)) continue;
+        seen.add(p.id);
+        if (!this.isArea(p)) out.push(p);
+        walk(p.id);
+      }
+    };
+    walk(id); this.belowCache.set(id, out);
+    return out;
+  }
+
+  /** Countries by continent, then what belongs to no country. */
+  top(): { name: string; places: Place[] }[] {
+    const groups = by(this.children(), (p) => continentOf(p.countryCode));
+    return continents.filter((c) => groups.has(c)).map((name) => {
+      const places = groups.get(name)!;
+      return { name, places: name === "Elsewhere" ? places : places.toSorted((a, b) => this.below(b.id).length - this.below(a.id).length || a.name.localeCompare(b.name)) };
+    });
+  }
+
+  /** A long list groups itself by first category; a short one stays as it is. */
+  groups(places: Place[]): Group[] | undefined {
+    if (places.length <= this.groupAbove) return undefined;
+    const groups = by(places, (p) => p.categoryIds?.[0] ?? "none");
+    return [...this.categories.values()].filter((c) => groups.has(c.id)).map((category): Group => ({ category, places: groups.get(category.id)! }))
+      .concat(groups.has("none") ? [{ places: groups.get("none")! }] : []);
+  }
+
+  // ---- one place
+  rating = (p: Place): Rating | undefined => p.rating ?? undefined;
+  visitsOf = (p: Place): Visit[] => {
+    return (this.visits.get(p.id) ?? none).toSorted((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  };
+  visited = (p: Place) => this.visitsOf(p).length > 0;
+  /** An area counts as visited when I have been to it, or to anything in it. */
+  visitedBelow = (p: Place) => this.below(p.id).filter(this.visited).length;
+  season(p: Place): { months?: number[]; text?: string | null; from?: Place } | undefined {
+    if (p.season) return p.season;
+    const areas = [...this.path(p).toReversed(), ...(p.alsoIn ?? none).map((id) => this.places.get(id)!)].filter((x) => x?.season);
+    if (!areas.length) return undefined;
+    return { months: [...new Set(areas.flatMap((x) => x.season!.months ?? none))].sort((a, b) => a - b), text: areas.map((x) => x.season!.text).filter(Boolean).join("; ") || undefined, from: areas[0] };
+  }
+  inSeason = (p: Place) => !!this.season(p)?.months?.includes(this.month);
+  linksOf = (id: string): Link[] => this.links.get(id) ?? none;
+  pagesOf = (id: string): Page[] => this.pages.get(id) ?? none;
+  picturesOf = (p: Place): Picture[] => this.pictures.get(p.id) ?? none;
+  routes = (p: Place): Route[] => this.routesOf.get(p.id) ?? none;
+  /** Its own picture. An area never borrows one from what is in it: that made it unclear which of the two was meant. */
+  cover = (p: Place): Picture | undefined => this.picturesOf(p)[0];
+  at = (p: Place): [number, number] | undefined => { const l = p.locations?.find((x) => x.lat != null); return l && [l.lon!, l.lat!]; };
+  near(p: Place, count = 6): { place: Place; km: number }[] {
+    const here = this.at(p);
+    if (!here) return none;
+    return [...this.places.values()].filter((x) => x !== p && !x.state && !this.isArea(x) && this.at(x))
+      .map((place) => ({ place, km: distance(here, this.at(place)!) })).filter((x) => x.km < 60).sort((a, b) => a.km - b.km).slice(0, count);
+  }
+  questionsOn = (id: string) => this.questions.filter((q) => q.recordId === id);
+
+  // ---- trips
+  trip = (id: string) => this.byId.get(id);
+  itemsOf = (id: string): TripItem[] => this.items.get(id) ?? none;
+  /** Trips to a place; for an area, also those to anything in it. */
+  tripsOf(p: Place): Trip[] {
+    const here = (x?: Place): boolean => !!x && (x === p || this.path(x).includes(p));
+    return this.trips.filter((t) => t.areaIds?.some((id) => here(this.places.get(id))) || this.placesIn(t.id).some(here));
+  }
+  tripState(t: Trip, today = new Date().toISOString().slice(0, 10)): "idea" | "planned" | "now" | "done" {
+    if (t.outcome) return "done";
+    if (!t.date) return "idea";
+    const [from, to = from] = t.date.replaceAll("~", "").split("/");
+    const n = Math.min(from.length, 10), m = Math.min(to.length, 10);
+    // "2026" alone says when it is planned for, not that it is going on now.
+    return today.slice(0, n) < from ? "planned" : today.slice(0, m) > to ? "done" : to.length === 4 ? "planned" : "now";
+  }
+  /** What is coming, what has no date yet, and what is over, by year. */
+  tripGroups(today?: string): { name: string; trips: Trip[] }[] {
+    const state = (t: Trip) => this.tripState(t, today), when = (t: Trip) => t.date ?? "";
+    const ahead = this.trips.filter((t) => state(t) === "planned" || state(t) === "now").sort((a, b) => when(a).localeCompare(when(b)));
+    const past = by(this.trips.filter((t) => state(t) === "done").sort((a, b) => when(b).localeCompare(when(a))), (t) => t.date?.slice(0, 4) ?? "Some time ago");
+    return [{ name: "Planned", trips: ahead }, { name: "Ideas", trips: this.trips.filter((t) => state(t) === "idea") }, ...[...past].map(([name, trips]) => ({ name, trips }))].filter((g) => g.trips.length);
+  }
+  ticked = (i: TripItem) => (i.placeId ? (this.visits.get(i.placeId) ?? none).some((v) => v.tripId === i.tripId) : !!i.done);
+  placesIn(id: string): Place[] {
+    const out = new Set<Place>();
+    const walk = (x: string) => { for (const i of this.itemsOf(x)) { const p = i.placeId && this.places.get(i.placeId); if (p) out.add(p); walk(i.id); } };
+    walk(id);
+    return [...out];
+  }
+
+  // ---- finding
+  private wanted(id: string, f: Filter) {
+    const group = this.categories.get(id)?.group ?? "", narrowed = f.categories?.some((c) => this.categories.get(c)?.group === group);
+    return f.groups!.includes(group) && (!narrowed || f.categories!.includes(id));
+  }
+  matches(p: Place, f: Filter): boolean {
+    if (f.visited && this.visited(p) !== (f.visited === "yes")) return false;
+    if (f.rating && (this.rating(p) ?? 0) < f.rating) return false;
+    if (f.groups?.length && !p.categoryIds?.some((c) => this.wanted(c, f))) return false;
+    const text = plain(f.text?.trim() ?? "");
+    return !text || text.split(/\s+/).every((w) => plain([p.name, ...(p.otherNames ?? none), p.summary, p.note].join(" ")).includes(w));
+  }
+  /** Places first whose name starts with the text, then names, then the rest. */
+  search(text: string): Place[] {
+    const t = plain(text.trim());
+    if (!t) return none;
+    const score = (p: Place) => { const n = plain(p.name); return n.startsWith(t) ? 0 : n.includes(t) ? 1 : 2; };
+    return [...this.places.values()].filter((p) => !p.state && this.matches(p, { text })).sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
+  }
+}
+
+export function distance(a: [number, number], b: [number, number]): number {
+  const r = Math.PI / 180;
+  const h = Math.sin(((b[1] - a[1]) * r) / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(((b[0] - a[0]) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}

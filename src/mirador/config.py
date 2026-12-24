@@ -19,6 +19,7 @@ class Settings:
     daily_at: str = "03:00"
     jobs: bool = True  # snapshots at start and daily, and the nightly backup
     version: str = "dev"
+    web: Path = Path("web/dist")  # the built app
 
     @property
     def db_path(self) -> Path:
@@ -39,4 +40,5 @@ class Settings:
             daily_at=env.get("MIRADOR_DAILY_AT") or "03:00",
             jobs=(env.get("MIRADOR_JOBS") or "on") != "off",
             version=env.get("MIRADOR_VERSION") or "dev",
+            web=Path(env.get("MIRADOR_WEB") or "web/dist"),
         )

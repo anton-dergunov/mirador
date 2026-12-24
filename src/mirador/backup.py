@@ -338,6 +338,8 @@ def rebuild(tree_dir: Path, db_path: Path, files_dir: Path | None = None) -> dic
                 top = max(top, revision)
         conn.execute("UPDATE dataset SET revision = ?", (max(top, int(info.get("revision") or 0)),))
         db.set_meta(conn, "rebuiltFrom", f"git tree of dataset {info.get('datasetId')}")
+        db.set_meta(conn, "restored", json.dumps({
+            "datasetId": info.get("datasetId"), "revision": db.dataset(conn)["revision"], "at": db.now()}))
         conn.execute("COMMIT")
         new = db.dataset(conn)
     finally:
