@@ -22,8 +22,8 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 02 | Data model and architecture | [The records](../docs/data-model.md) and [the technical design](../docs/architecture.md), tried on real notes | ✅ 2026-12-23 |
 | 03 | Interface design | [One simple concept](../docs/design.md), tried as a [mockup](../prototype/README.md) on the devices and approved for the most part. Adding, editing and conflicts are designed in 05 and 07 | ✅ 2026-12-24 |
 | 04 | Server, command line, deployment, backups | The server runs beside the other apps, with per-field history, undo, device sign-in, daily snapshots and a nightly Git backup; a restore was done for real: [architecture](../docs/architecture.md), [deployment](../deploy/README.md) | ✅ 2026-12-24 |
-| 05 | [Installable app and sync](05-app-and-sync.md) | The app on every device, with offline edits and the conflict question | ⏭ |
-| 06 | [Browsing](06-browsing.md) | Areas, foldable lists, grouping, the place page, search and filters | |
+| 05 | Installable app and sync | The app installs on every device, holds all the data and works offline; two versions of the same thing lead to a question: [how it works](../docs/architecture.md#sync), [how it looks](../docs/design.md#settings-sync-and-questions). Checked by Anton on two devices, also without the server and after a restore | ✅ 2026-12-24 |
+| 06 | [Browsing](06-browsing.md) | Areas, foldable lists, grouping, the place page, search and filters | ⏭ |
 | 07 | [Adding and editing](07-adding-and-editing.md) | Quick add, notes, references, ratings, visited | |
 | 08 | [Agent access and the UK import](08-agent-access-and-uk-import.md) | Agents can propose and apply changes; real data in the app | |
 | 09 | [Map](09-map.md) | Your places on the map, nearby, downloaded areas | |
