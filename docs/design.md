@@ -41,6 +41,7 @@ The exact values are in [tokens.css](../prototype/src/styles/tokens.css) and [sh
 - **Type:** Literata for titles and longer texts, IBM Plex Sans for everything else. Text is 16 px, reading text 17 px, a page title 28 px. Nothing is smaller than 12 px.
 - **Spacing:** buttons are 44 px high, rows at least 48 px, or 66 px with a picture. A place's text is at most 800 px wide. Corners are rounded by 10 px.
 - **Icons:** Lucide, one for each category.
+- **The app's icon:** "Lookout", peaks seen from a terrace, which is what a mirador is (D26). The original is [icon.svg](../prototype/public/icon.svg), drawn for this project.
 - **Side by side** from 900 px width, or from 640 px when the screen is wider than high. To start with, the text gets 44% of the width there, and the map 34% of the height on an upright screen.
 
 Licences: Lucide is ISC; Literata and IBM Plex Sans are under the SIL Open Font License 1.1.

@@ -37,10 +37,3 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 - **Try:** trips in the app (13).
 - **Look for:** does it fit a trip that is planned in detail but has no date yet?
-
-## The app's icon
-
-**Now:** a simple test icon. Of the proposals in the mockup (yellow tab, flask, Icon proposals), "Lookout" is ahead.
-
-- **Try:** the favourites on the Home Screen, once the app can be installed (05).
-- **Look for:** is it still clear when small, and next to the other apps?

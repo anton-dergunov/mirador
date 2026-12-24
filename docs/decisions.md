@@ -56,6 +56,8 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D25. No separate mockups for adding, editing and conflicts.** They are designed in the app itself, in sessions 05 and 07, from the descriptions in [design.md](design.md#still-to-design).
 
+**D26. The app's icon is "Lookout"**: peaks seen from a terrace. Chosen by Anton from eight proposals, in the original version and not the calmer one.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). Settled in session 09.

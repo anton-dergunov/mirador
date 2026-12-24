@@ -8,7 +8,7 @@ Covers: R35, R37, R38, R63, R65, R77. Read: "Sync" and "The app" in [../docs/arc
 
 ## Steps
 
-- [ ] The app's frame in the chosen design, installable on iPhone, iPad and Android; updates wait for a tap.
+- [ ] The app's frame in the chosen design, with the Lookout icon (D26; `prototype/public/icon.svg`, and `prototype/e2e/icons.mjs` draws the PNG files), installable on iPhone, iPad and Android; updates wait for a tap.
 - [ ] A full copy of the data on the device; every read comes from it.
 - [ ] Changes made offline wait on the device and are sent later. What is waiting is visible.
 - [ ] Merging field by field on the server, in `apply()`: lists combined, order never asked about, a conflict only for the field in question.

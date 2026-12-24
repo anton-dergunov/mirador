@@ -52,6 +52,6 @@ BROWSER=webkit npm run use                        # the same in Safari's engine
 | Literata, IBM Plex Sans | [Fontsource](https://fontsource.org) | SIL Open Font License 1.1 |
 | Map data and routes | [OpenStreetMap](https://www.openstreetmap.org/copyright), through [Protomaps](https://protomaps.com) | ODbL |
 | Heights | [Mapterhorn](https://mapterhorn.com/attribution) | see the offline map test |
-| The icon proposals, the test icon | drawn for this project | |
+| The app's icon (Lookout) and the other proposals | drawn for this project | |
 
 Photos aren't in the repository. The source, author and licence of those from Wikimedia Commons are kept in the private records.
