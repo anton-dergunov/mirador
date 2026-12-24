@@ -1,6 +1,7 @@
 // The one copy of the data in this window, and the hooks that read from it.
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Library } from "./core/library";
+import { groupNumber, Library } from "./core/library";
+import { usePrefs } from "./core/prefs";
 import { Engine } from "./sync/engine";
 import { Replica } from "./sync/replica";
 
@@ -9,7 +10,8 @@ export const engine = new Engine(replica);
 
 export function useLibrary() {
   const data = useSyncExternalStore(replica.subscribe, replica.data);
-  return useMemo(() => new Library(data), [data]);
+  const { grouped } = usePrefs();
+  return useMemo(() => new Library(data, groupNumber(data), undefined, grouped), [data, grouped]);
 }
 export const useStatus = () => useSyncExternalStore(engine.subscribe, engine.getStatus);
 /** The changes that have waited for a moment. One that is sent at once isn't worth a sign. */

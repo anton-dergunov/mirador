@@ -62,7 +62,7 @@ export class Library {
   private items: Map<string, TripItem[]>; private byId = new Map<string, Trip>();
   private belowCache = new Map<string, Place[]>();
 
-  constructor(readonly data: Data, readonly groupAbove = groupNumber(data), readonly month = new Date().getMonth() + 1) {
+  constructor(readonly data: Data, readonly groupAbove = groupNumber(data), readonly month = new Date().getMonth() + 1, readonly grouped: Record<string, boolean> = {}) {
     this.categories = new Map(inOrder(data.categories).map((c) => [c.id, c]));
     const all = inOrder(data.places);
     for (const p of all) this.places.set(p.id, p);
@@ -126,16 +126,18 @@ export class Library {
     });
   }
 
+  /** Whether an area's own places are grouped: as chosen for it on this device, otherwise when there are many. */
+  isGrouped = (area: string | undefined, places: Place[]) => this.grouped[area ?? "top"] ?? (!!this.groupAbove && places.length > this.groupAbove);
   /** A long list groups itself by first category; a short one stays as it is. */
-  groups(places: Place[]): Group[] | undefined {
-    if (!this.groupAbove || places.length <= this.groupAbove) return undefined;
+  groups(places: Place[], area?: string): Group[] | undefined {
+    if (!places.length || !this.isGrouped(area, places)) return undefined;
     const groups = by(places, (p) => p.categoryIds?.[0] ?? "none");
     return [...this.categories.values()].filter((c) => groups.has(c.id)).map((category): Group => ({ category, places: groups.get(category.id)! }))
       .concat(groups.has("none") ? [{ places: groups.get("none")! }] : []);
   }
 
   /** The groups that an area's list shows, whatever is filtered. Its links about one of these stand there. */
-  private groupsIn = (area: string) => new Set(this.groups(this.children(area).filter((p) => !this.isArea(p)))?.map((g) => g.category?.id));
+  private groupsIn = (area: string) => new Set(this.groups(this.children(area).filter((p) => !this.isArea(p)), area)?.map((g) => g.category?.id));
   linksAbout = (area: string, category?: string): Link[] => (category ? this.linksOf(area).filter((l) => l.categoryId === category) : none);
   /** The links that no group of the list shows. */
   linksLeft(area: string): Link[] { const shown = this.groupsIn(area); return this.linksOf(area).filter((l) => !l.categoryId || !shown.has(l.categoryId)); }

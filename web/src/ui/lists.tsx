@@ -1,5 +1,5 @@
 // What stands around a list: how it is shown, what is folded, the filter, and the search field.
-import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Funnel, LayoutGrid, Rows3, Search, X } from "lucide-react";
+import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Funnel, LayoutGrid, ListTree, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { allOpen, allShut, isOpen, toggled, type Folds } from "../core/fold";
 import { isFiltering, type Filter, type Library, type Rating } from "../core/library";
@@ -25,17 +25,20 @@ export function useFolding(key: string, start: Folds) {
   const put = (f: Folds) => { folding.set(key, f); foldWatchers.forEach((x) => x()); };
   return { folds: now, toggle: (id: string) => put(toggled(now, id)), setAll: (open: boolean) => put(open ? allOpen : allShut) };
 }
-/** One part of a page that folds. `id` keeps it as it was left. */
-export function Fold({ id, title, count, children }: { id: string; title: ReactNode; count?: ReactNode; children: ReactNode }) {
-  const f = useFolding(`part:${id}`, allShut), open = isOpen(f.folds, id);
+/** One part of a page that folds. `id` keeps it as it was left: the same one on several places keeps it for all of them.
+ *  `start` is how it stands before the first tap; `held` keeps it open, because what is in it is being edited. */
+export function Fold({ id, title, count, start = false, held, children }: { id: string; title: ReactNode; count?: ReactNode; start?: boolean; held?: boolean; children: ReactNode }) {
+  const f = useFolding(`part:${id}`, start ? allOpen : allShut), open = isOpen(f.folds, id);
+  if (held) return <section className="fold open"><div className="fold-head held"><ChevronDown size={18} /><span>{title}</span></div><div className="fold-body">{children}</div></section>;
   return <section className={`fold ${open ? "open" : ""}`}><button className="fold-head" aria-expanded={open} onClick={() => f.toggle(id)}><ChevronDown size={18} /><span>{title}</span>{count !== undefined && <em>{count}</em>}</button>{open && <div className="fold-body">{children}</div>}</section>;
 }
-/** The row above a list: rows or tiles, and fold or unfold everything. */
-export function ListTools({ folds, setAll }: { folds?: Folds; setAll?: (open: boolean) => void }) {
-  const { layout } = usePrefs(), open = !!folds && (folds.open || folds.except.size > 0);
-  return <div className="list-tools"><div className="seg" role="group" aria-label="Show as">
-    <button aria-pressed={layout === "rows"} onClick={() => setPref("layout", "rows")}><Rows3 size={17} />Rows</button><button aria-pressed={layout === "tiles"} onClick={() => setPref("layout", "tiles")}><LayoutGrid size={17} />Tiles</button></div>
-    {folds && setAll && <button className="quiet-btn" onClick={() => setAll(!open)}>{open ? <ChevronsDownUp size={17} /> : <ChevronsUpDown size={17} />}{open ? "Fold all" : "Unfold all"}</button>}</div>;
+/** The row above a list: fold or unfold everything, and at its end how the list is shown. `grouping` is there when the
+ *  list has places of its own to group. */
+export function ListTools({ folds, setAll, grouping, children }: { folds?: Folds; setAll: (open: boolean) => void; grouping?: { area: string; on: boolean }; children?: ReactNode }) {
+  const { layout, grouped } = usePrefs(), open = !!folds && (folds.open || folds.except.size > 0), tiles = layout === "tiles";
+  return <div className="list-tools">{folds && <button className="quiet-btn" onClick={() => setAll(!open)}>{open ? <ChevronsDownUp size={17} /> : <ChevronsUpDown size={17} />}{open ? "Fold all" : "Unfold all"}</button>}{children}<span className="gap" />
+    {grouping && <button className="round" aria-label="Group by category" title="Group by category" aria-pressed={grouping.on} onClick={() => setPref("grouped", { ...grouped, [grouping.area]: !grouping.on })}><ListTree size={19} /></button>}
+    <button className="round" aria-label="Tiles" title="Tiles" aria-pressed={tiles} onClick={() => setPref("layout", tiles ? "rows" : "tiles")}><LayoutGrid size={19} /></button></div>;
 }
 
 // ---- the filter: one for lists, search results and the map

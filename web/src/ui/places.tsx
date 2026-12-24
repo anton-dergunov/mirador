@@ -1,5 +1,5 @@
 // The lists: all countries, what is in one area, what a search found, what is on, and the trips.
-import { CalendarDays, CircleSlash, MapPinPlus } from "lucide-react";
+import { CalendarDays, CircleSlash, Plus } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { continentOf } from "../core/continents";
 import { allOpen, allShut } from "../core/fold";
@@ -12,15 +12,16 @@ import { Asks } from "./asks";
 import { FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
 import { Links } from "./links";
 import { Editable, usePage } from "./fields/part";
-import { AreaAbout, areaLine, Kinds, Title, TripRow } from "./place";
+import { AreaAbout, areaLine, Ending, Kinds, Title, TripRow } from "./place";
 import { inTurn, Row, size, Tree, type Node } from "./tree";
 
 const pathLine = (lib: Library, p: Place) => lib.path(p).map((x) => x.name).join(" › ");
-const Add = ({ area }: { area?: Place }) => <div className="actions end"><button className="btn" onClick={() => go({ view: "add", area: area?.id })}><MapPinPlus size={18} />{area ? "Add a place here" : "Add a place"}</button></div>;
+/** Adding starts in the area that is open. From a place it starts in the area of that place. */
+export const Add = ({ area, place }: { area?: Place; place?: Place }) => <button className="round" aria-label="Add a place" title="Add a place" onClick={() => go({ view: "add", area: place ? place.parentId ?? undefined : area?.id, place: place?.id })}><Plus size={22} /></button>;
 /** Shown only where there is a programme to look at. */
 function WhatsOn({ lib, area }: { lib: Library; area?: Place }) {
   const n = lib.programmes(area).reduce((sum, g) => sum + g.places.length, 0);
-  return n ? <button className="quiet-btn whats-on" onClick={() => go({ view: "programmes", area: area?.id })}><CalendarDays size={17} />What's on at {count(n)}</button> : null;
+  return n ? <button className="quiet-btn" onClick={() => go({ view: "programmes", area: area?.id })} title={`What's on at ${count(n)}`}><CalendarDays size={17} />What's on ({n})</button> : null;
 }
 
 export interface Found { text: string; hits: Hit[]; trips: Trip[] }
@@ -38,20 +39,21 @@ interface Props { lib: Library; area?: Place; list: Node[]; found?: Found; open:
 export function PlacesPage({ lib, area, list, found, open, last }: Props) {
   const { layout } = usePrefs(), filtering = isFiltering(useFilter()), f = useFolding(area?.id ?? "top", area && !list.some((n) => n.kind === "area") ? allOpen : allShut);
   const tree = { lib, folds: f.folds, toggle: f.toggle, layout, open, last }, foldable = list.some((n) => n.kind === "group" || (n.kind === "area" && layout === "rows" && n.kids.length > 0));
-  const above = list.length > 0 && <ListTools folds={foldable ? f.folds : undefined} setAll={f.setAll} />, note = <FilterNote lib={lib} shown={inTurn(list).length || size(list)} />;
+  const own = area ? lib.children(area.id).filter((p) => !lib.isArea(p)) : [], grouping = area && own.length > 1 ? { area: area.id, on: lib.isGrouped(area.id, own) } : undefined;
+  const above = list.length > 0 && <ListTools folds={foldable ? f.folds : undefined} setAll={f.setAll} grouping={grouping}><WhatsOn lib={lib} area={area} /></ListTools>, note = <FilterNote lib={lib} shown={inTurn(list).length || size(list)} />;
   if (!area) {
     const top = lib.top(), parts = top.map((c) => ({ ...c, list: c.places.flatMap((p) => list.filter((n) => n.kind !== "group" && n.place === p)) })).filter((c) => c.list.length), named = top.length > 1 || (!!top[0] && continentOf(top[0].places[0].countryCode) !== "Elsewhere");
-    return <div className="page"><h1 className="unseen">Places</h1>{top.length > 0 && <SearchField />}
-      {found ? <Results lib={lib} found={found} open={open} last={last} /> : <>{above}<WhatsOn lib={lib} />{note}
+    return <div className="page"><h1 className="unseen">Places</h1><div className="find">{top.length > 0 && <SearchField />}<Add /></div>
+      {found ? <Results lib={lib} found={found} open={open} last={last} /> : <>{above}{note}
         {parts.map((c) => <section className="continent" key={c.name}>{named && <h4>{c.name}</h4>}<Tree {...tree} list={c.list} /></section>)}
-        {!top.length && <p className="quiet">No places yet.</p>}<Add /><TurnedDown lib={lib} /></>}</div>;
+        {!top.length && <p className="quiet">No places yet.</p>}<TurnedDown lib={lib} /></>}</div>;
   }
   const trips = lib.tripsOf(area);
   return <Editable id={area.id} key={area.id}><div className="page"><Title lib={lib} place={area} /><AreaKinds lib={lib} area={area} /><p className="under">{areaLine(lib, area)}</p>
     <Asks lib={lib} place={area} />
     {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section>}
-    <AreaAbout lib={lib} area={area} />{above}<WhatsOn lib={lib} area={area} />{note}<Tree {...tree} list={list} within={area.id} />
-    {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Add area={area} /></div></Editable>;
+    <AreaAbout lib={lib} area={area} />{above}{note}<Tree {...tree} list={list} within={area.id} />
+    {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Ending lib={lib} place={area} /></div></Editable>;
 }
 /** That a country is a country needn't be said, unless it is to be changed. */
 function AreaKinds({ lib, area }: { lib: Library; area: Place }) { const { on, opened } = usePage(); return !lib.isArea(area) || on || opened.includes("categories") ? <Kinds lib={lib} place={area} /> : null; }

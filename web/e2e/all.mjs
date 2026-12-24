@@ -1,4 +1,5 @@
-// Everything that needs a browser, at the same time: npm run e2e. Fails when any part of it fails.
+// Everything that needs a browser: npm run e2e. Two parts at a time, because more of them only wait for each other and then
+// run out of time. Fails when any part of it fails.
 import { execFileSync, spawn } from "node:child_process";
 import { next } from "./common.mjs";
 
@@ -8,5 +9,6 @@ const run = (...args) => new Promise((done) => {
   let out = ""; const p = spawn("node", args); p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
   p.on("exit", (code) => { console.log(`== ${args.join(" ")}: ${code === 0 ? "passed" : "FAILED"}\n${out}`); done(code === 0); });
 });
-const passed = await Promise.all([run("e2e/app.mjs", "chromium"), run("e2e/app.mjs", "webkit"), run("e2e/browse.mjs", "chromium"), run("e2e/browse.mjs", "webkit"), run("e2e/edit.mjs", "chromium"), run("e2e/edit.mjs", "webkit"), run("e2e/look.mjs")]);
+const engines = ["chromium", "webkit"], parts = [...["light", "dark", "contrast"].map((t) => ["e2e/look.mjs", t]), ...engines.flatMap((e) => [["e2e/browse.mjs", e], ["e2e/app.mjs", e], ...["words", "details", "around"].map((p) => ["e2e/edit.mjs", e, p])])], passed = [];
+await Promise.all([1, 2].map(async () => { for (let next; (next = parts.shift()); ) passed.push(await run(...next)); }));
 process.exit(passed.every(Boolean) ? 0 : 1);

@@ -3,10 +3,10 @@ import { useSyncExternalStore } from "react";
 import type { Split } from "./split";
 
 export type Theme = "auto" | "light" | "dark" | "contrast";
-/** How a page is edited: after the Edit button, or by tapping any part. For comparing; one of the two goes. */
-export type Editing = "button" | "tap";
-interface Prefs { theme: Theme; map: boolean; layout: "rows" | "tiles"; split: Split; editing: Editing }
-const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {}, editing: "button" };
+/** How the parts that can be edited are marked: a soft tint or a dashed line. For comparing; one of the two goes. */
+export type Marks = "tint" | "line";
+interface Prefs { theme: Theme; map: boolean; layout: "rows" | "tiles"; split: Split; marks: Marks; grouped: Record<string, boolean> }
+const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {}, marks: "tint", grouped: {} };
 let now: Prefs = start;
 try { now = { ...start, ...JSON.parse(globalThis.localStorage?.getItem(KEY) ?? "{}") }; } catch { /* start fresh */ }
 const listeners = new Set<() => void>();
@@ -23,6 +23,6 @@ export const useLook = () => useSyncExternalStore((f) => { listeners.add(f); dar
 
 export function applyTheme() {
   const theme = theLook();
-  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.theme = theme; document.documentElement.dataset.marks = theme === "contrast" ? "line" : now.marks;      // E-ink shows no tints.
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", { light: "#f7f3ea", dark: "#1b1814", contrast: "#ffffff" }[theme]);
 }

@@ -1,6 +1,6 @@
 // Been there: one tap makes a visit, and its date and a note can be added at once. Always there, without the Edit button.
 import { CalendarDays, CircleCheck, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { replica } from "../../app";
 import { date, parseDate } from "../../core/format";
 import type { Library } from "../../core/library";
@@ -28,13 +28,14 @@ function VisitField({ place, visit, focus, close }: { place: Place; visit?: Visi
     <DateInput value={v.when} set={(when) => set({ ...v, when })} focus={focus} /><Lines label="A word about it" hint="A word about it" value={v.note} set={(note) => set({ ...draft.value, note })} /></Box>;
 }
 
-export function Visits({ lib, place }: { lib: Library; place: Place }) {
+/** `end` stands at the other end of the first line. */
+export function Visits({ lib, place, end }: { lib: Library; place: Place; end?: ReactNode }) {
   const list = lib.visitsOf(place), { busy, run, problem } = useAction(), [open, setOpen] = useState<string>(), [focus, setFocus] = useState(false), bare = onlyVisited(list), close = () => setOpen(undefined), show = (id: string) => { setFocus(true); setOpen(id); };
   const mark = () => run(async () => { const made = await setVisited(replica, lib, place, !bare); setFocus(false); setOpen(bare ? undefined : made?.ops[0].id); });      // No keyboard yet: the tap alone is enough.
-  return <section className="visits"><div className="visit-head">{list.length === 0 || bare ? <button className="btn" aria-pressed={bare} disabled={busy} onClick={mark}>{bare && <CircleCheck size={16} strokeWidth={2.2} aria-hidden />}{bare ? "Visited" : "Mark as visited"}</button>
+  return <section className="visits"><div className="first-line"><div className="visit-head">{list.length === 0 || bare ? <button className="btn" aria-pressed={bare} disabled={busy} onClick={mark}>{bare && <CircleCheck size={16} strokeWidth={2.2} aria-hidden />}{bare ? "Visited" : "Mark as visited"}</button>
       : <span className="been"><CircleCheck size={17} strokeWidth={2.2} aria-hidden />{list.length === 1 ? "Visited" : list.length === 2 ? "Visited twice" : `Visited ${list.length} times`}</span>}
-      {bare && !open && <button className="plain" onClick={() => show(list[0].id)}>When?</button>}{list.length > 0 && !open && <button className="plain" onClick={() => show("new")}>Another visit</button>}</div>{problem}
+      {bare && !open && <button className="plain" onClick={() => show(list[0].id)}>When?</button>}{list.length > 0 && !open && <button className="plain" onClick={() => show("new")}>Another visit</button>}</div>{end}</div>{problem}
     {open === "new" && <VisitField place={place} focus={focus} close={close} />}
-    {list.map((v) => { const trip = v.tripId ? lib.trip(v.tripId) : undefined; return open === v.id ? <VisitField key={v.id} place={place} visit={v} focus={focus} close={close} /> : !bare && <div className="visit" key={v.id}><CalendarDays size={16} /><div><b>{date(v.date) || "Some time ago"}</b>{trip && <button className="plain" onClick={() => go({ view: "trips", trip: trip.id })}>{trip.name}</button>}{v.note && <Text>{v.note}</Text>}</div>
+    {list.map((v) => { const trip = v.tripId ? lib.trip(v.tripId) : undefined; return open === v.id ? <VisitField key={v.id} place={place} visit={v} focus={focus} close={close} /> : !bare && <div className="visit" key={v.id}><div><b>{date(v.date) || "Some time ago"}</b>{trip && <button className="plain" onClick={() => go({ view: "trips", trip: trip.id })}>{trip.name}</button>}{v.note && <Text>{v.note}</Text>}</div>
       <button className="round small" aria-label={`Edit the visit, ${date(v.date) || "some time ago"}`} onClick={() => show(v.id)}><Pencil size={15} /></button></div>; })}</section>;
 }

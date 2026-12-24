@@ -25,8 +25,8 @@ try {
 
   step = "add places";
   const write = async (d, open, note) => { await d.click(open); await d.page.locator(".cm-content").fill(note); await d.page.getByRole("button", { name: "Save", exact: true }).click(); await d.page.locator(".cm-content").waitFor({ state: "detached" }); await d.page.locator(".my-note", { hasText: note }).waitFor(); };
-  const add = async (d, name, note) => { await d.click("Add a place"); await d.page.getByLabel("Name").fill(name); await d.page.locator(".form").getByRole("button", { name: "Add", exact: true }).click(); await d.page.getByRole("heading", { name, exact: true }).waitFor(); if (note) await write(d, "Add a note", note); };
-  await add(pad, "Norland"); await add(pad, "Harbour Castle", "Go for the garden, not the rooms.");
+  const add = async (d, name, note, within) => { await d.click("Add a place"); await d.page.getByLabel("Name").fill(name); if (within) await d.click(`Put it inside ${within}`); await d.page.locator(".form").getByRole("button", { name: "Add", exact: true }).click(); await d.page.getByRole("heading", { name, exact: true }).waitFor(); if (note) await write(d, "Add a note", note); };
+  await add(pad, "Norland"); await add(pad, "Harbour Castle", "Go for the garden, not the rooms.", "Norland");
   await pad.page.evaluate(() => navigator.serviceWorker.ready); await phone.page.evaluate(() => navigator.serviceWorker.ready);
   await pad.sync(); await phone.sync();
   const visit = async (d, name) => { await d.page.evaluate(() => (location.hash = "#/")); await d.page.locator("[data-id]", { hasText: "Norland" }).click(); await d.page.locator("[data-id]", { hasText: "Harbour Castle" }).click(); await d.page.getByRole("heading", { name }).waitFor(); };

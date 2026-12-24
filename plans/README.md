@@ -8,12 +8,13 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 - Tick the brief's steps as they finish, so that a session that stops can be resumed from the ticks.
 - Record new decisions in `docs/decisions.md`, with the date, and update the status in `docs/requirements.md`.
 - End with what Anton should try on the devices, and a suggested commit message. Anton commits by hand.
-- **When a session is finished:** move what is worth knowing into `docs/`, delete its brief, and mark it done below. Git keeps the old brief.
+- **A session closes its own plan** as soon as the work is built and tested, without waiting for Anton's check (D43): move what is worth knowing into `docs/`, delete the brief, and mark it done below. Git keeps the old brief. What isn't built moves to another brief, and what only use can tell goes to [17-open-questions.md](17-open-questions.md).
+- **Anton's feedback can come in any session.** What is small is done at once; the rest goes into the brief where it fits, or into a new one.
 - A brief that is too big for one session is split here. New ideas and feedback become new rows; the plan is expected to change.
 
 ## Sessions
 
-⏭ is next. The order is approximate.
+⏭ is next. The table is in the order of work, which can change; a new session takes the next free number, wherever it stands.
 
 | # | Session | What you get | Status |
 |---|---|---|---|
@@ -24,9 +25,9 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 04 | Server, command line, deployment, backups | The server runs beside the other apps, with per-field history, undo, device sign-in, daily snapshots and a nightly Git backup; a restore was done for real: [architecture](../docs/architecture.md), [deployment](../deploy/README.md) | ✅ 2026-12-24 |
 | 05 | Installable app and sync | The app installs on every device, holds all the data and works offline; two versions of the same thing lead to a question: [how it works](../docs/architecture.md#sync), [how it looks](../docs/design.md#settings-sync-and-questions). Checked by Anton on two devices, also without the server and after a restore | ✅ 2026-12-24 |
 | 06 | Browsing | Areas, foldable lists, grouping, the place page, search and filters: [how it works](../docs/design.md) | ✅ 2026-12-24 |
-| 07 | [Adding and editing](07-adding-and-editing.md) | Everything can be edited in place, with undo (first stage, built, waits for Anton's check); then quick add and categories | ⏭ |
-| – | Feedback on browsing and editing | Anton's smaller wishes about 06 and 07, collected while using the app and done together. It has no brief yet, and its place in the order is open | |
-| 08 | [Agent access and the UK import](08-agent-access-and-uk-import.md) | Agents can propose and apply changes; real data in the app | |
+| 07 | Editing | Everything can be edited in place, with undo, and the pages were tidied after Anton's first feedback: [how it works](../docs/design.md#editing). Quick adding and the categories moved to 19 | ✅ 2026-12-24 |
+| 08 | [Agent access and the UK import](08-agent-access-and-uk-import.md) | Agents can propose and apply changes; real data in the app | ⏭ |
+| 19 | [Finding and locating places](19-finding-and-locating-places.md) | Adding by search, a location by name or on the map, lists in my own order, the categories | |
 | 09 | [Map](09-map.md) | Your places on the map, nearby, downloaded areas | |
 | 10 | [Pictures](10-pictures.md) | Choosing from candidates, and uploading your own | |
 | 11 | [Filling in details](11-filling-in-details.md) | Location, links and practical facts looked up; pasted links | |
@@ -38,7 +39,7 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 
 ## Open questions
 
-- The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 05 to 08, 13
+- The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 08, 13, 19
 - Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone → 12
 - How map areas are chosen → 09. The online map is decided: Protomaps and OpenFreeMap, with a switch (D42)
 - How to show a whole country on the map: [18-whole-country.md](18-whole-country.md) → 09

@@ -9,6 +9,7 @@ import type { Fact, Link, Location, Page, Place, Season } from "../../model.gen"
 import { atEnd, editRecord, moveOps, removeRecord } from "../../sync/edits";
 import type { Name } from "../../sync/types";
 import { CategoryIcon, linkIcon, linkKind } from "../icons";
+import { Sheet } from "../lists";
 import { useAction } from "../pieces";
 import { AreaPicker } from "./area";
 import { Box, Choices, useDraft, useRecord } from "./draft";
@@ -34,9 +35,10 @@ export function CategoriesField({ lib, place, close }: FieldProps) {
 
 // ---- where it is listed
 const inside = (lib: Library, p: Place) => (x: Place) => x === p || lib.path(x).includes(p);
-export function AreaField({ lib, place, close }: FieldProps) {
+/** Moves a place to another area: opened from beside the path that says where it is. */
+export function MoveSheet({ lib, place, close }: FieldProps) {
   const { run, problem } = useAction();
-  return <Choices label="Area" close={close}><AreaPicker lib={lib} value={place.parentId} not={inside(lib, place)} choose={(id) => run(() => editRecord(replica, "places", place.id, { parentId: id, alsoIn: (place.alsoIn ?? []).filter((x) => x !== id) }, place.name)).then((ok) => ok && close())} />{problem}</Choices>;
+  return <Sheet title={`Move ${place.name} to`} close={close}><AreaPicker lib={lib} value={place.parentId} not={inside(lib, place)} choose={(id) => run(() => editRecord(replica, "places", place.id, { parentId: id, alsoIn: (place.alsoIn ?? []).filter((x) => x !== id) }, place.name)).then((ok) => ok && close())} />{problem}</Sheet>;
 }
 export function AlsoInField({ lib, place, close }: FieldProps) {
   const { run, problem } = useAction(), also = (place.alsoIn ?? []).flatMap((id) => lib.places.get(id) ?? []), set = (ids: string[]) => run(() => editRecord(replica, "places", place.id, { alsoIn: ids }, place.name)), within = inside(lib, place);
@@ -50,19 +52,19 @@ const known: [RegExp, Kind][] = [[/(^|\.)(instagram|tiktok|facebook|threads|pint
 /** What a link most likely is, from its address. */
 export function kindOf(url: string): Kind { try { const u = new URL(url), host = u.hostname.replace(/^www\./, ""); return /^google\./.test(host) && u.pathname.startsWith("/maps") ? "map" : (known.find(([r]) => r.test(host))?.[1] ?? "other"); } catch { return "other"; } }
 export const asAddress = (s: string) => { const text = s.trim(), url = /^https?:\/\//i.test(text) ? text.replace(/^https?/i, (x) => x.toLowerCase()) : `https://${text}`; try { return new URL(url).hostname.includes(".") && !/\s/.test(text) ? url : undefined; } catch { return undefined; } };
-/** Moves something within its list, one step at a time. */
-function Order({ collection, list, id, message }: { collection: Name; list: { id: string; position?: number }[]; id: string; message: string }) {
-  const at = list.findIndex((x) => x.id === id), move = (by: number) => void replica.commit(message, moveOps(collection, list, id, by));
-  return list.length > 1 ? <><button type="button" className="round small" aria-label="Move up" disabled={at <= 0} onClick={() => move(-1)}><ArrowUp size={17} /></button><button type="button" className="round small" aria-label="Move down" disabled={at === list.length - 1} onClick={() => move(1)}><ArrowDown size={17} /></button></> : null;
+/** Moves something within its list, one step at a time. `peers` are those of the list that stand together with it. */
+function Order({ collection, list, peers = list, id, message }: { collection: Name; list: { id: string; position?: number }[]; peers?: { id: string }[]; id: string; message: string }) {
+  const at = peers.findIndex((x) => x.id === id), where = (x: string) => list.findIndex((y) => y.id === x), move = (by: number) => void replica.commit(message, moveOps(collection, list, id, where(peers[at + by].id) - where(id)));
+  return peers.length > 1 ? <><button type="button" className="round small" aria-label="Move up" disabled={at <= 0} onClick={() => move(-1)}><ArrowUp size={17} /></button><button type="button" className="round small" aria-label="Move down" disabled={at === peers.length - 1} onClick={() => move(1)}><ArrowDown size={17} /></button></> : null;
 }
 export function LinkField({ lib, place, close, link }: FieldProps & { link?: Link }) {
-  const start = { url: link?.url ?? "", title: link?.title ?? "", kind: (link?.kind ?? "other") as Kind, note: link?.note ?? "", categoryId: link?.categoryId ?? "" }, [sure, setSure] = useState(!!link?.kind), all = lib.linksOf(place.id), save = useRecord("links", link?.id);
+  const start = { url: link?.url ?? "", title: link?.title ?? "", kind: (link?.kind ?? "other") as Kind, note: link?.note ?? "", categoryId: link?.categoryId ?? "" }, [sure, setSure] = useState(!!link?.kind), all = lib.linksOf(place.id), save = useRecord("links", link?.id), left = lib.linksLeft(place.id), peers = link && (left.includes(link) ? left : lib.linksAbout(place.id, link.categoryId ?? undefined));
   const values = (v: typeof start) => ({ url: v.url, title: nothing(v.title), kind: v.kind === "other" ? null : v.kind, note: nothing(v.note), categoryId: v.categoryId || null });
   const draft = useDraft(start, (now, was) => {
     const url = asAddress(now.url); if (!url) throw new Error("This isn't a web address."); const next = values({ ...now, url });
     return save(next, values(was), { placeId: place.id, position: atEnd(all) }, `${place.name}: link added`, `${place.name}, link`);
   }), { value: v, set } = draft, name = `${place.name}, link: order`;
-  return <Box label={link ? "Link" : "New link"} draft={draft} close={close} extra={link && <><Order collection="links" list={all} id={link.id} message={name} /><Remove what="link" act={() => { draft.drop(); close(); void removeRecord(replica, "links", link.id, `${place.name}: link removed`); }} /></>}>
+  return <Box label={link ? "Link" : "New link"} draft={draft} close={close} extra={link && <><Order collection="links" list={all} peers={peers} id={link.id} message={name} /><Remove what="link" act={() => { draft.drop(); close(); void removeRecord(replica, "links", link.id, `${place.name}: link removed`); }} /></>}>
     <Label name="Address"><input type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" autoFocus={!link} value={v.url} onChange={(e) => set({ ...v, url: e.target.value, kind: sure ? v.kind : kindOf(asAddress(e.target.value) ?? "") })} /></Label>
     <Label name="Title"><input value={v.title} onChange={(e) => set({ ...v, title: e.target.value })} /></Label>
     <div className="chips" role="group" aria-label="Kind">{(Object.keys(linkKind) as Kind[]).map((k) => { const I = linkIcon[k]; return <button type="button" key={k} className="chip" aria-pressed={v.kind === k} onClick={() => { setSure(true); set({ ...v, kind: k }); }}><I size={16} />{linkKind[k]}</button>; })}</div>

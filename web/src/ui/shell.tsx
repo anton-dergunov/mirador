@@ -1,7 +1,7 @@
 // The whole app in one rule: the text shows one thing, and the map beside it shows the same thing.
 // On a narrow screen the map is above the text. The Map button hides it, and the text gets all the room.
-import { ArrowLeft, ChevronLeft, ChevronRight, Luggage, Map as MapIcon, MapPin, Settings } from "lucide-react";
-import { Component, lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { ArrowLeft, FolderInput, Luggage, Map as MapIcon, MapPin, Settings } from "lucide-react";
+import { Component, lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { replica, useLibrary, useStatus, useWaiting } from "../app";
 import { flag } from "../core/continents";
 import { isFiltering, type Library } from "../core/library";
@@ -14,9 +14,10 @@ import { useUpdateReady } from "../pwa";
 import { Divider } from "./divider";
 import { AddPage } from "./add";
 import { edit, useEdited, useFields } from "./fields/part";
+import { MoveSheet } from "./fields/place";
 import { FilterButton, useFilter, useSearch, useWide } from "./lists";
 import { PlacePage } from "./place";
-import { PlacesPage, ProgrammesPage, RejectedPage, TripsPage, type Found } from "./places";
+import { Add, PlacesPage, ProgrammesPage, RejectedPage, TripsPage, type Found } from "./places";
 import { QuestionPage } from "./question";
 import { SettingsPage } from "./settings";
 import { SignIn } from "./signin";
@@ -64,7 +65,7 @@ export function Shell() {
   const list = useMemo(() => (listing ? nodes(lib, area?.id, filter) : []), [lib, listing, area, filter]);
   const found = useMemo((): Found | undefined => (searching ? { text, hits: lib.search(text).filter((h) => !isFiltering(filter) || lib.matches(h.place, filter)), trips: lib.searchTrips(text) } : undefined), [lib, searching, text, filter]);
   const programmes = useMemo(() => (view === "programmes" ? lib.programmes(area).map((g) => ({ ...g, places: g.places.filter((x) => lib.matches(x.place, filter)) })).filter((g) => g.places.length) : []), [lib, view, area, filter]);
-  // The places of the present page: for the map, and for the previous and the next one.
+  // The places of the present page, for the map.
   const shown = useMemo(() => (found ? found.hits.map((h) => h.place) : tab === "trips" ? (trip ? lib.placesIn(trip.id) : nothing) : view === "programmes" ? programmes.flatMap((g) => g.places.map((x) => x.place)) : inTurn(list)), [lib, found, tab, trip, view, programmes, list]);
   const onMap = useMemo(() => { const all = shown.filter((p) => !lib.isArea(p)), own = place ?? area; return own && !lib.isArea(own) && !all.includes(own) ? [...all, own] : all; }, [lib, shown, place, area]);
   /** The first page shows countries, and the trips where they go, each as one disc. */
@@ -74,9 +75,9 @@ export function Shell() {
     return lib.children().flatMap((p) => { const below = lib.below(p.id), at = p.countryCode && (lib.at(p) ?? middle(lib, below)); return at ? [{ id: p.id, name: p.name, at, n: below.length }] : []; });
   }, [lib, tab, trip, area, place, found, view, filter]);
 
-  // Editing ends with the page, except on the way to the previous or the next place.
-  const edited = useEdited(), fields = useFields(), target = place ?? area;
-  useEffect(() => { if (edited && target?.id !== edited) edit(undefined); }, [target?.id]);
+  // Editing ends with the page.
+  const edited = useEdited(), fields = useFields(), target = place ?? area, [moving, setMoving] = useState(false);
+  useEffect(() => { if (edited && target?.id !== edited) edit(undefined); setMoving(false); }, [target?.id]);
 
   const before = useRef(false); useEffect(() => { before.current = !!place; }, [place]);
   if (!replica.meta.token && !replica.meta.lastSync) return <SignIn />;
@@ -84,14 +85,13 @@ export function Shell() {
   /** Opens a place in the list it was tapped in, or an area as the new list. */
   const open = (p: Place) => { lastOpened = p.id; go(lib.holds(p) ? { area: p.id } : { area: listing && shown.includes(p) ? area?.id : undefined, place: p.id }); };
   const select = (id: string) => { if (tab === "trips" && !trip) return go({ view: "trips", trip: id }); const p = lib.places.get(id); if (p) open(p); };
-  const at = place && view === "home" ? shown.indexOf(place) : -1, step = (n: number) => { const p = shown[at + n]; if (p) { lastOpened = p.id; if (edited) edit(p.id); go({ area: w.area, place: p.id }, "replace"); } };
 
   const above = area && !place ? lib.parent(area) : area;
-  const up: Partial<Where> = place?.state === "rejected" ? { view: "rejected" } : view === "add" || view === "programmes" ? { area: w.area } : view === "home" && above ? { area: above.id } : {};
+  const up: Partial<Where> = place?.state === "rejected" ? { view: "rejected" } : view === "add" ? { area: w.area, place: w.place } : view === "programmes" ? { area: w.area } : view === "home" && above ? { area: above.id } : {};
   const top = tab === "trips" || (view === "home" && !w.area && !w.place), path = view !== "home" && view !== "programmes" ? [] : place ? lib.path(place) : area ? (view === "programmes" ? [...lib.path(area), area] : lib.path(area)) : [];
   const page = view === "settings" ? <SettingsPage lib={lib} /> : view === "question" ? <QuestionPage lib={lib} id={w.question ?? ""} key={w.question} />
     : tab === "trips" ? <TripsPage lib={lib} chosen={trip} /> : gone ? <div className="page"><p className="quiet">This place isn't there any more.</p></div>
-    : view === "add" ? <AddPage lib={lib} area={target} key={key} /> : view === "rejected" ? <RejectedPage lib={lib} open={open} last={lastOpened} />
+    : view === "add" ? <AddPage lib={lib} area={area} from={place} key={key} /> : view === "rejected" ? <RejectedPage lib={lib} open={open} last={lastOpened} />
     : view === "programmes" ? <ProgrammesPage lib={lib} area={area} list={programmes} open={open} last={lastOpened} />
     : place ? <PlacePage lib={lib} place={place} open={open} /> : <PlacesPage lib={lib} area={area} list={list} found={found} open={open} last={lastOpened} />;
 
@@ -107,7 +107,8 @@ export function Shell() {
     <main className="text-side">
       {!top && <div className="up"><button className="round" aria-label="Back" onClick={() => back(up)}><ArrowLeft size={22} /></button>
         <nav className="path" aria-label="Where it is">{browsing && !path.length && <button onClick={() => go({})}>Places</button>}{path.map((p) => <button key={p.id} onClick={() => go({ area: p.id })}>{p.countryCode && <span className="flag">{flag(p.countryCode)} </span>}{p.name}</button>)}</nav>
-        {at >= 0 && shown.length > 1 && <span className="steps"><button className="round" aria-label="Previous place" disabled={at === 0} onClick={() => step(-1)}><ChevronLeft size={21} /></button><button className="round" aria-label="Next place" disabled={at === shown.length - 1} onClick={() => step(1)}><ChevronRight size={21} /></button></span>}</div>}
+        {target && view === "home" && <span className="steps"><button className="round" aria-label="Move to another area" title="Move to another area" onClick={() => setMoving(true)}><FolderInput size={20} /></button><Add area={area} place={place} /></span>}</div>}
+      {moving && target && <MoveSheet lib={lib} place={target} close={() => setMoving(false)} />}
       <Scroll keep={keep} reveal={!leaf && before.current} key={leaf || !browsing ? key : "list"}>{page}</Scroll></main>
     {withMap && <aside className="map-side" aria-label="Map"><Guard><Suspense fallback={<div className="map" />}><MapView lib={lib} places={spots ? nothing : onMap} spots={spots} selected={place?.id} names={onMap.length < 25} look={look} size={`${way} ${split}`} frame={[tab, view, area?.id, trip?.id, JSON.stringify(filter), found?.text].join("|")} onSelect={select} /></Suspense></Guard>
       {unplaced && <p className="no-spot">{place.name} has no location yet</p>}<Divider key={way} way={way} /></aside>}

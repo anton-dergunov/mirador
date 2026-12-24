@@ -6,7 +6,7 @@ Mirador is a personal, curated collection of places: the ones I'd like to visit,
 
 It is self-hosted and made for one person. The code can be shared; the places stay private.
 
-**Status:** being built. The server keeps the records with their history, undo and daily backups, and has a command line ([deployment](deploy/README.md)). The app can be installed on phones, tablets and laptops, holds all the data, works without internet, and asks when two devices changed the same thing. Places can be browsed in foldable lists beside a map, filtered and searched, and everything about them can be edited in place, with undo ([the interface](docs/design.md)). Adding places quickly comes next, then the [offline map](experiments/offline-map/README.md). The sessions are in the [plans](plans/README.md).
+**Status:** being built. The server keeps the records with their history, undo and daily backups, and has a command line ([deployment](deploy/README.md)). The app can be installed on phones, tablets and laptops, holds all the data, works without internet, and asks when two devices changed the same thing. Places can be browsed in foldable lists beside a map, filtered and searched, and everything about them can be edited in place, with undo ([the interface](docs/design.md)). Next come the first import of real notes, adding places by search, and the [offline map](experiments/offline-map/README.md). The sessions are in the [plans](plans/README.md).
 
 - [Requirements](docs/requirements.md)
 - [Data model](docs/data-model.md)

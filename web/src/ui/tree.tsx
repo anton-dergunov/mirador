@@ -12,7 +12,7 @@ import { CategoryIcon } from "./icons";
 import { Links } from "./links";
 import { Pic, RatingMark, unformatted, VisitedMark } from "./pieces";
 
-export type Node = { kind: "area"; place: Place; kids: Node[]; count: number } | { kind: "group"; category?: Category; links: Link[]; kids: Node[]; count: number } | { kind: "leaf"; place: Place };
+export type Node = { kind: "area"; place: Place; kids: Node[]; count: number } | { kind: "group"; category?: Category; area?: Place; links: Link[]; kids: Node[]; count: number } | { kind: "leaf"; place: Place };
 
 /** What to show in an area (or at the top, without one): its areas first, then its places, grouped when there are many. With a filter only what fits is left. */
 export function nodes(lib: Library, area: string | undefined, filter: Filter, seen: string[] = []): Node[] {
@@ -24,10 +24,10 @@ export function nodes(lib: Library, area: string | undefined, filter: Filter, se
     if (on && !kids.length) return fits && !lib.isArea(p) ? [{ kind: "leaf", place: p }] : [];
     return [{ kind: "area", place: p, kids, count: on ? size(kids) : lib.below(p.id).length }];
   };
-  const areas = places.filter(lib.isArea), rest = places.filter((p) => !lib.isArea(p)), groups = lib.groups(rest);
+  const areas = places.filter(lib.isArea), rest = places.filter((p) => !lib.isArea(p)), groups = lib.groups(rest, area), own = area ? lib.places.get(area) : undefined;
   return [...areas.flatMap(make), ...(groups ? groups.flatMap(({ category, places }): Node[] => {
     const kids = places.flatMap(make);
-    return kids.length ? [{ kind: "group", category, links: area ? lib.linksAbout(area, category?.id) : [], kids, count: size(kids) }] : [];
+    return kids.length ? [{ kind: "group", category, area: own, links: area ? lib.linksAbout(area, category?.id) : [], kids, count: size(kids) }] : [];
   }) : rest.flatMap(make))];
 }
 export const size = (list: Node[]): number => list.reduce((n, x) => n + (x.kind === "leaf" ? 1 : x.count), 0);
@@ -57,7 +57,7 @@ export function Tree(props: Props) {
     out.push(<section className={`node ${n.kind} ${area?.countryCode ? "country" : ""} d${Math.min(depth, 3)} ${shown ? "open" : "shut"}`} key={id}>
       <div className={`head ${area && props.last === area.id ? "last" : ""}`}>{n.kids.length ? <button className="fold-it" aria-expanded={shown} aria-label={`${shown ? "Fold" : "Unfold"} ${name}`} onClick={() => toggle(id)}><ChevronDown className="chev" size={18} /></button> : <span className="fold-it" />}
         {area ? <button className="open-it" data-id={area.id} onClick={() => open(area)}>{label}</button> : <button className="open-it" tabIndex={-1} onClick={() => toggle(id)}>{label}</button>}</div>
-      {shown && n.kids.length > 0 && <div className="kids">{n.kind === "group" && n.links.length > 0 && <Links links={n.links} few={3} />}<Tree {...props} list={n.kids} within={id} depth={depth + 1} under={n.kind === "group" ? n.category : undefined} /></div>}
+      {shown && n.kids.length > 0 && <div className="kids">{n.kind === "group" && n.links.length > 0 && <Links links={n.links} few={3} of={n.area && { lib, place: n.area }} />}<Tree {...props} list={n.kids} within={id} depth={depth + 1} under={n.kind === "group" ? n.category : undefined} /></div>}
     </section>);
   }
   flush();

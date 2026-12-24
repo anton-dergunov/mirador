@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { engine, replica, useStatus, useWaiting } from "../app";
 import { count } from "../core/format";
 import type { Library } from "../core/library";
-import { setPref, usePrefs, type Editing, type Theme } from "../core/prefs";
+import { setPref, usePrefs, type Marks, type Theme } from "../core/prefs";
 import { checkForUpdate, update, useUpdateReady } from "../pwa";
 import { setSetting } from "../sync/edits";
 import { missing, type Missing } from "../sync/restore";
@@ -39,9 +39,9 @@ function Replaced({ lib }: { lib: Library }) {
 
 const numbers: [number, string][] = [[10, "10"], [20, "20"], [30, "30"], [50, "50"], [0, "Never"]];
 const themes: [Theme, string][] = [["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"], ["contrast", "E-ink"]];
-const ways: [Editing, string][] = [["button", "With the Edit button"], ["tap", "Tap any part"]];
+const marking: [Marks, string][] = [["tint", "Tint"], ["line", "Outline"]];
 export function SettingsPage({ lib }: { lib: Library }) {
-  const status = useStatus(), waiting = useWaiting(0), ready = useUpdateReady(), { theme, editing } = usePrefs(), refused = replica.refused(), { busy, run, problem } = useAction(), { meta } = replica;
+  const status = useStatus(), waiting = useWaiting(0), ready = useUpdateReady(), { theme, marks } = usePrefs(), refused = replica.refused(), { busy, run, problem } = useAction(), { meta } = replica;
   const state = { idle: `In step with the server${meta.lastSync ? `, ${when(meta.lastSync)}` : ""}.`, syncing: "Syncing…", offline: `The server can't be reached. Everything works, and changes are sent when it is back.${meta.lastSync ? ` Last synced ${when(meta.lastSync)}.` : ""}`,
     signedOut: "Signed out.", outdated: "Waiting for the update.", replaced: "Stopped until you decide." }[status.state];
   return <div className="page place"><h1>Settings and sync</h1>
@@ -56,9 +56,9 @@ export function SettingsPage({ lib }: { lib: Library }) {
       {waiting.length > 0 && <><h4>Waiting to be sent ({waiting.length})</h4><ul className="changes">{waiting.slice(-50).reverse().map((c) => <li key={c.id}>{c.message}<small>{when(c.at)}</small></li>)}</ul></>}
       {["idle", "syncing", "offline"].includes(status.state) && <div className="actions"><button className="btn" disabled={status.state === "syncing"} onClick={() => void engine.syncNow()}>Sync now</button></div>}</Section>
     <Section title="Look"><div className="seg" role="group" aria-label="Look">{themes.map(([id, name]) => <button key={id} aria-pressed={theme === id} onClick={() => setPref("theme", id)}>{name}</button>)}</div></Section>
-    <Section title="Editing"><p className="quiet">Two ways to compare. One of them will go. Stars, visits and your note can be changed at once in both.</p>
-      <div className="seg" role="group" aria-label="Editing">{ways.map(([id, name]) => <button key={id} aria-pressed={editing === id} onClick={() => setPref("editing", id)}>{name}</button>)}</div></Section>
-    <Section title="Group long lists"><p className="quiet">A list with more places than this is grouped by category. The same on every device.</p>
+    <Section title="Edit marks"><p className="quiet">How the parts that can be changed are marked while editing. Two ways to compare; one of them will go.{theme === "contrast" && " E-ink always has the outline."}</p>
+      <div className="seg" role="group" aria-label="Edit marks">{marking.map(([id, name]) => <button key={id} aria-pressed={marks === id} onClick={() => setPref("marks", id)}>{name}</button>)}</div></Section>
+    <Section title="Group long lists"><p className="quiet">A list with more places than this is grouped by category. The same on every device, except where a list was switched by its own button.</p>
       <div className="seg" role="group" aria-label="Group lists with more places than">{numbers.map(([n, name]) => <button key={n} aria-pressed={lib.groupAbove === n} disabled={busy} onClick={() => lib.groupAbove !== n && run(() => setSetting(replica, "groupAbove", n, "Group long lists"))}>{name}</button>)}</div></Section>
     <Section title="This device"><p>{meta.device ?? "Not signed in"}. {count(lib.places.size)} on the device. Version {__VERSION__}.</p></Section></div>;
 }

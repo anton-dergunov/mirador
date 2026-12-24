@@ -84,6 +84,13 @@ describe("lists", () => {
     const with_ = (value: number) => new Library({ ...data, settings: [{ id: "groupabove00000", key: "groupAbove", value }] }).groups(lib.children(lakes));
     expect(new Library(data).groupAbove).toBe(30); expect(with_(2)).toBeDefined(); expect(with_(10)).toBeUndefined(); expect(with_(0)).toBeUndefined();
   });
+  it("groups one area as chosen for it, whatever the number says", () => {
+    const own = lib.children(lakes), places = lib.children(capital), is = (n: number, grouped: Record<string, boolean>) => new Library(data, n, 6, grouped);
+    expect(is(30, { [lakes]: true }).groups(own, lakes)).toBeDefined(); expect(is(30, { [lakes]: true }).groups(own, capital)).toBeUndefined(); expect(is(2, { [lakes]: false }).groups(own, lakes)).toBeUndefined(); expect(is(0, { [capital]: true }).groups(places, capital)).toBeDefined();
+    // A link about a category stands above its group, or with the area's own links when there is no such group.
+    expect(is(30, { [capital]: false }).linksLeft(capital)).toHaveLength(1); expect(is(0, { [capital]: true }).linksLeft(capital)).toEqual([]);
+    const flat = nodes(is(30, { [capital]: false }), capital, {}); expect(flat.some((n) => n.kind === "group")).toBe(false);
+  });
   it("goes through programmes, everywhere or in one area", () => {
     expect(lib.programmes().map((g) => [g.area?.name, g.places.map((x) => x.place.name)])).toEqual([["Capital & Nearby", ["Quay Theatre"]], ["Sørkyst", ["Strædet Cinema"]]]);
     expect(lib.programmes(named("Sørkyst"))).toHaveLength(1); expect(lib.programmes(named("Lower Lakes"))).toHaveLength(0);

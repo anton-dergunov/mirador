@@ -82,13 +82,23 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D38. The number above which lists are grouped is shared by all devices** (session 06), as a record in `settings`. What concerns only the look (rows or tiles, the map, the border, the theme) stays on each device.
 
-**D39. Editing happens in place, on the page itself** (session 07). Every part of a place or an area is changed where it stands, and each part is saved alone. There is no form with all fields. Stars, visits and my own note never need the Edit button, because they are what changes most. Anton prefers an explicit Edit button for the rest: stray taps while scrolling are annoying. **Open until Anton has compared them:** the Edit button or tapping any part, a switch in Settings; and long texts in place or large. What isn't chosen is removed.
+**D39. Editing happens in place, on the page itself, after a tap on Edit** (session 07). Every part of a place or an area is changed where it stands, and each part is saved alone. There is no form with all fields. Stars, visits and my own note never need the Edit button, because they are what changes most. Tapping any part at any time was built as well, compared by Anton, and removed the same day: it made little difference, and stray taps while scrolling are annoying.
 
 **D40. Texts are written in CodeMirror 6, as Markdown with buttons** (session 07). Anton asked for an existing component, as in his other apps, and for this as a general rule: a well-made library comes before own code, and its size is no reason against it. CodeMirror adds its styles while running, so the content policy allows inline styles. Scripts stay limited to the app's own files.
 
 **D41. Undo in the app is an ordinary change that puts the old values back** (session 07). So it works offline and syncs like any edit. A field that has changed again since is left alone, as with the server's undo.
 
-**D42. Both Protomaps and OpenFreeMap, with a switch in Settings** (settles the open part of D24). Protomaps in the look of the mockup is the default, because Anton likes a map in colour; OpenFreeMap is the reserve. Built in session 09. Until then the light map uses OpenFreeMap's coloured style `liberty`.
+**D42. Both Protomaps and OpenFreeMap, with a switch in Settings** (settles the open part of D24). When one doesn't answer, the other steps in. Built in session 09. Until then the light map uses OpenFreeMap's coloured style `liberty`. **Changed the same day:** Protomaps was to be the default, but Anton likes OpenFreeMap in colour, its terrain most of all. The default is chosen when both can be compared.
+
+**D43. A session closes its own plan** (Anton). It doesn't wait for Anton's check on the devices, because that often comes hours later, and a new session then has to read everything again only to close the old one. Feedback comes when it comes, and is done at once or put into a brief.
+
+**D44. A calm place page** (after Anton's first feedback). Visits, my note and the description share one edge and one width, without a box; my note is no longer red, because red says that something is wrong. It is told apart by its heading. Google Maps and the web search are two icons. Everything after the texts folds. Coordinates are never shown for reading.
+
+**D45. No arrows to the previous and the next place.** Anton doesn't need them. What concerns where a place is stands beside its path instead: move it, and add another one. Adding starts in the open area; from a place, in the area of that place, with one tap to put the new one inside it.
+
+**D46. Whether a list is grouped can be switched on the list itself** (refines D38). The number in Settings decides until then. The choice stays on the device, like rows and tiles: a phone may want it otherwise, and a question about it after a sync would be a nuisance.
+
+**D47. Nothing is rejected by hand for now.** Anton doesn't need "Not for me" on a place; deleting is enough, and can be undone. The state, its list and Restore stay, for proposals of agents and discovery (08, 16).
 
 ## Proposed, not settled
 

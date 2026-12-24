@@ -15,13 +15,16 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 
 | Screen | What it shows |
 |---|---|
-| Places | A search field, then countries by continent, each with its flag and the number of places. What belongs to no country comes last, under "Elsewhere". While something is searched for, the results stand there instead |
-| A country or area | Its name; the trips that go there, or to anything in it; "About", folded; then its areas, and its places, grouped by category when there are many. The area's links about a category stand above that category's places |
-| A place | Picture; name with five small stars beside it; main category, then "also …"; visits; my note; description; links; practical details, folded; trips; my places nearby. Arrows at the top lead to the previous and the next place of the list |
+| Places | A search field with + beside it, then countries by continent, each with its flag and the number of places. What belongs to no country comes last, under "Elsewhere". While something is searched for, the results stand there instead |
+| A country or area | Its name; the trips that go there, or to anything in it; "About", folded; then its areas, and its places, grouped by category when there are many. The area's links about a category stand above that category's places, in line with them, and are edited there |
+| A place | Picture; name; main category, then "also …", and five small stars; visits, with Google Maps and a web search as icons at the end of the line; my note; description; then what folds: links (open), practical details, longer texts; its address, if it has one; trips; my places nearby (folded). Whether links, details and nearby are open stays the same from place to place |
 | What's on | Every place with a programme, by area: the link opens the programme, the name opens the place. A quiet line on Places and in an area leads there, only where there is such a place |
 | Trips | Planned (by date), Ideas (no date), then past trips by year. Each is one line: name and date. Until trips have their page (session 13), a tapped trip is marked and the map shows its places |
 | A trip | Its alternatives as a choice at the top, then the foldable outline. The map shows the chosen alternative |
 
+- **One slim line above a list:** Fold all and What's on, and at its end two icons: group by category, for this list alone, and tiles.
+- **Beside the path** of a place or an area stand two icons: move it to another area, and add a place (D45).
+- **A heading in a list** is never larger than the one it stands under: its size follows the depth.
 - **Rows or tiles** is one switch for all lists, as in Watchlist. Rows are an outline that folds in place; tiles show one level, and an area is a tile that opens. Within a list every item has the same shape: without a picture it shows its category's icon.
 - **A row:** picture, name, one line of text, and at the right end the stars and the visited mark.
 - **An area never borrows a picture from a place in it.** It made unclear which of the two was meant. A country shows its flag; a characteristic picture for each may come later (session 10).
@@ -35,18 +38,17 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 
 ## Editing
 
-Built in session 07, and to be tuned after Anton has tried it. The page itself is edited; there is no form with all fields.
+Built in session 07. The page itself is edited; there is no form with all fields.
 
 - **Always there, without the Edit button:** the stars, Visited, and my note. A pencil stands beside the note and beside each visit.
-- **Everything else after a tap on Edit.** The parts that can be changed get a dashed outline, and a tap opens that part where it stands. What is still empty stands at the end as small buttons: "+ Season", "+ Link". Done ends it, and so does going back to the list; Previous and Next keep it. On the phone the map makes room meanwhile.
-- **The other way is "Tap any part"**, a switch in Settings, there only to compare the two (D39).
+- **Everything else after a tap on Edit.** The parts that can be changed get a soft tint, and a tap opens that part where it stands. The mark lies over the part, so no text moves; a dashed outline is there to compare, in Settings. What is still empty stands at the end as small buttons: "+ Season", "+ Link". Done ends it, and so does leaving the page. On the phone the map makes room meanwhile.
 - **Choices are saved at once, texts with Save.** Cancel or Escape gives up what was typed. Anything else keeps it: leaving the page or putting the app in the background saves.
 - **After every change** a line at the bottom says what was changed, for ten seconds, with Undo.
 - **Texts** have buttons for bold, a list, a heading, a link, and a link to another place. One more button makes the same editor large.
-- **An area is picked in a tree with a search field**, never in a long drop-down list.
+- **An area is picked in a tree with a search field**, never in a long drop-down list. Moving a place opens it from the icon beside the path, also without Edit.
 - **A visit** is one tap, and a line for its date and a word about it opens under it. Dates are typed as one says them ("summer 2015", "about 2015"), with how it was understood shown below.
-- **A position** can be typed, pasted as a link from Google Maps, or taken from the device.
-- **"Not for me…" and "Delete…"** stand at the end of the page while editing. A rejected place keeps everything it has. A quiet line on Places leads to them, only when there are some.
+- **A position** can be typed, pasted as a link from Google Maps, or taken from the device. Reading shows only its name or address, never the numbers. Searching for it and picking it on the map come in session 19.
+- **"Delete this place"** stands at the very end of the page while editing, and asks once more. Rejected places, if there are any, have a quiet line on Places, and can be restored (D47).
 - **Adding** is still a plain form for the name and the area. The new place opens ready for editing.
 
 ## Settings, sync and questions
@@ -67,22 +69,24 @@ As in Carrel. Both sides follow the finger, and neither can be made smaller than
 
 The exact values are in [tokens.css](../web/src/styles/tokens.css) and [shared.css](../web/src/styles/shared.css).
 
-- **Colours:** warm paper and dark brown ink, one accent (green-blue) for what is chosen or switched on, amber for stars, green for visited, and a reddish tint for my own note, so that it stands out from pasted text. Each broad group of categories has its own colour, for its icon and its pin.
+- **Colours:** warm paper and dark brown ink, one accent (green-blue) for what is chosen or switched on, amber for stars, green for visited. Red is only for questions and warnings (D44). Each broad group of categories has its own colour, for its icon and its pin.
 - **Three themes:** light, dark, and high contrast for the Boox: black on white, lines instead of shades, no animation.
 - **Type:** Literata for titles and longer texts, IBM Plex Sans for everything else. Text is 16 px, reading text 17 px, a page title 28 px. Nothing is smaller than 12 px.
 - **Spacing:** buttons are 44 px high, rows at least 48 px, or 66 px with a picture. A place's text is at most 800 px wide. Corners are rounded by 10 px.
-- **Icons:** Lucide, one for each category.
+- **Icons:** Lucide, one for each category. The Google Maps icon is from Simple Icons.
 - **The app's icon:** "Lookout", peaks seen from a terrace, which is what a mirador is (D26). The original is [icon.svg](../web/public/icon.svg), drawn for this project.
 - **Side by side** from 900 px width, or from 640 px when the screen is wider than high. To start with, the text gets 44% of the width there, and the map 34% of the height on an upright screen.
 
-Licences: Lucide is ISC; Literata and IBM Plex Sans are under the SIL Open Font License 1.1.
+Licences: Lucide is ISC; Simple Icons is CC0; Literata and IBM Plex Sans are under the SIL Open Font License 1.1.
 
 ## Still to design
 
-In the app itself, in the second stage of session 07.
+In the app itself, in session 19.
 
 - **Adding a place.** A search comes first, not a form. The result brings its location, and with it the area and a likely category; both can be changed on one card. The open area is the default. When nothing is found, the name alone is enough.
 - **The list of categories**, edited on a page of its own.
+- **A location** by searching for it, or by picking it on the map.
+- **The order of a list**, by dragging.
 - **Editing a trip**, in session 13, in the same way as a place.
 
 ## Why: what the research found

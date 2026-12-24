@@ -1,12 +1,12 @@
 // Opens every screen on every size of device and puts the pictures on sheets, to be looked at. Fails on page errors, sideways scrolling and small targets.
-//   npm run look      BROWSER=webkit      SHOTS=folder
+//   npm run look [phone,light]      only some devices or themes      BROWSER=webkit      SHOTS=folder
 import { join } from "node:path";
 import * as playwright from "playwright";
 import { SCHEMA_VERSION } from "../src/model.gen.ts";
 import { TestServer } from "../test/python.ts";
 import { ask, check, deadline, fill, launch, mapService, sample, shots } from "./common.mjs";
 
-const devices = { ipad: [1180, 820], upright: [744, 1133], phone: [390, 844], boox: [930, 1240] }, themes = ["light", "dark", "contrast"];
+const devices = { ipad: [1180, 820], upright: [744, 1133], phone: [390, 844], boox: [930, 1240] }, themes = ["light", "dark", "contrast"], only = process.argv[2]?.split(",") ?? [], wanted = (list) => { const some = list.filter((x) => only.includes(x)); return some.length ? some : list; };
 deadline(75, () => "looking");
 const server = await new TestServer().start(), at = () => new Date().toISOString(), call = (path, token, body) => ask(server, path, token, body); await fill(server);
 const id = (name) => sample.places.find((p) => p.name === name).id, castle = id("Harbour Castle"), lakes = id("Lower Lakes");
@@ -46,10 +46,10 @@ async function look(name, theme, code) {
     for (const [screen, hash] of Object.entries(screens)) { await page.evaluate((h) => (location.hash = h), hash); await page.locator(".scroll").waitFor(); await shot(theme, screen); }
     // Editing: the marked page, and its largest fields.
     const top = () => page.locator(".scroll").evaluate((e) => (e.scrollTop = 0)), bring = (s) => page.locator(s).first().evaluate((e) => e.scrollIntoView({ block: "start" }));
-    await page.evaluate((h) => (location.hash = h), screens.place); await tap("Edit"); await top(); await shot(theme, "editing"); await bring(".open-details"); await shot(theme, "what is empty");
+    await page.evaluate((h) => (location.hash = h), screens.place); await tap("Edit"); await top(); await shot(theme, "editing"); if (theme !== "contrast") { await page.evaluate(() => (document.documentElement.dataset.marks = "line")); await shot(theme, "editing, outlined"); await page.evaluate(() => (document.documentElement.dataset.marks = "tint")); } await bring(".fold-head.held"); await shot(theme, "what is empty");
     await tap("Edit categories"); await bring(".field"); await shot(theme, "categories"); await page.locator(".field").getByRole("button", { name: "Done" }).click(); await tap("Season"); await bring(".field"); await shot(theme, "season"); await tap("Cancel"); await tap("Link"); await bring(".field"); await shot(theme, "a link"); await tap("Cancel");
     await tap("Edit the visit, about Summer 2015"); await bring(".field"); await shot(theme, "a visit"); await tap("Cancel"); await tap("Edit my note"); await page.locator(".cm-content").waitFor(); await bring(".field"); await shot(theme, "a note"); await tap("Larger"); await shot(theme, "a note, large"); await tap("Small again"); await tap("Cancel");
-    await tap("Edit area"); await bring(".field"); await shot(theme, "choosing an area"); await page.locator(".field").getByRole("button", { name: "Done" }).click(); await page.getByRole("button", { name: "Done", exact: true }).click();
+    await tap("Move to another area"); await shot(theme, "moving it"); await tap("Close"); await bring(".ending"); await shot(theme, "the end of the page"); await tap("Done"); await page.evaluate((h) => (location.hash = h), screens.grouped); await tap("Edit"); await bring(".node.group .links"); await shot(theme, "a list, editing"); await tap("Done");
     await page.evaluate(() => (location.hash = "#/")); await page.getByPlaceholder("Search places and notes").fill("castle garden"); await page.locator(".rows.found .row").first().waitFor(); await shot(theme, "search"); await page.getByRole("button", { name: "Clear" }).click();
     await page.getByRole("button", { name: /^Filter/ }).click(); await page.locator("dialog").getByRole("button", { name: "Nature", exact: true }).click(); await shot(theme, "filter"); await page.getByRole("button", { name: "Close" }).click();
     await page.getByRole("button", { name: "Tiles" }).click(); await page.evaluate((h) => (location.hash = h), screens.country); await shot(theme, "tiles");
@@ -58,7 +58,7 @@ async function look(name, theme, code) {
   await context.close();
 }
 try {
-  const codes = Object.keys(devices).flatMap((d) => themes.map((t) => [d, t, server.code(`${d} ${t}`)]));
+  const codes = wanted(Object.keys(devices)).flatMap((d) => wanted(themes).map((t) => [d, t, server.code(`${d} ${t}`)]));
   await Promise.all(codes.map((x) => look(...x)));
   const paper = await browser.newPage({ viewport: { width: 1800, height: 900 } });
   for (const [name, list] of Object.entries(taken)) {

@@ -22,7 +22,7 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 - **Try:** the UK import (08), where Anton agrees the list before it is applied, and browsing (06).
 - **Look for:** categories with one or two places, places that could go in three, and whether "Good for" works as a second category or should be something else.
-- **The number above which a list groups itself** (R17, 30 to start with): it can be changed in Settings since 06. Try it on the tablet and on the phone.
+- **The number above which a list groups itself** (R17, 30 to start with): it can be changed in Settings since 06. Since 07 each list also has its own button for it. Is the number still needed then? Try it on the tablet and on the phone.
 
 ## Conflicts
 
@@ -37,3 +37,20 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 - **Try:** trips in the app (13).
 - **Look for:** does it fit a trip that is planned in detail but has no date yet?
+
+## How editable parts are marked
+
+**Now:** a soft tint, or a dashed outline: Settings → Edit marks. Both have even spacing and move nothing. E-ink always has the outline.
+
+- **Try:** both, on the iPad and on the phone.
+- **Then:** remove the other one: `marks` in `web/src/core/prefs.ts`, its switch in `web/src/ui/settings.tsx`, and its rule in `web/src/styles/edit.css`.
+
+## Do these earn their place?
+
+- **Practical details** (opening times, prices, access). Anton isn't sure they are needed beside note and description. They are folded, and there only when a place has some. Look again once the import has filled them (08).
+- **The large text editor.** Is it needed, or is writing in place enough?
+- **"What's on".** Is the list of programmes used?
+
+## Not checked on the devices yet
+
+Left from session 07: typing on the Boox; an edit in airplane mode, then online again; browsing in airplane mode, where everything but the map under the pins should be there.

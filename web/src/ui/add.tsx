@@ -10,11 +10,13 @@ import { edit } from "./fields/part";
 import { useAction } from "./pieces";
 import { pathOf } from "./words";
 
-export function AddPage({ lib, area }: { lib: Library; area?: Place }) {
+/** It starts with the area that was open. `from` is the place it was opened from, for putting the new one inside it. */
+export function AddPage({ lib, area, from }: { lib: Library; area?: Place; from?: Place }) {
   const [name, setName] = useState(""), [parentId, setParent] = useState<string | undefined>(area?.id), [choosing, choose] = useState(false), { busy, run, problem } = useAction();
   const save = () => run(async () => { const id = await addPlace(replica, { name: name.trim(), ...(parentId && { parentId }) }); go({ place: id }, "replace"); edit(id); });
   return <form className="page place form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save(); }}><h1>Add a place</h1>
     <label>Name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus required /></label>
-    <div><span className="label">Area</span><button type="button" className="btn choose" aria-expanded={choosing} onClick={() => choose(!choosing)}>{pathOf(lib, parentId)}</button>{choosing && <AreaPicker lib={lib} value={parentId} choose={(id) => { setParent(id ?? undefined); choose(false); }} />}</div>
-    {problem}<div className="actions"><button className="btn main" disabled={busy || !name.trim()}>Add</button><button type="button" className="btn" onClick={() => back({ area: area?.id })}>Cancel</button></div></form>;
+    <div><span className="label">Area</span><button type="button" className="btn choose" aria-expanded={choosing} onClick={() => choose(!choosing)}>{pathOf(lib, parentId)}</button>{choosing && <AreaPicker lib={lib} value={parentId} choose={(id) => { setParent(id ?? undefined); choose(false); }} />}
+      {from && parentId !== from.id && !choosing && <button type="button" className="plain" onClick={() => setParent(from.id)}>Put it inside {from.name}</button>}</div>
+    {problem}<div className="actions"><button className="btn main" disabled={busy || !name.trim()}>Add</button><button type="button" className="btn" onClick={() => back({ area: area?.id, place: from?.id })}>Cancel</button></div></form>;
 }
