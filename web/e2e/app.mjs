@@ -24,7 +24,8 @@ try {
   check("both devices are signed in, by link and by typing", true);
 
   step = "add places";
-  const add = async (d, name, note) => { await d.click("Add a place"); await d.page.getByLabel("Name").fill(name); if (note) await d.page.getByLabel("My note").fill(note); await d.click("Save"); await d.page.getByRole("heading", { name, exact: true }).waitFor(); };
+  const write = async (d, open, note) => { await d.click(open); await d.page.locator(".cm-content").fill(note); await d.page.getByRole("button", { name: "Save", exact: true }).click(); await d.page.locator(".cm-content").waitFor({ state: "detached" }); await d.page.locator(".my-note", { hasText: note }).waitFor(); };
+  const add = async (d, name, note) => { await d.click("Add a place"); await d.page.getByLabel("Name").fill(name); await d.page.locator(".form").getByRole("button", { name: "Add", exact: true }).click(); await d.page.getByRole("heading", { name, exact: true }).waitFor(); if (note) await write(d, "Add a note", note); };
   await add(pad, "Norland"); await add(pad, "Harbour Castle", "Go for the garden, not the rooms.");
   await pad.page.evaluate(() => navigator.serviceWorker.ready); await phone.page.evaluate(() => navigator.serviceWorker.ready);
   await pad.sync(); await phone.sync();
@@ -35,7 +36,7 @@ try {
   await pad.close(); await server.stop();
   let t = performance.now(); await pad.open(); await pad.page.locator("[data-id]", { hasText: "Norland" }).waitFor();
   check("the closed app opens with the server stopped", true, `${Math.round(performance.now() - t)} ms with the browser's start`);
-  const edit = async (d, note) => { await d.click("Edit"); await d.page.getByLabel("My note").fill(note); await d.click("Save"); await d.page.getByRole("heading", { name: /^Edit / }).waitFor({ state: "detached" }); await d.page.getByText(note).waitFor(); };
+  const edit = (d, note) => write(d, "Edit my note", note);
   await visit(pad, "Harbour Castle"); await edit(pad, "Go for the tower, not the rooms.");
   await phone.page.reload(); await phone.page.getByRole("heading", { name: "Harbour Castle" }).waitFor(); await edit(phone, "Go for the garden, and stay for lunch.");
   await pad.page.getByRole("button", { name: /1 waiting to be sent/ }).waitFor();

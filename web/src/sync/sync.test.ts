@@ -3,7 +3,8 @@ import { describe, expect, test } from "vitest";
 import { SCHEMA_VERSION } from "../model.gen";
 import { Db } from "./db";
 import { Library } from "../core/library";
-import { changed, editRecord, setSetting, setVisited } from "./edits";
+import { changed, editRecord, removePlace, setSetting, setVisited } from "./edits";
+import { undo } from "./undo";
 import { Engine } from "./engine";
 import { Replica } from "./replica";
 import { missing } from "./restore";
@@ -100,4 +101,33 @@ test("one tap takes back a bare visit, and never one that says more", async () =
   await setVisited(r, lib(), place(), true); expect(lib().visited(place())).toBe(true); await setVisited(r, lib(), place(), false); expect(lib().visited(place())).toBe(false);
   await setVisited(r, lib(), place(), true); await editRecord(r, "visits", lib().visitsOf(place())[0].id, { note: "In the rain." }, "Visit");
   await expect(setVisited(r, lib(), place(), false)).rejects.toThrow("aren't removed"); expect(lib().visited(place())).toBe(true);
+});
+
+describe("undo", () => {
+  const mill: Rec = { id: "mill", name: "Mill", parentId: "castle", facts: { price: { text: "5" } }, revision: 1 };
+  async function two() { const r = await start(); await r.receive(r.toSend(), reply(2, { places: [mill] })); return r; }
+  const last = (r: Replica) => r.waiting().at(-1)!;
+  test("puts back what was there, also nothing", async () => {
+    const r = await two(); await editRecord(r, "places", "castle", { note: "two", rating: 4 }, "Castle"); await undo(r, last(r));
+    expect(r.get("places", "castle")).toMatchObject({ note: "one" }); expect(r.get("places", "castle")!.rating).toBeUndefined();
+    expect(last(r).ops).toEqual([{ op: "update", collection: "places", id: "castle", fields: { note: { old: "two", new: "one" }, rating: { old: 4, new: null } } }]);
+    await undo(r, last(r)); expect(r.get("places", "castle")).toMatchObject({ note: "two", rating: 4 }); // and that can be taken back too
+  });
+  test("leaves alone what has changed again, and says so when nothing is left", async () => {
+    const r = await two(); await editRecord(r, "places", "castle", { note: "two", rating: 4 }, "Castle"); const c = last(r);
+    await editRecord(r, "places", "castle", { note: "three" }, "Castle"); await undo(r, c); expect(r.get("places", "castle")!.note).toBe("three"); expect(r.get("places", "castle")!.rating).toBeUndefined();
+    await expect(undo(r, c)).rejects.toThrow("changed again");
+  });
+  test("of one practical detail keeps the others", async () => {
+    const r = await two(); await editRecord(r, "places", "mill", { facts: { price: { text: "6" } } }, "Mill"); const c = last(r);
+    await editRecord(r, "places", "mill", { facts: { price: { text: "6" }, opening: { text: "daily" } } }, "Mill"); await undo(r, c);
+    expect(r.get("places", "mill")!.facts).toEqual({ price: { text: "5" }, opening: { text: "daily" } });
+  });
+  test("brings a deleted area back, with what was in it", async () => {
+    const r = await two(); await removePlace(r, r.get("places", "castle")!); expect(r.get("places", "mill")!.parentId).toBeUndefined();
+    await undo(r, last(r)); expect(r.get("places", "castle")!.deleted).toBeFalsy(); expect(r.get("places", "mill")!.parentId).toBe("castle");
+  });
+  test("takes a visit away again", async () => {
+    const r = await two(), p = r.get("places", "castle")!; await setVisited(r, new Library(r.data()), p, true); await undo(r, last(r)); expect(new Library(r.data()).visited(p)).toBe(false);
+  });
 });

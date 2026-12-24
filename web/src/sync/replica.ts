@@ -38,6 +38,9 @@ export class Replica {
   /** Called after every write, to tell other windows of the same browser. */
   onWrite?: () => void;
 
+  /** Called with every change made on this device, to offer Undo. */
+  onCommit?: (c: Change) => void;
+
   constructor(readonly db = new Db()) { this.draw(); }
 
   subscribe = (f: () => void) => { this.listeners.add(f); return () => void this.listeners.delete(f); };
@@ -83,7 +86,7 @@ export class Replica {
     return this.inTurn(async () => {
       const c: Change = { id: newId(), seq: Math.max(Date.now(), (this.queue.at(-1)?.seq ?? 0) + 1), at: new Date().toISOString(), message, ops };
       await this.store({ queue: [c] });
-      this.queue = [...this.queue, c]; this.draw();
+      this.queue = [...this.queue, c]; this.draw(); this.onCommit?.(c);
       return c;
     });
   }

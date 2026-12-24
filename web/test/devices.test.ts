@@ -3,10 +3,11 @@ import "fake-indexeddb/auto";
 import { afterAll, beforeAll, describe, expect, onTestFinished, test } from "vitest";
 import { Library } from "../src/core/library";
 import type { Place } from "../src/model.gen";
-import { addPlace, editRecord, removePlace, setVisited } from "../src/sync/edits";
+import { addPlace, editRecord, onlyVisited, removePlace, setVisited } from "../src/sync/edits";
 import { answer, atPath, isText } from "../src/sync/questions";
 import { missing } from "../src/sync/restore";
-import type { Grouped, Name, Rec } from "../src/sync/types";
+import { undo, undoOps } from "../src/sync/undo";
+import type { Change, Grouped, Name, Rec } from "../src/sync/types";
 import { Device } from "./device";
 import { TestServer } from "./python";
 
@@ -174,19 +175,24 @@ test.each((process.env.SEEDS ?? "1 2 3 4 5 6").split(" ").map(Number))("devices 
   const first = devices[0]; for (let i = 0; i < 6; i++) await addPlace(first.replica, { name: `P${i}`, parentId: i > 1 ? pick(lib(first).children()).id : undefined });
   for (const d of devices) await d.sync();
 
-  for (let step = 0; step < 260; step++) {
+  const done = new Map<Device, Change[]>(devices.map((d) => [d, []]));
+
+  for (let step = 0; step < 280; step++) {
     const d = pick(devices), l = lib(d), all = [...l.places.values()], p = pick(all), r = random();
-    if (!p || r < 0.08) await addPlace(d.replica, { name: `N${++word}`, parentId: p?.id });
+    const before = d.replica.waiting().length;
+    if (r > 0.97) { const c = pick(done.get(d)!); if (c && undoOps(d.replica, c).length) await undo(d.replica, c); }
+    else if (!p || r < 0.08) await addPlace(d.replica, { name: `N${++word}`, parentId: p?.id });
     else if (r < 0.3) { const text = `note ${++word}`; typed.push(["places", p.id, "note", text]); await note(d, p.id, text); }
     else if (r < 0.36) { const text = `price ${++word}`; await editRecord(d.replica, "places", p.id, { facts: { ...p.facts, [pick(["price", "opening"])]: { text } } }, p.name); typed.push(["places", p.id, "facts", text]); }
     else if (r < 0.46) { const to = pick(all); if (to !== p && !l.path(to).includes(p)) await editRecord(d.replica, "places", p.id, { parentId: to.id }, p.name); }
     else if (r < 0.52) { const other = pick(all); if (other !== p) await editRecord(d.replica, "places", p.id, { alsoIn: p.alsoIn?.includes(other.id) ? p.alsoIn.filter((i) => i !== other.id) : [...(p.alsoIn ?? []), other.id] }, p.name); }
     else if (r < 0.57) await removePlace(d.replica, p);
-    else if (r < 0.61) await setVisited(d.replica, l, p, !l.visited(p));
+    else if (r < 0.61) await setVisited(d.replica, l, p, !onlyVisited(l.visitsOf(p)));      // Two devices may each have added one: then one tap adds another.
     else if (r < 0.64) await editRecord(d.replica, "places", p.id, { position: Math.floor(random() * 9) }, p.name);
     else if (r < 0.74) { const q = pick(l.questions); if (q) { const v = random() < 0.2 && isText(q) ? `both ${++word}` : pick([q.present.value ?? null, q.other.value ?? null]); await answer(d.replica, q, v, "x"); } }
     else if (r < 0.77) await d.reopen();
     else { d.net = pick(["on", "on", "on", "off", "loses answers"]); await d.sync(); }
+    if (d.replica.waiting().length > before) { const c = d.replica.waiting().at(-1)!; if (c.ops.every((op) => op.collection !== "conflicts")) done.get(d)!.push(c); }
   }
   for (const d of devices) d.net = "on";
   for (let round = 0; round < 3; round++) for (const d of devices) await d.sync();

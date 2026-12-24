@@ -7,7 +7,7 @@ import type { Restored } from "./types";
 export type State = "idle" | "syncing" | "offline" | "signedOut" | "outdated" | "replaced";
 export interface Status { state: State; message?: string }
 
-const EVERY = 60_000, AFTER_EDIT = 1_000, SHOW_AFTER = 700;
+const EVERY = 60_000, AFTER_EDIT = 1_000, AFTER_FAILURE = 3_000, SHOW_AFTER = 700;
 
 export class Engine {
   private status: Status;
@@ -15,6 +15,8 @@ export class Engine {
   private running?: Promise<void>;
   private again = false;
   private soon?: ReturnType<typeof setTimeout>;
+  private worked = true;
+  private retry?: () => void;
 
   constructor(readonly replica: Replica, readonly server = new Server()) { this.status = this.resting(); }
 
@@ -26,7 +28,7 @@ export class Engine {
     this.status = status; this.listeners.forEach((f) => f());
   }
 
-  /** In the browser: sync now, after every edit, on focus, when the network returns, and every minute while visible. */
+  /** In the browser: sync now, after every edit, once more soon after a failure (most are a moment's), on focus, when the network returns, and every minute while visible. */
   start() {
     this.say(this.resting());
     const now = () => { if (document.visibilityState === "visible") void this.syncNow(); };
@@ -35,6 +37,7 @@ export class Engine {
     const channel = "BroadcastChannel" in globalThis ? new BroadcastChannel(`mirador:${this.replica.db.name}`) : undefined;
     if (channel) channel.onmessage = () => void this.replica.load().then(() => this.running ?? this.say(this.resting()));
     this.replica.onWrite = () => channel?.postMessage("changed");
+    this.retry = () => { clearTimeout(this.soon); this.soon = setTimeout(now, AFTER_FAILURE); };
     let known = this.replica.waiting().length;
     this.replica.subscribe(() => {
       const n = this.replica.waiting().length;
@@ -71,13 +74,14 @@ export class Engine {
     try {
       const sent = replica.toSend(), first = !replica.meta.lastSync;
       await replica.receive(sent, await this.server.sync(token, sent));
-      this.say({ state: "idle" });
+      this.say({ state: "idle" }); this.worked = true;
       if (replica.waiting().some((c) => !sent.changes.includes(c))) this.again = true; // edited in the meantime
       // Without this, a browser that runs out of room may throw the whole copy away.
       if (first) void globalThis.navigator?.storage?.persist?.().catch(() => {});
       return true;
     } catch (e) {
-      this.say(await this.trouble(e));
+      const status = await this.trouble(e); this.say(status);
+      if (status.state === "offline" && this.worked) { this.worked = false; this.retry?.(); }
       return false;
     }
   }

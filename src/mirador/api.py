@@ -26,8 +26,9 @@ COOKIE = "mirador"
 CLI_AUTHOR = re.compile(r"^(agent|import)(:[A-Za-z0-9._-]{1,40})?$")
 PAIR_FAILURES_PER_10_MIN = 20
 # The app is all from here, and only the map's own data comes from OpenFreeMap (D36). Scripts can't be smuggled in
-# through a note, and nothing can be sent anywhere else.
-CSP = ("default-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; "
+# through a note, and nothing can be sent anywhere else. Styles may be added at run time, as the text editor does.
+CSP = ("default-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+       "object-src 'none'; base-uri 'none'; form-action 'self'; "
        "frame-ancestors 'none'")
 
 
@@ -284,7 +285,8 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8000)
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    uvicorn.run(create_app(Settings.from_env()), host=a.host, port=a.port, log_level="info",
+    # Longer than the app's minute between syncs: a connection closed just as it is used again is a failed request.
+    uvicorn.run(create_app(Settings.from_env()), host=a.host, port=a.port, log_level="info", timeout_keep_alive=75,
                 proxy_headers=True, forwarded_allow_ips="127.0.0.1")
 
 

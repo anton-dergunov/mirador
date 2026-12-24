@@ -52,7 +52,7 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 ## 2026-12-24
 
-**D24. The online map comes from a public service, straight to the device** (refines D6). The home server may store map areas, but is never a condition: the map has to work with internet and without the server (R76, R77). For the server, whole map files are better than collecting single tiles: the services offer them for download, and it doesn't raise the question whether collecting is allowed. **Open until session 09:** OpenFreeMap or Protomaps. Anton is open to both and hasn't seen OpenFreeMap yet; looking like the areas of the offline map test is not a criterion. The facts are in [references.md](references.md#where-the-online-map-can-come-from).
+**D24. The online map comes from a public service, straight to the device** (refines D6). The home server may store map areas, but is never a condition: the map has to work with internet and without the server (R76, R77). For the server, whole map files are better than collecting single tiles: the services offer them for download, and it doesn't raise the question whether collecting is allowed. Which service: both, see D42. The facts are in [references.md](references.md#where-the-online-map-can-come-from).
 
 **D25. No separate mockups for adding, editing and conflicts.** They are designed in the app itself, in sessions 05 and 07, from the descriptions in [design.md](design.md#still-to-design).
 
@@ -76,11 +76,19 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D35. Until the full import (session 14), the shape of the records may change freely.** The schema version goes up, the devices fetch everything again, and no conversions are written, because until then nothing in the database is irreplaceable. From session 14 on, a change of shape needs a conversion.
 
-**D36. Until session 09, the map comes from OpenFreeMap** (session 06). Provisional, so that the text has a map beside it, and Anton sees OpenFreeMap before choosing between it and Protomaps (D24). It needs no key. Only `web/src/map/base.ts` and one line of the server's content policy know about it.
+**D36. Until session 09, the map comes from OpenFreeMap** (session 06). Provisional, so that the text has a map beside it, and Anton could see OpenFreeMap (D42 says what follows). It needs no key. Only `web/src/map/base.ts` and one line of the server's content policy know about it.
 
 **D37. Search without a library** (session 06). It looks for the typed text inside words. Search libraries split texts into words at spaces, which fails for Chinese, Japanese and Thai, and a few thousand places are searched at once anyway. If misspelled words turn out to be a problem, a library can still help there.
 
 **D38. The number above which lists are grouped is shared by all devices** (session 06), as a record in `settings`. What concerns only the look (rows or tiles, the map, the border, the theme) stays on each device.
+
+**D39. Editing happens in place, on the page itself** (session 07). Every part of a place or an area is changed where it stands, and each part is saved alone. There is no form with all fields. Stars, visits and my own note never need the Edit button, because they are what changes most. Anton prefers an explicit Edit button for the rest: stray taps while scrolling are annoying. **Open until Anton has compared them:** the Edit button or tapping any part, a switch in Settings; and long texts in place or large. What isn't chosen is removed.
+
+**D40. Texts are written in CodeMirror 6, as Markdown with buttons** (session 07). Anton asked for an existing component, as in his other apps, and for this as a general rule: a well-made library comes before own code, and its size is no reason against it. CodeMirror adds its styles while running, so the content policy allows inline styles. Scripts stay limited to the app's own files.
+
+**D41. Undo in the app is an ordinary change that puts the old values back** (session 07). So it works offline and syncs like any edit. A field that has changed again since is left alone, as with the server's undo.
+
+**D42. Both Protomaps and OpenFreeMap, with a switch in Settings** (settles the open part of D24). Protomaps in the look of the mockup is the default, because Anton likes a map in colour; OpenFreeMap is the reserve. Built in session 09. Until then the light map uses OpenFreeMap's coloured style `liberty`.
 
 ## Proposed, not settled
 

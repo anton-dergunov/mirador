@@ -33,9 +33,25 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 - **Pictures show no credits.** This is a private collection. The source stays in the record. The map keeps its small OpenStreetMap credit.
 - **Walks and trails are places.** They stand in every country they belong to, and the type filter finds them.
 
+## Editing
+
+Built in session 07, and to be tuned after Anton has tried it. The page itself is edited; there is no form with all fields.
+
+- **Always there, without the Edit button:** the stars, Visited, and my note. A pencil stands beside the note and beside each visit.
+- **Everything else after a tap on Edit.** The parts that can be changed get a dashed outline, and a tap opens that part where it stands. What is still empty stands at the end as small buttons: "+ Season", "+ Link". Done ends it, and so does going back to the list; Previous and Next keep it. On the phone the map makes room meanwhile.
+- **The other way is "Tap any part"**, a switch in Settings, there only to compare the two (D39).
+- **Choices are saved at once, texts with Save.** Cancel or Escape gives up what was typed. Anything else keeps it: leaving the page or putting the app in the background saves.
+- **After every change** a line at the bottom says what was changed, for ten seconds, with Undo.
+- **Texts** have buttons for bold, a list, a heading, a link, and a link to another place. One more button makes the same editor large.
+- **An area is picked in a tree with a search field**, never in a long drop-down list.
+- **A visit** is one tap, and a line for its date and a word about it opens under it. Dates are typed as one says them ("summer 2015", "about 2015"), with how it was understood shown below.
+- **A position** can be typed, pasted as a link from Google Maps, or taken from the device.
+- **"Not for me…" and "Delete…"** stand at the end of the page while editing. A rejected place keeps everything it has. A quiet line on Places leads to them, only when there are some.
+- **Adding** is still a plain form for the name and the area. The new place opens ready for editing.
+
 ## Settings, sync and questions
 
-Built in session 05. The form for adding and editing is still plain; 07 replaces it.
+Built in session 05.
 
 - **One round button at the top right, Settings and sync.** A small number on it counts the changes that wait, and a dot says that something needs an answer. Being offline shows neither an error nor a message.
 - **The page behind it**, from the top: a new version, signing in again, a restored server, questions, refused changes, then sync, the look, and this device. What doesn't apply isn't shown.
@@ -63,11 +79,11 @@ Licences: Lucide is ISC; Literata and IBM Plex Sans are under the SIL Open Font 
 
 ## Still to design
 
-In the app itself, in session 07.
+In the app itself, in the second stage of session 07.
 
-- **Adding a place.** A search comes first, not a form. The result brings its location, and with it the area and a likely category; both can be changed on one card. The open area is the default. The area is picked in a tree with a search field, never in a long drop-down list. When nothing is found, the name alone is enough.
-- **Editing.** One Edit button for a place, an area or a trip, which makes every field editable.
-- **A visit** gets its date and note directly, the first one included.
+- **Adding a place.** A search comes first, not a form. The result brings its location, and with it the area and a likely category; both can be changed on one card. The open area is the default. When nothing is found, the name alone is enough.
+- **The list of categories**, edited on a page of its own.
+- **Editing a trip**, in session 13, in the same way as a place.
 
 ## Why: what the research found
 

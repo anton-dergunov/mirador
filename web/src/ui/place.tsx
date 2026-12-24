@@ -1,38 +1,51 @@
-// One place: what I think first, facts after. An area shows the same parts under "About".
-import { CalendarDays, CircleCheck, MapPinPlus, Navigation, Pencil, Search } from "lucide-react";
+// One place: what I think first, facts after. An area shows the same parts under "About". Each part can turn into its field.
+import { MapPinPlus, Navigation, Pencil, RotateCcw, Search } from "lucide-react";
+import { useState } from "react";
 import { replica } from "../app";
+import { flag } from "../core/continents";
 import { count, date, duration, googleMaps, googleSearch, host, km, monthSpan } from "../core/format";
 import type { Library } from "../core/library";
 import { go } from "../core/nav";
 import type { Link, Place, Trip } from "../model.gen";
-import { onlyVisited, setVisited } from "../sync/edits";
+import { editRecord, insideCount, removePlace } from "../sync/edits";
 import { Asks } from "./asks";
+import { Box, useDraft } from "./fields/draft";
+import { AlsoInField, AreaField, CategoriesField, CountryField, DurationField, FactField, factNames, LinkField, LocationField, NumberField, PageField, put, SeasonField } from "./fields/place";
+import { Editable, EditButton, More, Part, usePage } from "./fields/part";
+import { LineField, Lines, TextField } from "./fields/text";
+import { Visits } from "./fields/visits";
 import { CategoryIcon } from "./icons";
 import { Fold } from "./lists";
 import { Links } from "./links";
-import { Pic, RatingMark, Text, useAction } from "./pieces";
+import { Pic, RatingMark, Stars, Text, unformatted, useAction } from "./pieces";
+import { pathOf } from "./words";
 
 type Open = (p: Place) => void;
 interface One { lib: Library; place: Place }
 
 /** The first category says what it is; the others are only "also". */
 export function Kinds({ lib, place }: One) {
-  const [main, ...also] = (place.categoryIds ?? []).flatMap((id) => lib.categories.get(id) ?? []), rating = lib.rating(place);
-  return main || rating ? <p className="kinds">{main && <><CategoryIcon category={main} size={16} />{main.name}</>}{also.length > 0 && <small>also {also.map((c) => c.name).join(", ")}</small>}<RatingMark rating={rating} size={16} /></p> : null;
+  const [main, ...also] = (place.categoryIds ?? []).flatMap((id) => lib.categories.get(id) ?? []);
+  return <div className="kinds"><Part id="categories" label="categories" empty={!main} className="kind" field={(close) => <CategoriesField lib={lib} place={place} close={close} />}>{main && <span className="kind-in"><CategoryIcon category={main} size={16} />{main.name}{also.length > 0 && <small>also {also.map((c) => c.name).join(", ")}</small>}</span>}</Part>
+    {(!lib.isArea(place) || place.rating) && <Stars value={lib.rating(place)} set={(r) => void editRecord(replica, "places", place.id, { rating: r ?? null }, place.name)} size={19} />}</div>;
 }
 
-/** One tap makes a visit without a date, and one tap takes it back, but never a visit that says more. */
-function Visits({ lib, place }: One) {
-  const list = lib.visitsOf(place), { busy, run, problem } = useAction(), told = list.filter((v) => v.date || v.note || v.tripId), bare = onlyVisited(list);
-  return <section className="visits"><div className="visit-head">{list.length === 0 || bare ? <button className="btn" aria-pressed={bare} disabled={busy} onClick={() => run(() => setVisited(replica, lib, place, !bare))}>{bare && <CircleCheck size={16} strokeWidth={2.2} aria-hidden />}{bare ? "Visited" : "Mark as visited"}</button>
-      : <span className="been"><CircleCheck size={17} strokeWidth={2.2} aria-hidden />{list.length === 1 ? "Visited" : list.length === 2 ? "Visited twice" : `Visited ${list.length} times`}</span>}</div>{problem}
-    {told.length > 0 && list.map((v) => { const trip = v.tripId ? lib.trip(v.tripId) : undefined; return <div className="visit" key={v.id}><CalendarDays size={16} /><div><b>{date(v.date) || "Some time ago"}</b>{trip && <button className="plain" onClick={() => go({ view: "trips", trip: trip.id })}>{trip.name}</button>}{v.note && <Text>{v.note}</Text>}</div></div>; })}</section>;
+/** My own words. They can always be written, without the Edit button. */
+function MyNote({ lib, place }: One) {
+  const { opened, open, close, on } = usePage();
+  if (opened.includes("own:note")) return <section className="my-note writing"><TextField lib={lib} label="My note" start={place.note ?? ""} close={() => close("own:note")} write={(now, was) => put(place, "note", now, was)} /></section>;
+  if (!place.note) return <button className="add-note" onClick={() => open("own:note")}><Pencil size={16} />Add a note</button>;
+  return <section className={`my-note ${on ? "marked" : ""}`}><header><h4>My note</h4><button className="round small" aria-label="Edit my note" onClick={() => open("own:note")}><Pencil size={16} /></button></header><Text>{place.note}</Text></section>;
 }
 
 function Glance({ lib, place }: One) {
-  const s = lib.season(place), when = s && (monthSpan(s.months) || s.text), said = s?.months?.length ? s.text : undefined;
-  const items = [[duration(place.duration), "takes"], [place.distanceKm && km(place.distanceKm), "long"], [place.ascentM && `${place.ascentM} m`, "up"], [when, ["season", s?.from && `as ${s.from.name}`, said].filter(Boolean).join(", ")]].filter(([v]) => v);
-  return items.length ? <dl className="glance">{items.map(([v, k]) => <div key={String(k)} className={String(k).length > 60 ? "long" : ""}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> : null;
+  const s = lib.season(place), when = s && (monthSpan(s.months) || s.text), said = s?.months?.length ? s.text : undefined, { on, tap, opened } = usePage(), f = { lib, place };
+  const word = ["season", s?.from && `as ${s.from.name}`, said].filter(Boolean).join(", "), item = (v?: string, k = "") => <><dt>{k}</dt><dd>{v}</dd></>;
+  if (!(place.duration || place.distanceKm || place.ascentM || when) && !((on || tap) && ["duration", "distance", "ascent", "season"].some((x) => opened.includes(x)))) return null;
+  return <dl className="glance"><Part id="duration" label="how long it takes" className="one" empty={!place.duration} field={(close) => <DurationField {...f} close={close} />}>{item(duration(place.duration), "takes")}</Part>
+    <Part id="distance" label="distance" className="one" empty={!place.distanceKm} field={(close) => <NumberField {...f} close={close} field="distanceKm" label="Distance" unit="km" />}>{item(place.distanceKm ? km(place.distanceKm) : "", "long")}</Part>
+    <Part id="ascent" label="ascent" className="one" empty={!place.ascentM} field={(close) => <NumberField {...f} close={close} field="ascentM" label="Ascent" unit="m up" />}>{item(`${place.ascentM} m`, "up")}</Part>
+    <Part id="season" label="season" className={`one ${word.length > 60 ? "long" : ""}`} empty={!when} field={(close) => <SeasonField {...f} close={close} />}>{item(when ?? "", word)}</Part></dl>;
 }
 
 function Actions({ lib, place }: One) {
@@ -41,13 +54,17 @@ function Actions({ lib, place }: One) {
     <a className="btn" href={`https://www.google.com/search?q=${encodeURIComponent(words)}`} target="_blank" rel="noreferrer"><Search size={17} />Search the web</a></div>;
 }
 
-const factNames: Record<string, string> = { opening: "Open", price: "Price", booking: "Booking", access: "Access", transport: "Getting there", facilities: "Facilities" };
 function Practical({ lib, place }: One) {
-  const facts = Object.entries(place.facts ?? {}), spots = (place.locations ?? []).filter((l) => l.label || l.address || (l.lat != null && !lib.isArea(place))), name = (k: string) => factNames[k] ?? k;
-  return <>{facts.length + spots.length > 0 && <Fold id={`${place.id}:details`} title="Practical details" count={facts.map(([k]) => name(k).toLowerCase()).join(", ") || undefined}><dl className="facts">
-    {facts.map(([k, f]) => <div key={k}><dt>{name(k)}</dt><dd><Text inline>{f.text}</Text>{(f.checkedAt || f.source) && <small>{f.checkedAt && `checked ${date(f.checkedAt)} `}{f.source && (/^https?:/.test(f.source) ? <a href={f.source} target="_blank" rel="noreferrer">{host(f.source)}</a> : f.source)}</small>}</dd></div>)}
-    {spots.map((l, i) => <div key={i}><dt>{i ? "Also at" : "Location"}</dt><dd>{[l.label, l.address].filter(Boolean).join(", ")}{l.lat != null && l.lon != null && <small>{l.lat.toFixed(4)}, {l.lon.toFixed(4)}{l.precision === "approximate" && " (approximate)"}</small>}</dd></div>)}</dl></Fold>}
-    {lib.pagesOf(place.id).map((p) => <Fold key={p.id} id={p.id} title={p.title}><Text>{p.body ?? ""}</Text></Fold>)}</>;
+  const { on, tap, opened } = usePage(), editing = on || tap, facts = Object.entries(place.facts ?? {}), name = (k: string) => factNames[k] ?? k, f = { lib, place };
+  // Where an area is on the map is of interest only for editing it.
+  const spots = (place.locations ?? []).map((l, i) => ({ l, i })).filter(({ l }) => editing || l.label || l.address || (l.lat != null && !lib.isArea(place))), adding = opened.some((x) => x === "new:fact" || x === "new:location");
+  const list = <dl className="facts">{facts.map(([k, x]) => <Part key={k} id={`fact:${k}`} label={name(k)} className="one" field={(close) => <FactField {...f} close={close} name={k} />}><dt>{name(k)}</dt><dd><Text inline>{x.text}</Text>{(x.checkedAt || x.source) && <small>{x.checkedAt && `checked ${date(x.checkedAt)} `}{x.source && (/^https?:/.test(x.source) ? <a href={x.source} target="_blank" rel="noreferrer">{host(x.source)}</a> : x.source)}</small>}</dd></Part>)}
+    <Part id="new:fact" label="practical detail" empty field={(close) => <FactField {...f} close={close} />} />
+    {spots.map(({ l, i }) => <Part key={i} id={`location:${i}`} label="location" className="one" field={(close) => <LocationField {...f} close={close} index={i} />}><dt>{i ? "Also at" : "Location"}</dt><dd>{[l.label, l.address].filter(Boolean).join(", ")}{l.lat != null && l.lon != null && <small>{l.lat.toFixed(4)}, {l.lon.toFixed(4)}{l.precision === "approximate" && " (approximate)"}</small>}</dd></Part>)}
+    <Part id="new:location" label="location" empty field={(close) => <LocationField {...f} close={close} />} /></dl>;
+  return <>{(facts.length + spots.length > 0 || adding) && (on || adding ? <section className="open-details"><h4>Practical details</h4>{list}</section> : <Fold id={`${place.id}:details`} title="Practical details" count={facts.map(([k]) => name(k).toLowerCase()).join(", ") || undefined}>{list}</Fold>)}
+    {lib.pagesOf(place.id).map((p) => <Part key={p.id} id={`page:${p.id}`} label={p.title} field={(close) => <PageField {...f} close={close} page={p} />}>{on ? <div className="page-line"><b>{p.title}</b><small>{unformatted((p.body ?? "").split("\n").find((x) => x.trim()) ?? "")}</small></div> : <Fold id={p.id} title={p.title}><Text>{p.body ?? ""}</Text></Fold>}</Part>)}
+    <Part id="new:page" label="text" empty field={(close) => <PageField {...f} close={close} />} /></>;
 }
 
 const states = { idea: "Idea", planned: "Planned", now: "Under way", done: "Past" };
@@ -55,43 +72,81 @@ const states = { idea: "Idea", planned: "Planned", now: "Under way", done: "Past
 export const TripRow = ({ lib, trip, grouped, last }: { lib: Library; trip: Trip; grouped?: boolean; last?: boolean }) => <button className={`trip-row ${last ? "last" : ""}`} onClick={() => go({ view: "trips", trip: trip.id })}><b>{trip.name}</b>
   <small>{[(!grouped || lib.tripState(trip) === "now") && states[lib.tripState(trip)], date(trip.date)].filter(Boolean).join(" · ")}</small></button>;
 
-function AlsoIn({ lib, place }: One) {
-  const also = (place.alsoIn ?? []).flatMap((id) => lib.places.get(id) ?? []);
-  return also.length ? <p className="also-in"><small>Also in</small>{also.map((p) => <button key={p.id} className="chip" onClick={() => go({ area: p.id })}>{p.name}</button>)}</p> : null;
+/** Where it is listed. The path above the title says it already, so its home stands here only for editing. */
+function Listed({ lib, place }: One) {
+  const also = (place.alsoIn ?? []).flatMap((id) => lib.places.get(id) ?? []), { on, tap, opened } = usePage(), editing = on || tap; if (!also.length && !editing && !opened.length) return null;
+  return <section className="listed">{editing && <Part id="area" label="area" field={(close) => <AreaField lib={lib} place={place} close={close} />}><p className="also-in"><small>In</small><span>{pathOf(lib, place.parentId)}</span></p></Part>}
+    <Part id="also" label="also shown in" empty={!also.length} field={(close) => <AlsoInField lib={lib} place={place} close={close} />}><p className="also-in"><small>Also in</small>{also.map((p) => <button key={p.id} className="chip" onClick={() => go({ area: p.id })}>{p.name}</button>)}</p></Part></section>;
 }
 function PartOf({ lib, place }: One) {
   const trips = lib.tripsOf(place);
-  return place.alsoIn?.length || trips.length ? <section className="part-of"><AlsoIn lib={lib} place={place} />
-    {trips.length > 0 && <><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</>}</section> : null;
+  return trips.length ? <section className="part-of"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section> : null;
 }
 function Near({ lib, place, open }: One & { open: Open }) {
   const list = lib.near(place);
   return list.length ? <section className="near"><h4>My places nearby</h4><ul>{list.map(({ place: p, km: d }) => <li key={p.id}><button onClick={() => open(p)}><Pic lib={lib} place={p} /><span><b>{p.name}</b><small>{km(d)} <RatingMark rating={lib.rating(p)} size={12} /></small></span></button></li>)}</ul></section> : null;
 }
 
+function LinkList({ lib, place, links }: One & { links: Link[] }) {
+  const { on, tap, opened } = usePage(), about = (l: Link) => (l.categoryId ? lib.categories.get(l.categoryId)?.name : undefined), adding = opened.includes("new:link");
+  if (!on && !tap && !adding) return links.length ? <section><h4>Links</h4><Links links={links.toSorted((a, b) => +(b.kind === "programme") - +(a.kind === "programme"))} about={about} /></section> : null;
+  const all = lib.linksOf(place.id);      // Also those that stand above a group of the list.
+  return all.length || adding ? <section className="link-parts"><h4>Links</h4>{all.map((l) => <Part key={l.id} id={`link:${l.id}`} label={`the link ${l.title ?? host(l.url)}`} field={(close) => <LinkField lib={lib} place={place} close={close} link={l} />}><Links links={[l]} about={about} /></Part>)}
+    <Part id="new:link" label="link" empty field={(close) => <LinkField lib={lib} place={place} close={close} />} /></section> : null;
+}
+
+/** Rejecting and deleting, apart from everything else. An area with places in it can't be rejected: they would go out of sight with it. */
+function Ending({ lib, place }: One) {
+  const { on, tap } = usePage(), [asked, ask] = useState<"reject" | "delete">(), { busy, run, problem } = useAction(), [why, setWhy] = useState(""); if (!on && !tap) return null;
+  const held = insideCount(replica, place.id), gone = () => go(place.parentId ? { area: place.parentId } : {}, "replace"), end = (act: () => Promise<unknown>) => run(async () => { await act(); gone(); });
+  if (!asked) return <div className="ending">{!lib.holds(place) && !place.state && <button className="plain" onClick={() => ask("reject")}>Not for me…</button>}<button className="plain" onClick={() => ask("delete")}>Delete…</button></div>;
+  return <div className="sure">{asked === "delete" ? <p><b>Delete {place.name}?</b> {held > 0 && `${count(held)} in it ${held === 1 ? "moves" : "move"} to ${lib.parent(place)?.name ?? "the top level"}. `}It can be brought back with Undo.</p>
+      : <><p><b>Reject {place.name}?</b> It leaves the lists and the map, keeps everything it has, and stands under “Rejected” on Places.</p><Lines label="Why, if you like" hint="Why, if you like" rows={1} value={why} set={setWhy} /></>}{problem}
+    <div className="actions"><button className="btn main" disabled={busy} onClick={() => end(() => (asked === "delete" ? removePlace(replica, place) : editRecord(replica, "places", place.id, { state: "rejected", stateReason: why.trim() || null }, `${place.name}, rejected`)))}>{asked === "delete" ? "Delete" : "Reject"}</button><button className="btn" onClick={() => ask(undefined)}>Keep it</button></div></div>;
+}
+function ReasonField({ place, close }: { place: Place; close: () => void }) {
+  const draft = useDraft(place.stateReason ?? "", (now, was) => put(place, "stateReason", now.trim() || null, was || null));
+  return <Box label="Why it was rejected" draft={draft} close={close}><Lines label="Why it was rejected" value={draft.value} set={draft.set} focus /></Box>;
+}
+export function Rejected({ place }: { place: Place }) {
+  const { busy, run, problem } = useAction(), { open, opened } = usePage(); if (place.state !== "rejected") return null;
+  return <section className="rejected-note"><p><b>Rejected.</b> {!opened.includes("own:why") && place.stateReason}</p><Part id="own:why" label="reason" empty field={(close) => <ReasonField place={place} close={close} />} />{problem}
+    <div className="actions"><button className="btn" disabled={busy} onClick={() => run(() => editRecord(replica, "places", place.id, { state: null, stateReason: null }, `${place.name}, restored`))}><RotateCcw size={17} />Restore</button>{!opened.includes("own:why") && <button className="plain" onClick={() => open("own:why")}>{place.stateReason ? "Change the reason" : "Add a reason"}</button>}</div></section>;
+}
+
 /** The parts that a place and an area have in common. A country can't be ticked off as visited; a park that holds places can. */
 function Body({ lib, place, links }: One & { links: Link[] }) {
-  const first = links.toSorted((a, b) => +(b.kind === "programme") - +(a.kind === "programme"));
-  return <>{!lib.isArea(place) && <Visits lib={lib} place={place} />}
-    {place.note && <section className="my-note"><h4>My note</h4><Text>{place.note}</Text></section>}
-    {place.summary && <Text>{place.summary}</Text>}<Glance lib={lib} place={place} />
-    {lib.category(place)?.builtIn !== "group" && <Actions lib={lib} place={place} />}
-    {first.length > 0 && <section><h4>Links</h4><Links links={first} about={(l) => (l.categoryId ? lib.categories.get(l.categoryId)?.name : undefined)} /></section>}
-    <Practical lib={lib} place={place} /></>;
+  const kind = lib.category(place)?.builtIn;
+  const empty: [boolean, string, string][] = [[!place.otherNames?.length, "names", "Other names"], [!place.categoryIds?.length, "categories", "Category"], [!place.summary, "summary", "Description"], [true, "new:link", "Link"], [!place.season && !lib.season(place), "season", "Season"], [!place.duration, "duration", "How long"],
+    [!place.distanceKm, "distance", "Distance"], [!place.ascentM, "ascent", "Ascent"], [true, "new:location", place.locations?.length ? "Another location" : "Location"], [true, "new:fact", "Practical detail"], [true, "new:page", "Long text"], [!place.alsoIn?.length, "also", "Also in another area"], [kind === "country" && !place.countryCode, "country", "Country code"]];
+  return <>{!lib.isArea(place) && <Visits lib={lib} place={place} />}<MyNote lib={lib} place={place} />
+    <Part id="summary" label="description" empty={!place.summary} field={(close) => <TextField lib={lib} label="Description" start={place.summary ?? ""} close={close} write={(now, was) => put(place, "summary", now, was)} />}><Text>{place.summary ?? ""}</Text></Part><Glance lib={lib} place={place} />
+    {kind !== "group" && <Actions lib={lib} place={place} />}<LinkList lib={lib} place={place} links={links} /><Practical lib={lib} place={place} /><Listed lib={lib} place={place} />
+    <More items={empty.flatMap(([on, id, label]): [string, string][] => (on ? [[id, label]] : []))} /></>;
 }
 /** An area's own words, links and plans. Links that stand above a group of its list aren't repeated. */
 export function AreaAbout({ lib, area }: { lib: Library; area: Place }) {
-  const links = lib.linksLeft(area.id), { summary, note, duration: takes, season, facts, locations } = area, own = lib.isArea(area);
+  const links = lib.linksLeft(area.id), { summary, note, duration: takes, season, facts, locations } = area, { on, opened } = usePage(), body = <div className="place-body"><Body lib={lib} place={area} links={links} /><Ending lib={lib} place={area} /></div>;
+  if (on || opened.length) return <section className="about-open">{body}</section>;
   if (lib.category(area)?.builtIn === "group" && !(summary || note || takes || season || facts || locations?.length || links.length || lib.pagesOf(area.id).length)) return null;
-  return <Fold id={`${area.id}:about`} title={`About ${area.name}`}><div className="place-body"><Body lib={lib} place={area} links={links} />{!own && <AlsoIn lib={lib} place={area} />}</div></Fold>;
+  return <Fold id={`${area.id}:about`} title={`About ${area.name}`}>{body}</Fold>;
 }
 
-export const EditButton = ({ to }: { to: Parameters<typeof go>[0] }) => <button className="btn" onClick={() => go({ view: "edit", ...to })}><Pencil size={17} />Edit</button>;
+/** The name, with what else it is called. */
+export function Title({ lib, place }: One) {
+  const code = place.countryCode && flag(place.countryCode), names = place.otherNames ?? [], { on } = usePage();
+  return <><div className="title"><Part id="name" label="name" className="name-part" field={(close) => <LineField label="Name" start={place.name} required="It needs a name." close={close} write={(now, was) => put(place, "name", now, was)} />}><h1>{code && lib.holds(place) && <span className="flag">{code} </span>}{place.name}</h1></Part><EditButton id={place.id} /></div>
+    <Part id="names" label="other names" empty={!names.length} field={(close) => <NamesField place={place} close={close} />}><p className="under">{names.join(", ")}</p></Part>
+    <Part id="country" label="country code" empty={!place.countryCode || !on} field={(close) => <CountryField lib={lib} place={place} close={close} />}><p className="under">Country code {place.countryCode}</p></Part></>;
+}
+function NamesField({ place, close }: { place: Place; close: () => void }) {
+  const list = (s: string) => [...new Set(s.split("\n").map((x) => x.trim()).filter(Boolean))], draft = useDraft((place.otherNames ?? []).join("\n"), (now, was) => put(place, "otherNames", list(now), list(was)));
+  return <Box label="Other names" draft={draft} close={close}><p className="quiet small">One on each line: the official name, the local one, a former one. Search finds them all.</p><Lines label="Other names" value={draft.value} set={draft.set} focus /></Box>;
+}
 
 export function PlacePage({ lib, place, open }: One & { open: Open }) {
-  return <article className="page place"><div className="title"><h1>{place.name}</h1><EditButton to={{ place: place.id }} /></div>
-    {!!place.otherNames?.length && <p className="under">{place.otherNames.join(", ")}</p>}<Kinds lib={lib} place={place} />
-    <div className="place-body"><Asks lib={lib} place={place} /><Body lib={lib} place={place} links={lib.linksOf(place.id)} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} />
-      <div className="actions"><button className="btn" onClick={() => go({ view: "add", area: place.id })}><MapPinPlus size={18} />Add a place here</button></div></div></article>;
+  return <Editable id={place.id} key={place.id}><article className="page place"><Title lib={lib} place={place} /><Kinds lib={lib} place={place} />
+    <div className="place-body"><Rejected place={place} /><Asks lib={lib} place={place} /><Body lib={lib} place={place} links={lib.linksOf(place.id)} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} />
+      {!place.state && <div className="actions"><button className="btn" onClick={() => go({ view: "add", area: place.id })}><MapPinPlus size={18} />Add a place here</button></div>}<Ending lib={lib} place={place} /></div></article></Editable>;
 }
 export const areaLine = (lib: Library, p: Place) => { const n = lib.below(p.id).length, v = lib.visitedBelow(p); return `${count(n)}${v ? `, ${v} visited` : ""}`; };

@@ -23,8 +23,9 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 03 | Interface design | [One simple concept](../docs/design.md), tried as a [mockup](../prototype/README.md) on the devices and approved for the most part. Adding, editing and conflicts are designed in 05 and 07 | ✅ 2026-12-24 |
 | 04 | Server, command line, deployment, backups | The server runs beside the other apps, with per-field history, undo, device sign-in, daily snapshots and a nightly Git backup; a restore was done for real: [architecture](../docs/architecture.md), [deployment](../deploy/README.md) | ✅ 2026-12-24 |
 | 05 | Installable app and sync | The app installs on every device, holds all the data and works offline; two versions of the same thing lead to a question: [how it works](../docs/architecture.md#sync), [how it looks](../docs/design.md#settings-sync-and-questions). Checked by Anton on two devices, also without the server and after a restore | ✅ 2026-12-24 |
-| 06 | [Browsing](06-browsing.md) | Areas, foldable lists, grouping, the place page, search and filters | ⏭ |
-| 07 | [Adding and editing](07-adding-and-editing.md) | Quick add, notes, references, ratings, visited | |
+| 06 | Browsing | Areas, foldable lists, grouping, the place page, search and filters: [how it works](../docs/design.md) | ✅ 2026-12-24 |
+| 07 | [Adding and editing](07-adding-and-editing.md) | Everything can be edited in place, with undo (first stage, built, waits for Anton's check); then quick add and categories | ⏭ |
+| – | Feedback on browsing and editing | Anton's smaller wishes about 06 and 07, collected while using the app and done together. It has no brief yet, and its place in the order is open | |
 | 08 | [Agent access and the UK import](08-agent-access-and-uk-import.md) | Agents can propose and apply changes; real data in the app | |
 | 09 | [Map](09-map.md) | Your places on the map, nearby, downloaded areas | |
 | 10 | [Pictures](10-pictures.md) | Choosing from candidates, and uploading your own | |
@@ -39,7 +40,7 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 
 - The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 05 to 08, 13
 - Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone → 12
-- How map areas are chosen, and whether the online map comes from OpenFreeMap or Protomaps → 09
+- How map areas are chosen → 09. The online map is decided: Protomaps and OpenFreeMap, with a switch (D42)
 - How to show a whole country on the map: [18-whole-country.md](18-whole-country.md) → 09
 - What happens to the old notes once everything is moved and checked? Anton decides. → 14
 

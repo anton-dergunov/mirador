@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { date, dayDate, duration, monthSpan } from "./format";
+import { date, dayDate, duration, monthSpan, parseDate } from "./format";
 import { isOpen, allShut, toggled } from "./fold";
 import { Library, type Filter } from "./library";
 import { shareAt, track } from "./split";
 import { inTurn, nodes, type Node } from "../ui/tree";
 import { names, type Data } from "../sync/types";
 import { parse, tabOf, write } from "./nav";
+import { parseSpot } from "./spot";
 
 const data = { ...Object.fromEntries(names.map((n) => [n, []])), ...JSON.parse(readFileSync("test/sample.json", "utf8")) } as Data;
 const lib = new Library(data, 30, 7); const named = (n: string) => [...lib.places.values()].find((p) => p.name === n)!;
@@ -52,7 +53,7 @@ it("writes dates and spans in words", () => {
   expect(dayDate("2024-01-13/2024-03-02", 3)).toMatch(/15 Jan/); expect(dayDate("2026", 1)).toBe("");
   expect([monthSpan([6, 7, 8]), monthSpan([1, 2, 12]), monthSpan([5, 9])]).toEqual(["Jun to Aug", "Dec to Feb", "May, Sep"]); expect(duration({ min: 1, unit: "d" })).toBe("1 day");
 });
-it("keeps the place in the address", () => { for (const h of ["#/", "#/area/a/place/b", "#/trips", "#/trip/t/place/b", "#/question/q", "#/edit/place/x", "#/add/area/a", "#/settings", "#/programmes", "#/programmes/area/a", "#/trips/trip/t"]) expect(write(parse(h))).toBe(h); expect(["#/area/a", "#/trip/t/place/b"].map((h) => tabOf(parse(h)))).toEqual(["places", "trips"]); });
+it("keeps the place in the address", () => { for (const h of ["#/", "#/area/a/place/b", "#/trips", "#/trip/t/place/b", "#/question/q", "#/rejected", "#/add/area/a", "#/settings", "#/programmes", "#/programmes/area/a", "#/trips/trip/t"]) expect(write(parse(h))).toBe(h); expect(["#/area/a", "#/trip/t/place/b"].map((h) => tabOf(parse(h)))).toEqual(["places", "trips"]); });
 
 describe("search", () => {
   const found = (text: string) => lib.search(text).map((h) => h.place.name);
@@ -90,3 +91,20 @@ describe("lists", () => {
 });
 it("folds single headings on top of a list that is open or shut", () => { const f = toggled(allShut, "a"); expect([isOpen(f, "a"), isOpen(f, "b"), isOpen(toggled(f, "a"), "a")]).toEqual([true, false, false]); });
 it("leaves room on both sides of the border", () => { expect(shareAt("wide", 10, 1000)).toBe(0.3); expect(shareAt("wide", 990, 1000)).toBe(0.8); expect(shareAt("narrow", 400, 800)).toBe(0.5); expect(track("wide", undefined)).toBeUndefined(); });
+
+describe("what is typed", () => {
+  const today = new Date(2026, 11, 24);
+  it.each([
+    ["2015", "2015"], ["about 2015", "2015~"], ["2015~", "2015~"], ["Summer 2015", "2015-22"], ["about summer 2015", "2015-22~"], ["winter 2015", "2015-24"], ["July 2015", "2015-07"], ["7/2015", "2015-07"], ["Sept 2015", "2015-09"],
+    ["14 July 2015", "2015-07-14"], ["July 14th, 2015", "2015-07-14"], ["14.7.2015", "2015-07-14"], ["14/07/2015", "2015-07-14"], ["2015-07-14", "2015-07-14"], ["14 to 26 July 2015", "2015-07-14/2015-07-26"], ["14-26 July 2015", "2015-07-14/2015-07-26"],
+    ["14 July to 3 August 2015", "2015-07-14/2015-08-03"], ["28 Dec to 3 Jan 2026", "2025-12-28/2026-01-03"], ["July to August 2015", "2015-07/2015-08"], ["2015-2016", "2015/2016"], ["2015-07-14/2015-07-26", "2015-07-14/2015-07-26"],
+    ["today", "2026-12-24"], ["yesterday", "2026-12-23"], ["3 May", "2026-05-03"], ["28 December", "2025-12-28"], ["last week", undefined], ["30 February 2015", undefined], ["2015-13", undefined], ["26 to 14 July 2015", undefined], ["14", undefined], ["", undefined],
+  ])("understands the date %s", (text, stored) => expect(parseDate(text, today)).toBe(stored));
+  it("reads back every date it writes", () => { for (const d of ["2015", "2015~", "2015-22", "2015-22~", "2015-07~", "2015-07-14", "2015-07-14/2015-07-26", "2024-01-13/2024-03-02", "2024-12-13/2025-03-02", "2015-07-14~/2015-07-26~", "2015-07/2015-08"]) expect(parseDate(date(d))).toBe(d); });
+  it.each([
+    ["60.1, 5.2", 60.1, 5.2], ["60.1 -5.2", 60.1, -5.2], ["60°06'00\"N 5°12'00\"W", 60.1, -5.2], ["60.1° N, 5.2° E", 60.1, 5.2], ["geo:60.1,5.2?z=12", 60.1, 5.2], ["https://www.openstreetmap.org/?mlat=60.1&mlon=5.2#map=12/1/2", 60.1, 5.2], ["https://www.openstreetmap.org/#map=12/60.1/5.2", 60.1, 5.2],
+    ["https://www.google.com/maps/search/?api=1&query=60.1%2C5.2", 60.1, 5.2], ["https://maps.apple.com/?ll=60.1,5.2&q=Mill", 60.1, 5.2], ["https://www.google.com/maps/@60.1,5.2,15z", 60.1, 5.2],
+  ])("finds the spot in %s", (text, lat, lon) => expect(parseSpot(text)).toEqual({ lat, lon }));
+  it("takes the place of a Google link, not the middle of the screen, and its name", () => expect(parseSpot("https://www.google.com/maps/place/Harbour+Castle/@1.5,2.5,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d60.1!4d5.2!16s")).toEqual({ lat: 60.1, lon: 5.2, name: "Harbour Castle" }));
+  it("doesn't take anything else for a spot", () => { for (const t of ["Harbour Castle", "91, 5", "https://example.org/a", "12", ""]) expect(parseSpot(t)).toBeUndefined(); });
+});

@@ -7,7 +7,7 @@ import { TestServer } from "../test/python.ts";
 import { ask, check, deadline, fill, launch, mapService, sample, shots } from "./common.mjs";
 
 const devices = { ipad: [1180, 820], upright: [744, 1133], phone: [390, 844], boox: [930, 1240] }, themes = ["light", "dark", "contrast"];
-deadline(100, () => "looking");
+deadline(75, () => "looking");
 const server = await new TestServer().start(), at = () => new Date().toISOString(), call = (path, token, body) => ask(server, path, token, body); await fill(server);
 const id = (name) => sample.places.find((p) => p.name === name).id, castle = id("Harbour Castle"), lakes = id("Lower Lakes");
 // Another device with other ideas: questions of three kinds.
@@ -21,39 +21,45 @@ const reply = await call("/api/sync", phone, { schemaVersion: SCHEMA_VERSION, da
 const questions = Object.fromEntries(reply.records.conflicts.map((q) => [q.kind === "delete" ? "delete" : q.field, q.id]));
 check("three questions", Object.keys(questions).sort().join() === "delete,note,parentId", JSON.stringify(reply.results.map((r) => r.status)));
 
-const screens = { home: "#/", country: `#/area/${id("Norland")}`, grouped: `#/area/${id("Capital & Nearby")}`, place: `#/place/${castle}`, programmes: "#/programmes", edit: `#/edit/place/${castle}`, add: "#/add", trips: "#/trips", note: `#/question/${questions.note}`, delete: `#/question/${questions.delete}`, area: `#/question/${questions.parentId}`, settings: "#/settings" };
+const screens = { home: "#/", country: `#/area/${id("Norland")}`, grouped: `#/area/${id("Capital & Nearby")}`, place: `#/place/${castle}`, programmes: "#/programmes", add: `#/add/area/${lakes}`, rejected: "#/rejected", trips: "#/trips", note: `#/question/${questions.note}`, delete: `#/question/${questions.delete}`, area: `#/question/${questions.parentId}`, settings: "#/settings" };
 const engine = process.env.BROWSER ?? "chromium", browser = await playwright[engine].launch(launch(engine)), bad = [], taken = {};
-async function look(name, code) {
+async function look(name, theme, code) {
   const [width, height] = devices[name], context = await browser.newContext({ viewport: { width, height }, hasTouch: true, serviceWorkers: "block" }); await mapService(context); const page = await context.newPage(); let where = "";
-  page.setDefaultTimeout(10_000); page.on("pageerror", (e) => bad.push(`${name} ${where}: ${e.message}`));
+  page.setDefaultTimeout(20_000); page.on("pageerror", (e) => bad.push(`${name} ${where}: ${e.message}`));
   const shot = async (theme, screen) => {
     where = screen; await page.waitForTimeout(120);
     bad.push(...(await page.evaluate(() => {
       const r = []; if (document.documentElement.scrollWidth > innerWidth) r.push("wider than the screen");
       for (const s of document.querySelectorAll(".scroll, .welcome")) if (s.scrollWidth > s.clientWidth + 1) r.push(`${s.scrollWidth - s.clientWidth} px too wide`);
       const small = [...document.querySelectorAll("button, select, input")].filter((b) => { const x = b.getBoundingClientRect(); return x.width && (x.height < 30 || x.width < 24) && !b.closest(".path"); });
-      if (small.length) r.push(`small target: ${small[0].textContent || small[0].tagName}`); return r;
+      if (small.length) r.push(`small target: ${small[0].getAttribute("aria-label") || small[0].textContent || small[0].tagName} ${Math.round(small[0].getBoundingClientRect().width)}x${Math.round(small[0].getBoundingClientRect().height)}`); return r;
     })).map((x) => `${name} ${screen}: ${x}`));
     (taken[`${name}-${theme}`] ??= []).push([screen, await page.screenshot()]);
   };
-  await page.goto(`${server.url}/pair?code=${code}`); await page.getByRole("button", { name: "Sign in" }).waitFor(); await shot("light", "sign in");
+  try {
+  await page.goto(`${server.url}/pair?code=${code}`); await page.getByRole("button", { name: "Sign in" }).waitFor(); await shot(theme, "sign in");
   await page.getByRole("button", { name: "Sign in" }).click(); await page.getByText("Norland").first().waitFor();
-  await context.setOffline(true); // what is changed now has to wait
-  await page.evaluate((h) => (location.hash = h), `#/edit/place/${castle}`); await page.getByLabel("Description").fill("A small castle above the harbour."); await page.getByRole("button", { name: "Save" }).click();
+  await page.evaluate((h) => (location.hash = h), `#/place/${castle}`); const tap = (name) => page.getByRole("button", { name, exact: true }).first().click();
+  await tap("Edit"); await tap("Edit description"); await page.locator(".cm-content").waitFor(); await context.setOffline(true); /* what is changed now has to wait */ await page.locator(".cm-content").fill("A small castle above the harbour."); await tap("Save"); await page.locator(".cm-content").waitFor({ state: "detached" });
   await page.getByRole("button", { name: /1 waiting/ }).waitFor(); await page.route("**/api/sync", (r) => r.abort()); await context.setOffline(false);
-  for (const theme of themes) {
     await page.evaluate((t) => localStorage.setItem("mirador-prefs", JSON.stringify({ theme: t })), theme); await page.evaluate(() => (location.hash = "#/")); await page.reload();
     for (const [screen, hash] of Object.entries(screens)) { await page.evaluate((h) => (location.hash = h), hash); await page.locator(".scroll").waitFor(); await shot(theme, screen); }
+    // Editing: the marked page, and its largest fields.
+    const top = () => page.locator(".scroll").evaluate((e) => (e.scrollTop = 0)), bring = (s) => page.locator(s).first().evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await page.evaluate((h) => (location.hash = h), screens.place); await tap("Edit"); await top(); await shot(theme, "editing"); await bring(".open-details"); await shot(theme, "what is empty");
+    await tap("Edit categories"); await bring(".field"); await shot(theme, "categories"); await page.locator(".field").getByRole("button", { name: "Done" }).click(); await tap("Season"); await bring(".field"); await shot(theme, "season"); await tap("Cancel"); await tap("Link"); await bring(".field"); await shot(theme, "a link"); await tap("Cancel");
+    await tap("Edit the visit, about Summer 2015"); await bring(".field"); await shot(theme, "a visit"); await tap("Cancel"); await tap("Edit my note"); await page.locator(".cm-content").waitFor(); await bring(".field"); await shot(theme, "a note"); await tap("Larger"); await shot(theme, "a note, large"); await tap("Small again"); await tap("Cancel");
+    await tap("Edit area"); await bring(".field"); await shot(theme, "choosing an area"); await page.locator(".field").getByRole("button", { name: "Done" }).click(); await page.getByRole("button", { name: "Done", exact: true }).click();
     await page.evaluate(() => (location.hash = "#/")); await page.getByPlaceholder("Search places and notes").fill("castle garden"); await page.locator(".rows.found .row").first().waitFor(); await shot(theme, "search"); await page.getByRole("button", { name: "Clear" }).click();
     await page.getByRole("button", { name: /^Filter/ }).click(); await page.locator("dialog").getByRole("button", { name: "Nature", exact: true }).click(); await shot(theme, "filter"); await page.getByRole("button", { name: "Close" }).click();
     await page.getByRole("button", { name: "Tiles" }).click(); await page.evaluate((h) => (location.hash = h), screens.country); await shot(theme, "tiles");
     await page.getByRole("button", { name: "Map", exact: true }).click(); await page.evaluate((h) => (location.hash = h), screens.place); await shot(theme, "without the map");
-  }
+  } catch (e) { await page.screenshot({ path: join(shots, `look-stopped-${name}-${theme}.png`) }).catch(() => {}); throw new Error(`${name} ${theme}, after ${where}: ${e.message}`); }
   await context.close();
 }
 try {
-  const codes = Object.keys(devices).map((d) => [d, server.code(d)]);
-  await Promise.all(codes.map(([d, code]) => look(d, code)));
+  const codes = Object.keys(devices).flatMap((d) => themes.map((t) => [d, t, server.code(`${d} ${t}`)]));
+  await Promise.all(codes.map((x) => look(...x)));
   const paper = await browser.newPage({ viewport: { width: 1800, height: 900 } });
   for (const [name, list] of Object.entries(taken)) {
     await paper.setContent(`<body style="margin:8px;background:#888;font:600 14px sans-serif"><div style="display:grid;grid-template-columns:repeat(${name.startsWith("ipad") ? 3 : name.startsWith("phone") ? 6 : 4},1fr);gap:8px">${list.map(([s, png]) => `<div>${s}<img style="width:100%;display:block" src="data:image/png;base64,${png.toString("base64")}"></div>`).join("")}</div>`);

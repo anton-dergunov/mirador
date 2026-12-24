@@ -10,7 +10,7 @@ import type { Category, Link, Place } from "../model.gen";
 import { Asking } from "./asks";
 import { CategoryIcon } from "./icons";
 import { Links } from "./links";
-import { Pic, RatingMark, VisitedMark } from "./pieces";
+import { Pic, RatingMark, unformatted, VisitedMark } from "./pieces";
 
 export type Node = { kind: "area"; place: Place; kids: Node[]; count: number } | { kind: "group"; category?: Category; links: Link[]; kids: Node[]; count: number } | { kind: "leaf"; place: Place };
 
@@ -38,7 +38,6 @@ const factsLine = (lib: Library, p: Place) => {
   const s = lib.season(p);
   return [duration(p.duration), p.distanceKm && km(p.distanceKm), p.ascentM && `${p.ascentM} m up`, s?.months?.length && monthSpan(s.months), p.locations?.[0]?.label].filter(Boolean).join(" · ");
 };
-const unformatted = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[#*_`]/g, "");
 /** What it is in a few words, or at least its kind, unless the heading above says that already. */
 const secondLine = (lib: Library, p: Place, under?: Category) => { const kind = lib.category(p); return unformatted(p.summary ?? p.note ?? "") || factsLine(lib, p) || (kind === under ? "" : (kind?.name ?? "")); };
 

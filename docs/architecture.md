@@ -88,7 +88,7 @@ Only app devices may call it; the token says which device it is. A device withou
 - **Edits carry the old and the new value of each field**, never the whole record.
 - **A change has its own id.** If the answer got lost and the device sends it again, the server returns the first result.
 - **One bad change doesn't block the rest.** Each is a transaction of its own. A bad one is refused alone, stays on the device, and is shown with "Try again" and "Discard". An error of the database itself fails the whole request instead, and the device tries again later.
-- **When:** after an edit (with a short wait), when the app opens or gets focus, when the network returns, and every minute while visible. One at a time.
+- **When:** after an edit (with a short wait), when the app opens or gets focus, when the network returns, and every minute while visible. After a failure once more within seconds, because most are only a dropped connection. One at a time.
 - **An edit and its place in the queue are one transaction** on the device. Pulled records never overwrite a value that still waits: the waiting value is shown on top.
 
 ### Merging
@@ -141,14 +141,18 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 | `src/sync/db.ts` | IndexedDB: the records, the changes that wait, and a few facts. What belongs together is one transaction, whole or not at all |
 | `src/sync/replica.ts` | all records in memory, with the waiting changes on top of what the server confirmed |
 | `src/sync/engine.ts` | when to sync, one exchange at a time, also with several windows open |
-| `src/sync/edits.ts`, `questions.ts`, `restore.ts` | building a change, answering a question, what a restored server is missing |
+| `src/sync/edits.ts`, `undo.ts`, `questions.ts`, `restore.ts` | building a change, turning one back, answering a question, what a restored server is missing |
 | `src/core/` | everything worked out from the records (`library.ts`: the tree, counts, seasons, filter, search), addresses, folding, dates in words, what a device remembers |
 | `src/ui/` | the screens. `shell.tsx` decides what the text shows, and gives the map the same places |
+| `src/ui/fields/` | editing in place: `part.tsx` (a part that opens), `draft.tsx` (what is typed and not saved yet), and the fields themselves |
 | `src/map/` | the pins (`MapView.tsx`) and the map under them (`base.ts`). Loaded after the text, and stored for offline use like the rest of the app |
 | `src/pwa.ts` | installing and updating |
 
-- **`bin/mirador deploy` builds it on the laptop** and ships the files, so neither the server nor the image needs Node (D34). FastAPI serves them: hashed files are cached for good, `index.html` and the service worker never. A content security policy allows only the app's own files, and data from the map service.
-- **An edit form saves against what it opened with.** If another device changes the same field meanwhile, saving leads to a question and not to an overwrite.
+- **`bin/mirador deploy` builds it on the laptop** and ships the files, so neither the server nor the image needs Node (D34). FastAPI serves them: hashed files are cached for good, `index.html` and the service worker never. A content security policy allows only the app's own files, and data from the map service. Inline styles are allowed, because the text editor (CodeMirror) needs them; inline scripts aren't (D40).
+- **What is typed is saved when its field goes away**, whichever way that happens, also when the app goes into the background. Only Cancel gives it up.
+- **Undo in the app** builds the reverse of a change from the values it carries, and sends it like any edit, so it works offline (D41).
+- **The text editor is loaded when it is first needed**, and stored for offline use with the rest. If it can't be loaded, a plain text field takes its place.
+- **Each part of a page is saved alone, against what it opened with.** If another device changes the same field meanwhile, saving leads to a question and not to an overwrite.
 - **Start:** draw from the device's copy, then sync. No network before the first picture.
 - All records are held in memory while the app runs. Lists, filters, "near me" and search work on them. A tree of children, visits per place and the like are computed, not stored.
 - **Search** runs on the device, over everything written, in any script and without regard to accents (R31). It looks for parts of words and needs no library (D37). The text prepared for it is kept per record, so an edit prepares only what changed.
@@ -158,7 +162,7 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 - **Updates wait for a tap.** A new version downloads quietly, looked for when the app comes to the front and every hour.
 - **Being offline is not an error.** The Settings button shows a small number when changes have waited for more than four seconds, and a dot when something needs an answer.
 
-**Tests:** `npm test` runs the app's own sync code on several simulated devices against the real server, with random edits, lost answers and time offline, and checks that all devices end up equal and that every text ever typed can still be found. `npm run e2e` uses the built app in Chromium and WebKit, browses on four sizes of screen, and saves pictures of every screen on every size of device in the three themes. The map service is played by the tests, which never ask the real one.
+**Tests:** `npm test` runs the app's own sync code on several simulated devices against the real server, with random edits, lost answers and time offline, and checks that all devices end up equal and that every text ever typed can still be found. `npm run e2e` uses the built app in Chromium and WebKit, browses and edits on several sizes of screen, and saves pictures of every screen on every size of device in the three themes. The map service is played by the tests, which never ask the real one.
 
 ## Command line and agents
 

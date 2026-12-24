@@ -29,6 +29,23 @@ export async function addPlace(replica: Replica, fields: Partial<Place> & { name
   return id;
 }
 
+/** A record that belongs to a place, such as a link: made, or taken away. The message names the place. */
+export async function addRecord(replica: Replica, collection: Name, fields: Record<string, unknown>, message: string) {
+  const id = newId(); await replica.commit(message, [{ op: "create", collection, id, fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined)) }]);
+  return id;
+}
+export const removeRecord = (replica: Replica, collection: Name, id: string, message: string) => replica.commit(message, removeOps(replica, collection, id));
+
+type Placed = { id: string; position?: number };
+/** The position for something new at the end of a list. */
+export const atEnd = (list: Placed[]) => Math.max(0, ...list.map((x) => x.position ?? 0)) + 1;
+/** Moves one entry of a list. Only the positions that differ are written. */
+export function moveOps(collection: Name, list: Placed[], id: string, by: number): Op[] {
+  const from = list.findIndex((x) => x.id === id), to = from + by; if (from < 0 || to < 0 || to >= list.length) return [];
+  const next = [...list]; next.splice(to, 0, ...next.splice(from, 1));
+  return next.flatMap((x, i): Op[] => ((x.position ?? 0) === i + 1 ? [] : [{ op: "update", collection, id: x.id, fields: { position: { old: x.position ?? null, new: i + 1 } } }]));
+}
+
 /** A setting for all devices. */
 export function setSetting(replica: Replica, key: string, value: unknown, name: string) {
   const id = settingId(key), now = replica.get("settings", id) as Rec | undefined;

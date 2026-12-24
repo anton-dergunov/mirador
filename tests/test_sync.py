@@ -166,6 +166,9 @@ def test_the_app_is_served(app):
         r = c.get(path)
         assert r.status_code == 200 and "Mirador" in r.text and r.headers["cache-control"] == "no-cache"
         assert "default-src 'self'" in r.headers["content-security-policy"]
+        # The text editor adds its styles while running. Scripts must never get the same freedom.
+        rules = dict(x.strip().split(" ", 1) for x in r.headers["content-security-policy"].split(";") if " " in x.strip())
+        assert "'unsafe-inline'" in rules["style-src"] and "unsafe" not in rules.get("script-src", rules["default-src"])
     assert "immutable" in c.get("/assets/app-1a2b.js").headers["cache-control"]
     for path in ("/nothing", "/api/nothing", "/..%2fsecret", "/%2e%2e/secret", "/assets"):
         assert c.get(path).status_code == 404, path

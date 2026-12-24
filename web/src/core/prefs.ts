@@ -3,8 +3,10 @@ import { useSyncExternalStore } from "react";
 import type { Split } from "./split";
 
 export type Theme = "auto" | "light" | "dark" | "contrast";
-interface Prefs { theme: Theme; map: boolean; layout: "rows" | "tiles"; split: Split }
-const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {} };
+/** How a page is edited: after the Edit button, or by tapping any part. For comparing; one of the two goes. */
+export type Editing = "button" | "tap";
+interface Prefs { theme: Theme; map: boolean; layout: "rows" | "tiles"; split: Split; editing: Editing }
+const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {}, editing: "button" };
 let now: Prefs = start;
 try { now = { ...start, ...JSON.parse(globalThis.localStorage?.getItem(KEY) ?? "{}") }; } catch { /* start fresh */ }
 const listeners = new Set<() => void>();

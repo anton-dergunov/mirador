@@ -1,7 +1,7 @@
 // Where we are, in the address: #/area/ID/place/ID. Back and forward are the browser's own.
 import { useSyncExternalStore } from "react";
 
-export type View = "home" | "trips" | "settings" | "question" | "edit" | "add" | "programmes";
+export type View = "home" | "trips" | "settings" | "question" | "add" | "programmes" | "rejected";
 export interface Where { view: View; area?: string; place?: string; trip?: string; question?: string }
 export type Tab = "places" | "trips";
 
@@ -11,7 +11,7 @@ export function parse(hash: string): Where {
     const k = parts[i];
     if (k === "area" || k === "place" || k === "trip") w[k] = parts[++i];
     else if (k === "question") { w.view = k; w.question = parts[++i]; }
-    else if (["trips", "settings", "edit", "add", "programmes"].includes(k)) w.view = k as View;
+    else if (["trips", "settings", "add", "programmes", "rejected"].includes(k)) w.view = k as View;
   }
   return w;
 }
@@ -23,16 +23,17 @@ const last: Record<Tab, Where> = { places: { view: "home" }, trips: { view: "tri
 const listeners = new Set<() => void>();
 const tell = () => { now = parse(location.hash); last[tabOf(now)] = now; listeners.forEach((f) => f()); };
 if (typeof window !== "undefined") addEventListener("popstate", tell);
-let depth = 0;
-export function go(w: Partial<Where>, how: "push" | "replace" = "push") {
+/** `fresh` starts a new trail: Back then leads up from there, and not to what was open before. */
+export function go(w: Partial<Where>, how: "push" | "replace" | "fresh" = "push") {
   const url = write({ view: "home", ...w });
   if (url === (location.hash || "#/")) return;
-  if (how === "push") { depth++; history.pushState({ depth }, "", url); } else history.replaceState(history.state, "", url);
+  if (how === "replace") history.replaceState(history.state, "", url); else history.pushState({ depth: how === "fresh" ? 0 : (history.state?.depth ?? 0) + 1 }, "", url);
   tell();
 }
 /** One step back; from a page opened directly, to where it belongs. */
 export function back(up: Partial<Where>) { if (history.state?.depth) history.back(); else go(up, "replace"); }
-/** The other tab opens where it was left; the present one goes to its top. */
-export const goTab = (tab: Tab) => go(tab === tabOf(now) ? { view: tab === "trips" ? "trips" : "home" } : last[tab]);
+/** The other tab opens where it was left; the present one goes to its top. Back stays within a tab: otherwise it leads to
+ *  the other one, which may have no way back. */
+export const goTab = (tab: Tab) => go(tab === tabOf(now) ? { view: tab === "trips" ? "trips" : "home" } : last[tab], "fresh");
 export const where = () => now;
 export const useWhere = () => useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), () => now);

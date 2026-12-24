@@ -8,7 +8,7 @@ import { CategoryIcon } from "./icons";
 import { RatingMark } from "./pieces";
 
 /** A value that stays while the app is open, whatever page is shown. */
-function lasting<T>(start: T) {
+export function lasting<T>(start: T) {
   let now = start; const watchers = new Set<() => void>(), watch = (f: () => void) => (watchers.add(f), () => void watchers.delete(f));
   return { set: (v: T) => { now = v; watchers.forEach((f) => f()); }, use: () => useSyncExternalStore(watch, () => now) };
 }

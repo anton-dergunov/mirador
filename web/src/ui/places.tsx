@@ -1,7 +1,7 @@
 // The lists: all countries, what is in one area, what a search found, what is on, and the trips.
-import { CalendarDays, MapPinPlus } from "lucide-react";
+import { CalendarDays, CircleSlash, MapPinPlus } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { continentOf, flag } from "../core/continents";
+import { continentOf } from "../core/continents";
 import { allOpen, allShut } from "../core/fold";
 import { count } from "../core/format";
 import { isFiltering, type Hit, type Library, type Programmes } from "../core/library";
@@ -11,7 +11,8 @@ import type { Place, Trip } from "../model.gen";
 import { Asks } from "./asks";
 import { FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
 import { Links } from "./links";
-import { AreaAbout, areaLine, EditButton, Kinds, TripRow } from "./place";
+import { Editable, usePage } from "./fields/part";
+import { AreaAbout, areaLine, Kinds, Title, TripRow } from "./place";
 import { inTurn, Row, size, Tree, type Node } from "./tree";
 
 const pathLine = (lib: Library, p: Place) => lib.path(p).map((x) => x.name).join(" › ");
@@ -43,16 +44,22 @@ export function PlacesPage({ lib, area, list, found, open, last }: Props) {
     return <div className="page"><h1 className="unseen">Places</h1>{top.length > 0 && <SearchField />}
       {found ? <Results lib={lib} found={found} open={open} last={last} /> : <>{above}<WhatsOn lib={lib} />{note}
         {parts.map((c) => <section className="continent" key={c.name}>{named && <h4>{c.name}</h4>}<Tree {...tree} list={c.list} /></section>)}
-        {!top.length && <p className="quiet">No places yet.</p>}<Add /></>}</div>;
+        {!top.length && <p className="quiet">No places yet.</p>}<Add /><TurnedDown lib={lib} /></>}</div>;
   }
-  const trips = lib.tripsOf(area), code = area.countryCode && flag(area.countryCode);
-  return <div className="page"><div className="title"><h1>{code && <span className="flag">{code} </span>}{area.name}</h1><EditButton to={{ area: area.id }} /></div>
-    {!!area.otherNames?.length && <p className="under">{area.otherNames.join(", ")}</p>}{!lib.isArea(area) && <Kinds lib={lib} place={area} />}<p className="under">{areaLine(lib, area)}</p>
+  const trips = lib.tripsOf(area);
+  return <Editable id={area.id} key={area.id}><div className="page"><Title lib={lib} place={area} /><AreaKinds lib={lib} area={area} /><p className="under">{areaLine(lib, area)}</p>
     <Asks lib={lib} place={area} />
     {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section>}
     <AreaAbout lib={lib} area={area} />{above}<WhatsOn lib={lib} area={area} />{note}<Tree {...tree} list={list} within={area.id} />
-    {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Add area={area} /></div>;
+    {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Add area={area} /></div></Editable>;
 }
+/** That a country is a country needn't be said, unless it is to be changed. */
+function AreaKinds({ lib, area }: { lib: Library; area: Place }) { const { on, opened } = usePage(); return !lib.isArea(area) || on || opened.includes("categories") ? <Kinds lib={lib} place={area} /> : null; }
+
+/** What was rejected has its own list, and a quiet line to it only when there is something in it. */
+function TurnedDown({ lib }: { lib: Library }) { const n = lib.rejected().length; return n ? <button className="quiet-btn turned-down" onClick={() => go({ view: "rejected" })}><CircleSlash size={17} />Rejected ({n})</button> : null; }
+export const RejectedPage = ({ lib, open, last }: { lib: Library; open: (p: Place) => void; last?: string }) => <div className="page"><h1>Rejected</h1><p className="under">Kept with everything they have, and shown nowhere else.</p>
+  <div className="rows found">{lib.rejected().map((p) => <Row key={p.id} lib={lib} place={p} open={open} last={last} line={p.stateReason || pathLine(lib, p) || undefined} />)}</div>{!lib.rejected().length && <p className="quiet">Nothing is rejected.</p>}</div>;
 
 /** Every place with a programme, to see what is on: the link opens the programme, the name opens the place. */
 export const ProgrammesPage = ({ lib, area, list, open, last }: { lib: Library; area?: Place; list: Programmes[]; open: (p: Place) => void; last?: string }) => <div className="page"><h1>What's on{area && ` in ${area.name}`}</h1>

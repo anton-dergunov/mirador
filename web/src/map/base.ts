@@ -1,10 +1,10 @@
-// The map under the pins. For now it comes from OpenFreeMap, straight to the device; session 09 decides on the service and
-// adds maps stored on the device. Without internet the pins lie on a plain ground: that is normal, and never an error.
+// The map under the pins. For now it comes from OpenFreeMap, straight to the device; session 09 adds Protomaps
+// as the default, with a switch (D42), and maps stored on the device. Without internet the pins lie on a plain ground: that is normal, and never an error.
 import type { StyleSpecification } from "maplibre-gl";
 import type { Theme } from "../core/prefs";
 
 export type Look = Exclude<Theme, "auto">;
-const SERVICE = "https://tiles.openfreemap.org/styles/", styles: Record<Look, string> = { light: "positron", dark: "dark", contrast: "positron" };
+const SERVICE = "https://tiles.openfreemap.org/styles/", styles: Record<Look, string> = { light: "liberty", dark: "dark", contrast: "positron" };
 const ground: Record<Look, string> = { light: "#e9e5db", dark: "#23262b", contrast: "#ffffff" };
 const known = new Map<Look, StyleSpecification>();
 

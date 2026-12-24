@@ -12,13 +12,15 @@ import type { Spot } from "../map/MapView";
 import type { Place } from "../model.gen";
 import { useUpdateReady } from "../pwa";
 import { Divider } from "./divider";
-import { EditPage } from "./edit";
+import { AddPage } from "./add";
+import { edit, useEdited, useFields } from "./fields/part";
 import { FilterButton, useFilter, useSearch, useWide } from "./lists";
 import { PlacePage } from "./place";
-import { PlacesPage, ProgrammesPage, TripsPage, type Found } from "./places";
+import { PlacesPage, ProgrammesPage, RejectedPage, TripsPage, type Found } from "./places";
 import { QuestionPage } from "./question";
 import { SettingsPage } from "./settings";
 import { SignIn } from "./signin";
+import { Toast } from "./toast";
 import { inTurn, nodes } from "./tree";
 
 // The map is large, so the text never waits for it.
@@ -72,27 +74,31 @@ export function Shell() {
     return lib.children().flatMap((p) => { const below = lib.below(p.id), at = p.countryCode && (lib.at(p) ?? middle(lib, below)); return at ? [{ id: p.id, name: p.name, at, n: below.length }] : []; });
   }, [lib, tab, trip, area, place, found, view, filter]);
 
+  // Editing ends with the page, except on the way to the previous or the next place.
+  const edited = useEdited(), fields = useFields(), target = place ?? area;
+  useEffect(() => { if (edited && target?.id !== edited) edit(undefined); }, [target?.id]);
+
   const before = useRef(false); useEffect(() => { before.current = !!place; }, [place]);
   if (!replica.meta.token && !replica.meta.lastSync) return <SignIn />;
 
   /** Opens a place in the list it was tapped in, or an area as the new list. */
   const open = (p: Place) => { lastOpened = p.id; go(lib.holds(p) ? { area: p.id } : { area: listing && shown.includes(p) ? area?.id : undefined, place: p.id }); };
   const select = (id: string) => { if (tab === "trips" && !trip) return go({ view: "trips", trip: id }); const p = lib.places.get(id); if (p) open(p); };
-  const at = place && view === "home" ? shown.indexOf(place) : -1, step = (n: number) => { const p = shown[at + n]; if (p) { lastOpened = p.id; go({ area: w.area, place: p.id }, "replace"); } };
+  const at = place && view === "home" ? shown.indexOf(place) : -1, step = (n: number) => { const p = shown[at + n]; if (p) { lastOpened = p.id; if (edited) edit(p.id); go({ area: w.area, place: p.id }, "replace"); } };
 
-  const above = area && !place ? lib.parent(area) : area, form = w.place ? { place: w.place } : { area: w.area };
-  const up: Partial<Where> = view === "edit" ? form : view === "add" || view === "programmes" ? { area: w.area } : view === "home" && above ? { area: above.id } : {};
+  const above = area && !place ? lib.parent(area) : area;
+  const up: Partial<Where> = place?.state === "rejected" ? { view: "rejected" } : view === "add" || view === "programmes" ? { area: w.area } : view === "home" && above ? { area: above.id } : {};
   const top = tab === "trips" || (view === "home" && !w.area && !w.place), path = view !== "home" && view !== "programmes" ? [] : place ? lib.path(place) : area ? (view === "programmes" ? [...lib.path(area), area] : lib.path(area)) : [];
-  const target = place ?? area;
   const page = view === "settings" ? <SettingsPage lib={lib} /> : view === "question" ? <QuestionPage lib={lib} id={w.question ?? ""} key={w.question} />
     : tab === "trips" ? <TripsPage lib={lib} chosen={trip} /> : gone ? <div className="page"><p className="quiet">This place isn't there any more.</p></div>
-    : view === "add" ? <EditPage lib={lib} area={target} key={key} /> : view === "edit" && target ? <EditPage lib={lib} place={target} key={key} />
+    : view === "add" ? <AddPage lib={lib} area={target} key={key} /> : view === "rejected" ? <RejectedPage lib={lib} open={open} last={lastOpened} />
     : view === "programmes" ? <ProgrammesPage lib={lib} area={area} list={programmes} open={open} last={lastOpened} />
     : place ? <PlacePage lib={lib} place={place} open={open} /> : <PlacesPage lib={lib} area={area} list={list} found={found} open={open} last={lastOpened} />;
 
   const attention = lib.questions.length + replica.refused().length > 0 || ready || ["signedOut", "outdated", "replaced"].includes(status.state);
   const says = ["Settings and sync", waiting > 0 && `${waiting} waiting to be sent`, attention && "something to decide"].filter(Boolean).join(", ");
-  const withMap = prefs.map && browsing, way = wide ? "wide" : "narrow", split = track(way, prefs.split[way]), unplaced = place && !lib.at(place), leaf = !!place && browsing, keep = leaf ? undefined : tab === "trips" ? "trips" : key;
+  const withMap = prefs.map && browsing && (wide || !(edited || fields)),      // On a phone the field and the keyboard need the room.
+    way = wide ? "wide" : "narrow", split = track(way, prefs.split[way]), unplaced = place && !lib.at(place), leaf = !!place && browsing, keep = leaf ? undefined : tab === "trips" ? "trips" : key;
   return <div className={`shell ${way} ${withMap ? "with-map" : ""}`} style={{ "--split": split } as CSSProperties}>
     <header className="top"><nav className="tabs" aria-label="Main">
       <button aria-current={tab === "places" && view !== "settings" && view !== "question" ? "page" : undefined} onClick={() => goTab("places")}><MapPin size={18} />Places</button><button aria-current={tab === "trips" ? "page" : undefined} onClick={() => goTab("trips")}><Luggage size={18} />Trips</button></nav>
@@ -105,5 +111,6 @@ export function Shell() {
       <Scroll keep={keep} reveal={!leaf && before.current} key={leaf || !browsing ? key : "list"}>{page}</Scroll></main>
     {withMap && <aside className="map-side" aria-label="Map"><Guard><Suspense fallback={<div className="map" />}><MapView lib={lib} places={spots ? nothing : onMap} spots={spots} selected={place?.id} names={onMap.length < 25} look={look} size={`${way} ${split}`} frame={[tab, view, area?.id, trip?.id, JSON.stringify(filter), found?.text].join("|")} onSelect={select} /></Suspense></Guard>
       {unplaced && <p className="no-spot">{place.name} has no location yet</p>}<Divider key={way} way={way} /></aside>}
+    <Toast />
   </div>;
 }
