@@ -25,8 +25,9 @@ log = logging.getLogger("mirador")
 COOKIE = "mirador"
 CLI_AUTHOR = re.compile(r"^(agent|import)(:[A-Za-z0-9._-]{1,40})?$")
 PAIR_FAILURES_PER_10_MIN = 20
-# The app is all from here. Scripts can't be smuggled in through a note, and nothing can be sent elsewhere.
-CSP = ("default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; "
+# The app is all from here, and only the map's own data comes from OpenFreeMap (D36). Scripts can't be smuggled in
+# through a note, and nothing can be sent anywhere else.
+CSP = ("default-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; "
        "frame-ancestors 'none'")
 
 

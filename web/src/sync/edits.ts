@@ -2,7 +2,7 @@
 import type { Library } from "../core/library";
 import type { Place, Visit } from "../model.gen";
 import type { Replica } from "./replica";
-import { newId, same, type Edit, type Name, type Op, type Rec } from "./types";
+import { newId, same, settingId, type Edit, type Name, type Op, type Rec } from "./types";
 
 export function changed(now: Rec, values: Record<string, unknown>): Record<string, Edit> {
   return Object.fromEntries(Object.entries(values).filter(([k, v]) => !same(now[k], v)).map(([k, v]) => [k, { old: now[k] ?? null, new: v ?? null }]));
@@ -29,6 +29,13 @@ export async function addPlace(replica: Replica, fields: Partial<Place> & { name
   return id;
 }
 
+/** A setting for all devices. */
+export function setSetting(replica: Replica, key: string, value: unknown, name: string) {
+  const id = settingId(key), now = replica.get("settings", id) as Rec | undefined;
+  if (now && !now.deleted) return editRecord(replica, "settings", id, { value }, name);
+  return replica.commit(`${name}: set`, [{ op: "create", collection: "settings", id, fields: { key, value } }]);
+}
+
 /** Everything directly inside a record of a tree, whatever its state. */
 const inside = (records: Rec[], id: string) => records.filter((r) => !r.deleted && r.parentId === id);
 /** Deletes a record. What is inside it moves one level up, and is never deleted with it. */
@@ -41,7 +48,11 @@ export function removeOps(replica: Replica, collection: Name, id: string): Op[] 
 export const removePlace = (replica: Replica, p: Place) => replica.commit(`${p.name}: deleted`, removeOps(replica, "places", p.id));
 export const insideCount = (replica: Replica, id: string) => inside(replica.data().places as unknown as Rec[], id).length;
 
+/** A single visit that says nothing but "I was there". Only such a one may go with one tap. */
+export const onlyVisited = (list: Visit[]) => list.length === 1 && !list[0].date && !list[0].note && !list[0].tripId;
 export function setVisited(replica: Replica, lib: Library, p: Place, on: boolean) {
   if (on) return replica.commit(`${p.name}: visited`, [{ op: "create", collection: "visits", id: newId(), fields: { placeId: p.id } }]);
-  return replica.commit(`${p.name}: not visited`, lib.visitsOf(p).map((v: Visit): Op => ({ op: "delete", collection: "visits", id: v.id, seen: replica.seen("visits", v.id) })));
+  const visits = lib.visitsOf(p);
+  if (!onlyVisited(visits)) return Promise.reject(new Error("These visits have a date, a note or a trip, so they aren't removed."));
+  return replica.commit(`${p.name}: not visited`, visits.map((v: Visit): Op => ({ op: "delete", collection: "visits", id: v.id, seen: replica.seen("visits", v.id) })));
 }

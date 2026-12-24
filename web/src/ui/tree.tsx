@@ -1,0 +1,74 @@
+// The list of an area, as rows or tiles. Rows are an outline: areas and category groups fold in place.
+// Tiles show one level: an area is a tile that opens. A tap on a name opens it; the arrow before it only folds.
+import { ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
+import { flag } from "../core/continents";
+import { isOpen, type Folds } from "../core/fold";
+import { count as counted, duration, km, monthSpan } from "../core/format";
+import { isFiltering, type Filter, type Library } from "../core/library";
+import type { Category, Link, Place } from "../model.gen";
+import { Asking } from "./asks";
+import { CategoryIcon } from "./icons";
+import { Links } from "./links";
+import { Pic, RatingMark, VisitedMark } from "./pieces";
+
+export type Node = { kind: "area"; place: Place; kids: Node[]; count: number } | { kind: "group"; category?: Category; links: Link[]; kids: Node[]; count: number } | { kind: "leaf"; place: Place };
+
+/** What to show in an area (or at the top, without one): its areas first, then its places, grouped when there are many. With a filter only what fits is left. */
+export function nodes(lib: Library, area: string | undefined, filter: Filter, seen: string[] = []): Node[] {
+  const on = isFiltering(filter), places = lib.children(area);
+  const make = (p: Place): Node[] => {
+    const fits = !on || lib.matches(p, filter);
+    if (!lib.holds(p) || seen.includes(p.id)) return fits && !(on && lib.isArea(p)) ? [{ kind: "leaf", place: p }] : [];
+    const kids = nodes(lib, p.id, filter, [...seen, p.id]);
+    if (on && !kids.length) return fits && !lib.isArea(p) ? [{ kind: "leaf", place: p }] : [];
+    return [{ kind: "area", place: p, kids, count: on ? size(kids) : lib.below(p.id).length }];
+  };
+  const areas = places.filter(lib.isArea), rest = places.filter((p) => !lib.isArea(p)), groups = lib.groups(rest);
+  return [...areas.flatMap(make), ...(groups ? groups.flatMap(({ category, places }): Node[] => {
+    const kids = places.flatMap(make);
+    return kids.length ? [{ kind: "group", category, links: area ? lib.linksAbout(area, category?.id) : [], kids, count: size(kids) }] : [];
+  }) : rest.flatMap(make))];
+}
+export const size = (list: Node[]): number => list.reduce((n, x) => n + (x.kind === "leaf" ? 1 : x.count), 0);
+/** The places of a list in the order they stand in it, each once: for the map, and for the previous and the next one. */
+export const inTurn = (list: Node[]): Place[] => [...new Set(list.flatMap((n) => (n.kind === "leaf" ? [n.place] : inTurn(n.kids))))];
+
+const factsLine = (lib: Library, p: Place) => {
+  const s = lib.season(p);
+  return [duration(p.duration), p.distanceKm && km(p.distanceKm), p.ascentM && `${p.ascentM} m up`, s?.months?.length && monthSpan(s.months), p.locations?.[0]?.label].filter(Boolean).join(" · ");
+};
+const unformatted = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[#*_`]/g, "");
+/** What it is in a few words, or at least its kind, unless the heading above says that already. */
+const secondLine = (lib: Library, p: Place, under?: Category) => { const kind = lib.category(p); return unformatted(p.summary ?? p.note ?? "") || factsLine(lib, p) || (kind === under ? "" : (kind?.name ?? "")); };
+
+interface Props { lib: Library; list: Node[]; folds: Folds; toggle: (id: string) => void; layout: "rows" | "tiles"; open: (p: Place) => void; last?: string; within?: string; depth?: number; under?: Category }
+export function Tree(props: Props) {
+  const { lib, list, folds, toggle, layout, open, within = "top", depth = 0 } = props, out: ReactNode[] = [];
+  let run: Exclude<Node, { kind: "group" }>[] = [];
+  const flush = () => {
+    if (run.length) out.push(<div className={layout} key={`r${out.length}`}>{run.map((n) => (layout === "tiles" ? <Tile key={n.place.id} {...props} place={n.place} count={n.kind === "area" ? n.count : undefined} /> : <Row key={n.place.id} {...props} place={n.place} />))}</div>);
+    run = [];
+  };
+  for (const n of list) {
+    if (n.kind === "leaf" || (n.kind === "area" && layout === "tiles")) { run.push(n); continue; }
+    flush();
+    const area = n.kind === "area" ? n.place : undefined, category = n.kind === "group" ? n.category : area && lib.category(area), id = area ? `${within}/${area.id}` : `${within}:${category?.id ?? "none"}`, shown = isOpen(folds, id), name = area?.name ?? category?.name ?? "Other";
+    const label = <>{area?.countryCode ? <span className="flag">{flag(area.countryCode)}</span> : (!area || !lib.isArea(area)) && <CategoryIcon category={category} size={19} />}<span className="name">{name}</span><span className="n">{n.count}</span>{area && <Marks lib={lib} place={area} />}</>;
+    out.push(<section className={`node ${n.kind} ${area?.countryCode ? "country" : ""} d${Math.min(depth, 3)} ${shown ? "open" : "shut"}`} key={id}>
+      <div className={`head ${area && props.last === area.id ? "last" : ""}`}>{n.kids.length ? <button className="fold-it" aria-expanded={shown} aria-label={`${shown ? "Fold" : "Unfold"} ${name}`} onClick={() => toggle(id)}><ChevronDown className="chev" size={18} /></button> : <span className="fold-it" />}
+        {area ? <button className="open-it" data-id={area.id} onClick={() => open(area)}>{label}</button> : <button className="open-it" tabIndex={-1} onClick={() => toggle(id)}>{label}</button>}</div>
+      {shown && n.kids.length > 0 && <div className="kids">{n.kind === "group" && n.links.length > 0 && <Links links={n.links} few={3} />}<Tree {...props} list={n.kids} within={id} depth={depth + 1} under={n.kind === "group" ? n.category : undefined} /></div>}
+    </section>);
+  }
+  flush();
+  return <>{out}</>;
+}
+
+const Marks = ({ lib, place }: { lib: Library; place: Place }) => <span className="marks"><Asking lib={lib} place={place} /><RatingMark rating={lib.rating(place)} /><VisitedMark on={lib.visited(place)} /></span>;
+interface One { lib: Library; place: Place; open: (p: Place) => void; last?: string; under?: Category }
+/** `found` is the text that matched a search, when it wasn't the name. */
+export const Row = ({ lib, place: p, open, last, under, line = secondLine(lib, p, under), found }: One & { line?: string; found?: string }) => <button className={`row ${last === p.id ? "last" : ""}`} data-id={p.id} onClick={() => open(p)}>
+  <Pic lib={lib} place={p} /><span className="what"><span className="name">{p.name}</span>{line && <span className="line">{line}</span>}{found && <span className="line found-in">{unformatted(found)}</span>}</span><Marks lib={lib} place={p} /></button>;
+const Tile = ({ lib, place: p, open, last, under, count }: One & { count?: number }) => <button className={`tile ${last === p.id ? "last" : ""}`} data-id={p.id} onClick={() => open(p)}>
+  <Pic lib={lib} place={p} big /><span className="name">{p.name}</span><span className="line">{count !== undefined ? counted(count) : secondLine(lib, p, under)}</span><Marks lib={lib} place={p} /></button>;

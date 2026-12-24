@@ -1,6 +1,6 @@
 # Mirador: architecture
 
-How Mirador is built. Designed on 2026-12-23 in session 02. The server, its command line, deployment and backups exist since session 04, sync and the installable app since session 05 (both 2026-12-24). The records are in [data-model.md](data-model.md), the reasons in [decisions.md](decisions.md).
+How Mirador is built. Designed on 2026-12-23 in session 02. The server, its command line, deployment and backups exist since session 04, sync and the installable app since session 05, browsing since session 06 (all 2026-12-24). Anton checked sync, the question about two versions, an unreachable server and a restore on two devices. The records are in [data-model.md](data-model.md), the reasons in [decisions.md](decisions.md).
 
 ## Overview
 
@@ -142,21 +142,23 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 | `src/sync/replica.ts` | all records in memory, with the waiting changes on top of what the server confirmed |
 | `src/sync/engine.ts` | when to sync, one exchange at a time, also with several windows open |
 | `src/sync/edits.ts`, `questions.ts`, `restore.ts` | building a change, answering a question, what a restored server is missing |
-| `src/core/` | everything worked out from the records (`library.ts`), addresses, dates in words, the theme |
-| `src/ui/` | the screens |
+| `src/core/` | everything worked out from the records (`library.ts`: the tree, counts, seasons, filter, search), addresses, folding, dates in words, what a device remembers |
+| `src/ui/` | the screens. `shell.tsx` decides what the text shows, and gives the map the same places |
+| `src/map/` | the pins (`MapView.tsx`) and the map under them (`base.ts`). Loaded after the text, and stored for offline use like the rest of the app |
 | `src/pwa.ts` | installing and updating |
 
-- **`bin/mirador deploy` builds it on the laptop** and ships the files, so neither the server nor the image needs Node (D34). FastAPI serves them: hashed files are cached for good, `index.html` and the service worker never. A content security policy allows only the app's own files.
+- **`bin/mirador deploy` builds it on the laptop** and ships the files, so neither the server nor the image needs Node (D34). FastAPI serves them: hashed files are cached for good, `index.html` and the service worker never. A content security policy allows only the app's own files, and data from the map service.
 - **An edit form saves against what it opened with.** If another device changes the same field meanwhile, saving leads to a question and not to an overwrite.
 - **Start:** draw from the device's copy, then sync. No network before the first picture.
 - All records are held in memory while the app runs. Lists, filters, "near me" and search work on them. A tree of children, visits per place and the like are computed, not stored.
-- **Search** runs on the device, over names, notes, summaries, pages and links, in any script and without regard to accents (R31).
+- **Search** runs on the device, over everything written, in any script and without regard to accents (R31). It looks for parts of words and needs no library (D37). The text prepared for it is kept per record, so an edit prepares only what changed.
+- **The map comes from OpenFreeMap for now** (D36), straight to the device. The pins are drawn at once, and the map comes under them when the service answers; without internet they lie on a plain ground. Names are drawn with the device's own fonts. The service sees which parts of the map are looked at, and the app's address, but nothing about the places.
 - **IndexedDB can hang on iPhones** after long sleep, so every call has a time limit and the database is reopened, as in Rumbo.
 - The app asks for persistent storage after the first sync.
 - **Updates wait for a tap.** A new version downloads quietly, looked for when the app comes to the front and every hour.
 - **Being offline is not an error.** The Settings button shows a small number when changes have waited for more than four seconds, and a dot when something needs an answer.
 
-**Tests:** `npm test` runs the app's own sync code on several simulated devices against the real server, with random edits, lost answers and time offline, and checks that all devices end up equal and that every text ever typed can still be found. `npm run e2e` uses the built app in Chromium and WebKit, and saves pictures of every screen on every size of device in the three themes.
+**Tests:** `npm test` runs the app's own sync code on several simulated devices against the real server, with random edits, lost answers and time offline, and checks that all devices end up equal and that every text ever typed can still be found. `npm run e2e` uses the built app in Chromium and WebKit, browses on four sizes of screen, and saves pictures of every screen on every size of device in the three themes. The map service is played by the tests, which never ask the real one.
 
 ## Command line and agents
 
@@ -197,4 +199,3 @@ Restoring is one command, `bin/mirador restore NAME`: it saves the present datab
 ## Left to later sessions
 
 - Proposed changes to existing places, as opposed to new ones: a stored plan that isn't applied yet. Sessions 08 and 11.
-- Which search library: session 06.

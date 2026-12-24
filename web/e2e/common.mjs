@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as playwright from "playwright";
@@ -17,13 +17,36 @@ export function deadline(seconds, where) {
   setTimeout(() => { check(`took longer than ${seconds} s, at: ${where()}`, false); process.exit(1); }, seconds * 1000).unref();
   for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit(1));
 }
+/** Drawing the map needs the graphics chip; without it Chromium computes every picture slowly. */
+export const launch = (browser) => (browser === "chromium" ? { args: ["--use-angle=metal", "--enable-gpu"] } : {});
+/** The map service, played by the test: a sea, and nothing else. Tests never ask the real one. */
+export async function mapService(context, asked = []) {
+  const style = { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "sea", type: "background", paint: { "background-color": "#b9ccd3" } }] };
+  await context.route("https://tiles.openfreemap.org/**", (r) => { asked.push(r.request().url()); return r.fulfill({ json: style, headers: { "Access-Control-Allow-Origin": "*" } }); });
+  return asked;
+}
+export const sample = JSON.parse(readFileSync(join(import.meta.dirname, "../test/sample.json"), "utf8"));
+/** A request to the server, as the command line does it. */
+export async function ask(server, path, token, body) {
+  const r = await fetch(server.url + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body && JSON.stringify(body) }), json = await r.json();
+  if (!r.ok) throw new Error(`${path}: ${JSON.stringify(json).slice(0, 500)}`);
+  return json;
+}
+/** Puts the invented places on the server. */
+export async function fill(server) {
+  const { token } = await ask(server, "/api/pair", null, { code: server.code("laptop", "cli") }), order = ["categories", "places", "trips", "tripItems", "visits", "links", "pages"];
+  await ask(server, "/api/changes", token, { ops: order.flatMap((c) => sample[c].map(({ id, ...fields }) => ({ op: "create", collection: c, id, fields }))), message: "Invented sample", antonAsked: true });
+  return token;
+}
+
 /** One device: a browser profile on disk, so that the app can be closed and opened again. */
 export function device(browser, url, viewport, options = {}) {
   const directory = mkdtempSync(join(tmpdir(), "mirador-e2e-"));
   process.on("exit", () => rmSync(directory, { recursive: true, force: true, maxRetries: 3 }));
   const d = { url, errors: [], context: undefined, page: undefined };
   d.open = async (path = "/") => {
-    d.context = await playwright[browser].launchPersistentContext(directory, { viewport, ...options });
+    d.context = await playwright[browser].launchPersistentContext(directory, { viewport, ...launch(browser), ...options });
+    await mapService(d.context);
     d.context.setDefaultTimeout(10_000);
     const p = (d.page = d.context.pages()[0] ?? (await d.context.newPage()));
     p.on("pageerror", (e) => d.errors.push(e.message));

@@ -76,6 +76,12 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D35. Until the full import (session 14), the shape of the records may change freely.** The schema version goes up, the devices fetch everything again, and no conversions are written, because until then nothing in the database is irreplaceable. From session 14 on, a change of shape needs a conversion.
 
+**D36. Until session 09, the map comes from OpenFreeMap** (session 06). Provisional, so that the text has a map beside it, and Anton sees OpenFreeMap before choosing between it and Protomaps (D24). It needs no key. Only `web/src/map/base.ts` and one line of the server's content policy know about it.
+
+**D37. Search without a library** (session 06). It looks for the typed text inside words. Search libraries split texts into words at spaces, which fails for Chinese, Japanese and Thai, and a few thousand places are searched at once anyway. If misspelled words turn out to be a problem, a library can still help there.
+
+**D38. The number above which lists are grouped is shared by all devices** (session 06), as a record in `settings`. What concerns only the look (rows or tiles, the map, the border, the theme) stays on each device.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). Settled in session 09.

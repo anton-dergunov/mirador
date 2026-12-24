@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { date, dayDate, duration, monthSpan } from "./format";
-import { Library } from "./library";
+import { isOpen, allShut, toggled } from "./fold";
+import { Library, type Filter } from "./library";
+import { shareAt, track } from "./split";
+import { inTurn, nodes, type Node } from "../ui/tree";
 import { names, type Data } from "../sync/types";
 import { parse, tabOf, write } from "./nav";
 
@@ -39,7 +42,6 @@ describe("worked out, not stored", () => {
     const after = new Library({ ...data, visits: [...data.visits, { id: "v", placeId: item.placeId!, tripId: item.tripId }] });
     expect(lib.ticked(item)).toBe(false); expect(after.ticked(item)).toBe(true); expect(after.visited(named("Old Mill"))).toBe(true);
   });
-  it("finds words in any order, without regard to accents", () => expect(lib.search("havnen slottet")[0].name).toBe("Harbour Castle"));
   it("tells a trip's state from its dates", () => {
     const s = (d?: string) => lib.tripState({ id: "", name: "", date: d }, "2026-12-23");
     expect([s(), s("2026"), s("2026-12-20/2026-12-26"), s("2024-06-09"), s("2026-12")]).toEqual(["idea", "planned", "now", "done", "now"]);
@@ -50,4 +52,41 @@ it("writes dates and spans in words", () => {
   expect(dayDate("2024-01-13/2024-03-02", 3)).toMatch(/15 Jan/); expect(dayDate("2026", 1)).toBe("");
   expect([monthSpan([6, 7, 8]), monthSpan([1, 2, 12]), monthSpan([5, 9])]).toEqual(["Jun to Aug", "Dec to Feb", "May, Sep"]); expect(duration({ min: 1, unit: "d" })).toBe("1 day");
 });
-it("keeps the place in the address", () => { for (const h of ["#/", "#/area/a/place/b", "#/trips", "#/trip/t/place/b", "#/question/q", "#/edit/place/x", "#/add/area/a", "#/settings"]) expect(write(parse(h))).toBe(h); expect(["#/area/a", "#/trip/t/place/b"].map((h) => tabOf(parse(h)))).toEqual(["places", "trips"]); });
+it("keeps the place in the address", () => { for (const h of ["#/", "#/area/a/place/b", "#/trips", "#/trip/t/place/b", "#/question/q", "#/edit/place/x", "#/add/area/a", "#/settings", "#/programmes", "#/programmes/area/a", "#/trips/trip/t"]) expect(write(parse(h))).toBe(h); expect(["#/area/a", "#/trip/t/place/b"].map((h) => tabOf(parse(h)))).toEqual(["places", "trips"]); });
+
+describe("search", () => {
+  const found = (text: string) => lib.search(text).map((h) => h.place.name);
+  it("finds words in any order, without regard to accents", () => expect(found("havnen slottet")[0]).toBe("Harbour Castle"));
+  it("works in every script, also in the middle of a word", () => { for (const [text, name] of [["sorkyst", "Sørkyst"], ["straedet", "Strædet Cinema"], ["моря", "Кафе у моря"], ["の庭", "灯台の庭"], ["CASTLE", "Harbour Castle"]]) expect(found(text)[0]).toBe(name); });
+  it("puts names first, and says where else something was found", () => {
+    expect(lib.search("harbour")[0]).toEqual({ place: named("Harbour Castle") });
+    expect(lib.search("tapestry")).toEqual([{ place: named("Harbour Castle"), where: "Link", text: "The story of the tapestry" }]);
+    expect(lib.search("07:40")[0]).toMatchObject({ place: { name: "Lower Lakes" }, where: "Text" }); expect(lib.search("in bloom")[0].where).toBe("Visit"); expect(lib.search("tue to sun")[0].where).toBe("Details");
+  });
+  it("narrows by the area's name, which alone finds only the area", () => { expect(found("cafe norland").length).toBeGreaterThan(10); expect(found("castle osterland")).toEqual([]); expect(found("norland")).toEqual(["Norland"]); });
+  it("sees an edit", () => { const p = { ...named("Old Mill"), note: "Bring a torch." }; expect(lib.search("torch")).toHaveLength(0); expect(new Library({ ...data, places: data.places.map((x) => (x.id === p.id ? p : x)) }).search("torch")[0].where).toBe("My note"); });
+  it("finds trips by their name and by what is in them", () => { expect(lib.searchTrips("lakes")).toHaveLength(1); expect(lib.searchTrips("steamer noon")).toHaveLength(1); expect(lib.searchTrips("nothing like it")).toHaveLength(0); });
+});
+describe("lists", () => {
+  const capital = named("Capital & Nearby").id, lakes = named("Lower Lakes").id, names = (f: Filter, area?: string) => inTurn(nodes(lib, area, f)).map((p) => p.name);
+  it("keeps what fits a filter, wherever it is", () => { expect(names({ rating: 5 })).toEqual(["Harbour Castle"]); expect(names({ rating: 4 })).toEqual(["Harbour Castle", "灯台の庭"]); expect(names({ visited: "yes" })).toEqual(["Harbour Castle"]); });
+  it("takes the season from the area", () => { expect(names({ season: true })).toEqual(["Hill Farm", "灯台の庭"]); expect(new Library(data, 30, 1).matches(named("Hill Farm"), { season: true })).toBe(false); });
+  it("narrows a broad type to its categories, and leaves other types alone", () => {
+    const f: Filter = { groups: ["Nature", "Sights"], categories: ["cgardens0000000"] }, list = names(f); expect(list).toContain("灯台の庭"); expect(list).toContain("The Tin Museum"); expect(list).not.toContain("Old Mill");
+  });
+  it("puts links about a category above its places, and nowhere twice", () => {
+    const group = nodes(lib, capital, {}).find((n) => n.kind === "group" && n.category?.name === "Cafes") as Extract<Node, { kind: "group" }>;
+    expect(group.links.map((l) => l.title)).toEqual(["Ten cafes by the water"]); expect(lib.linksLeft(capital)).toEqual([]);
+    expect(new Library(data, 0).linksLeft(capital)).toHaveLength(1);
+  });
+  it("groups by the number in the settings", () => {
+    const with_ = (value: number) => new Library({ ...data, settings: [{ id: "groupabove00000", key: "groupAbove", value }] }).groups(lib.children(lakes));
+    expect(new Library(data).groupAbove).toBe(30); expect(with_(2)).toBeDefined(); expect(with_(10)).toBeUndefined(); expect(with_(0)).toBeUndefined();
+  });
+  it("goes through programmes, everywhere or in one area", () => {
+    expect(lib.programmes().map((g) => [g.area?.name, g.places.map((x) => x.place.name)])).toEqual([["Capital & Nearby", ["Quay Theatre"]], ["Sørkyst", ["Strædet Cinema"]]]);
+    expect(lib.programmes(named("Sørkyst"))).toHaveLength(1); expect(lib.programmes(named("Lower Lakes"))).toHaveLength(0);
+  });
+});
+it("folds single headings on top of a list that is open or shut", () => { const f = toggled(allShut, "a"); expect([isOpen(f, "a"), isOpen(f, "b"), isOpen(toggled(f, "a"), "a")]).toEqual([true, false, false]); });
+it("leaves room on both sides of the border", () => { expect(shareAt("wide", 10, 1000)).toBe(0.3); expect(shareAt("wide", 990, 1000)).toBe(0.8); expect(shareAt("narrow", 400, 800)).toBe(0.5); expect(track("wide", undefined)).toBeUndefined(); });

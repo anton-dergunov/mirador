@@ -887,6 +887,72 @@
    ],
    "position": 50,
    "parentId": "norland00000000"
+  },
+  {
+   "id": "sorkyst00000000",
+   "name": "Sørkyst",
+   "categoryIds": [
+    "cregion00000000"
+   ],
+   "parentId": "norland00000000",
+   "summary": "The coast in the south, with small harbours.",
+   "position": 51
+  },
+  {
+   "id": "kafe00000000000",
+   "name": "Кафе у моря",
+   "categoryIds": [
+    "ccafes000000000"
+   ],
+   "parentId": "sorkyst00000000",
+   "otherNames": [
+    "The Cafe by the Sea"
+   ],
+   "position": 52
+  },
+  {
+   "id": "garden000000000",
+   "name": "灯台の庭",
+   "categoryIds": [
+    "cgardens0000000"
+   ],
+   "parentId": "sorkyst00000000",
+   "otherNames": [
+    "Lighthouse Garden"
+   ],
+   "rating": 4,
+   "locations": [
+    {
+     "lat": 58.1,
+     "lon": 7.9,
+     "precision": "approximate"
+    }
+   ],
+   "season": {
+    "months": [
+     5,
+     6,
+     7
+    ]
+   },
+   "position": 53
+  },
+  {
+   "id": "straedet0000000",
+   "name": "Strædet Cinema",
+   "categoryIds": [
+    "ctheatres000000"
+   ],
+   "parentId": "sorkyst00000000",
+   "locations": [
+    {
+     "lat": 58.12,
+     "lon": 7.95,
+     "label": "Old Town",
+     "precision": "approximate"
+    }
+   ],
+   "position": 54
   }
  ],
  "links": [
@@ -904,9 +970,30 @@
    "url": "https://example.org/cafes",
    "title": "Ten cafes by the water",
    "kind": "article"
+  },
+  {
+   "id": "l30000000000000",
+   "placeId": "straedet0000000",
+   "url": "https://example.org/films",
+   "title": "Films this week",
+   "kind": "programme"
+  },
+  {
+   "id": "l40000000000000",
+   "placeId": "castle000000000",
+   "url": "https://example.org/tapestry",
+   "title": "The story of the tapestry",
+   "kind": "article"
   }
  ],
- "pages": [],
+ "pages": [
+  {
+   "id": "page00000000000",
+   "placeId": "lakes0000000000",
+   "title": "Ferry timetable",
+   "body": "The **first ferry** leaves at 07:40.\n\n| From | To |\n|---|---|\n| North pier | South pier |"
+  }
+ ],
  "pictures": [],
  "routes": [],
  "visits": [

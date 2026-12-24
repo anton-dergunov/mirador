@@ -9,9 +9,9 @@ import type { Place } from "../model.gen";
 import { CategoryIcon, groupColour } from "./icons";
 
 /** The flag of a country, or the icon of a place's category. Pictures come in session 10. */
-export function Pic({ lib, place }: { lib: Library; place: Place }) {
+export function Pic({ lib, place, big }: { lib: Library; place: Place; big?: boolean }) {
   const c = lib.category(place), code = place.countryCode;
-  return <span className="pic none" style={{ "--c": `light-dark(${groupColour(c?.group)}, ${groupColour(c?.group, true)})` } as CSSProperties}>{code && flag(code) ? <span className="flag">{flag(code)}</span> : <CategoryIcon category={c} size={20} />}</span>;
+  return <span className="pic none" style={{ "--c": `light-dark(${groupColour(c?.group)}, ${groupColour(c?.group, true)})` } as CSSProperties}>{code && flag(code) ? <span className="flag">{flag(code)}</span> : <CategoryIcon category={c} size={big ? 44 : 20} />}</span>;
 }
 /** Filled stars only. A place that isn't rated shows nothing, because that says nothing about it. */
 export const RatingMark = ({ rating, size = 13 }: { rating?: Rating; size?: number }) => rating ? <span className="rating" role="img" aria-label={`${rating} of 5 stars`}>
@@ -24,13 +24,13 @@ export const Stars = ({ value, set }: { value?: Rating; set: (r?: Rating) => voi
 const escape = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const md = new Marked({ gfm: true, breaks: true, renderer: { html: ({ text }) => escape(text), image: ({ text }) => escape(text) } });
 /** Formatted text. A link to place:ID opens that place; anything that isn't a web address is shown as text. */
-export function Text({ children }: { children: string }) {
+export function Text({ children, inline }: { children: string; inline?: boolean }) {
   const click = (e: MouseEvent) => {
     const href = (e.target as Element).closest("a")?.getAttribute("href"); if (!href?.startsWith("place:")) return;
-    e.preventDefault(); go({ place: href.slice(6) });
+    e.preventDefault(); e.stopPropagation(); go({ place: href.slice(6) });
   };
-  const safe = (md.parse(children) as string).replace(/<a href="(?!https?:|place:)[^"]*"/g, "<a").replaceAll('<a href="http', '<a target="_blank" rel="noreferrer" href="http');
-  return <div className="text" onClick={click} dangerouslySetInnerHTML={{ __html: safe }} />;
+  const safe = ((inline ? md.parseInline(children) : md.parse(children)) as string).replace(/<a href="(?!https?:|place:)[^"]*"/g, "<a").replaceAll('<a href="http', '<a target="_blank" rel="noreferrer" href="http');
+  return inline ? <span className="text" onClick={click} dangerouslySetInnerHTML={{ __html: safe }} /> : <div className="text" onClick={click} dangerouslySetInnerHTML={{ __html: safe }} />;
 }
 
 /** Runs something that is stored on the device. While it runs the buttons rest; if it fails, the reason is shown and nothing is lost. */

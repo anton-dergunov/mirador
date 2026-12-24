@@ -16,13 +16,40 @@ const inOrder = <T extends { position?: number; createdAt?: string | null; id: s
   live(list).sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || (a.createdAt ?? "9").localeCompare(b.createdAt ?? "9") || a.id.localeCompare(b.id));
 const none: never[] = [];
 
-/** `groups` are broad types; `categories` narrow the groups they belong to. */
-export interface Filter { visited?: "yes" | "no"; rating?: Rating; groups?: string[]; categories?: string[]; text?: string }
-export const isFiltering = (f: Filter) => !!(f.visited || f.rating || f.groups?.length || f.text?.trim());
+/** `groups` are broad types; `categories` narrow the groups they belong to. `season`: only what is in season now. */
+export interface Filter { visited?: "yes" | "no"; rating?: Rating; groups?: string[]; categories?: string[]; season?: boolean }
+export const isFiltering = (f: Filter) => !!(f.visited || f.rating || f.groups?.length || f.season);
 
-export const plain = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+const letters: Record<string, string> = { ø: "o", ł: "l", đ: "d", ð: "d", ß: "ss", æ: "ae", œ: "oe", ı: "i", þ: "th" };
+/** For comparing: without accents and capitals, also for the letters that Unicode doesn't take apart. */
+export const plain = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[øłđðßæœıþ]/g, (c) => letters[c]);
 
 export interface Group { category?: Category; places: Place[] }
+/** A place that was found. When it wasn't by its name, `where` and `text` say what matched. */
+export interface Hit { place: Place; where?: string; text?: string }
+export interface Programmes { area?: Place; places: { place: Place; links: Link[] }[] }
+
+export const GROUP_ABOVE = 30;
+/** The number above which a list groups itself, shared by all devices. 0 stands for never. */
+export function groupNumber(data: Data): number {
+  const n = data.settings.find((s) => s.key === "groupAbove" && !s.deleted)?.value;
+  return typeof n === "number" && n >= 0 ? n : GROUP_ABOVE;
+}
+
+/** What can be searched, by where it stands. Kept for as long as the record is the same, so an edit doesn't prepare everything again. */
+interface Part { where: string; text: string; plain: string }
+const prepared = new WeakMap<object, Part[]>();
+function parts(record: object, make: () => [string, string | null | undefined][]): Part[] {
+  const known = prepared.get(record); if (known) return known;
+  const list = make().flatMap(([where, text]) => (text ? [{ where, text, plain: plain(text) }] : []));
+  prepared.set(record, list);
+  return list;
+}
+/** The words around the one that was found. */
+function around(text: string, word: string): string {
+  const line = text.split("\n").find((l) => plain(l).includes(word)) ?? text, words = line.trim().split(/\s+/), at = words.findIndex((w) => plain(w).includes(word));
+  return at > 5 ? `… ${words.slice(at - 3).join(" ")}` : words.join(" ");
+}
 
 export class Library {
   readonly places = new Map<string, Place>();
@@ -35,7 +62,7 @@ export class Library {
   private items: Map<string, TripItem[]>; private byId = new Map<string, Trip>();
   private belowCache = new Map<string, Place[]>();
 
-  constructor(readonly data: Data, readonly groupAbove = 30, readonly month = new Date().getMonth() + 1) {
+  constructor(readonly data: Data, readonly groupAbove = groupNumber(data), readonly month = new Date().getMonth() + 1) {
     this.categories = new Map(inOrder(data.categories).map((c) => [c.id, c]));
     const all = inOrder(data.places);
     for (const p of all) this.places.set(p.id, p);
@@ -99,10 +126,24 @@ export class Library {
 
   /** A long list groups itself by first category; a short one stays as it is. */
   groups(places: Place[]): Group[] | undefined {
-    if (places.length <= this.groupAbove) return undefined;
+    if (!this.groupAbove || places.length <= this.groupAbove) return undefined;
     const groups = by(places, (p) => p.categoryIds?.[0] ?? "none");
     return [...this.categories.values()].filter((c) => groups.has(c.id)).map((category): Group => ({ category, places: groups.get(category.id)! }))
       .concat(groups.has("none") ? [{ places: groups.get("none")! }] : []);
+  }
+
+  /** The groups that an area's list shows, whatever is filtered. Its links about one of these stand there. */
+  private groupsIn = (area: string) => new Set(this.groups(this.children(area).filter((p) => !this.isArea(p)))?.map((g) => g.category?.id));
+  linksAbout = (area: string, category?: string): Link[] => (category ? this.linksOf(area).filter((l) => l.categoryId === category) : none);
+  /** The links that no group of the list shows. */
+  linksLeft(area: string): Link[] { const shown = this.groupsIn(area); return this.linksOf(area).filter((l) => !l.categoryId || !shown.has(l.categoryId)); }
+  /** Every programme to look through, by the area the place is in. */
+  programmes(within?: Place): Programmes[] {
+    const inside = within && new Set([within, ...this.below(within.id)]);
+    const found = [...this.places.values()].filter((p) => !p.state && (!inside || inside.has(p) || this.path(p).includes(within!)))
+      .map((place) => ({ place, links: this.linksOf(place.id).filter((l) => l.kind === "programme") })).filter((x) => x.links.length);
+    const name = (p?: Place) => (p ? [...this.path(p), p].map((x) => x.name).join(" ") : "\uffff");
+    return [...by(found, (x) => x.place.parentId || "top")].map(([id, places]) => ({ area: this.places.get(id), places })).sort((a, b) => name(a.area).localeCompare(name(b.area)));
   }
 
   // ---- one place
@@ -175,15 +216,48 @@ export class Library {
     if (f.visited && this.visited(p) !== (f.visited === "yes")) return false;
     if (f.rating && (this.rating(p) ?? 0) < f.rating) return false;
     if (f.groups?.length && !p.categoryIds?.some((c) => this.wanted(c, f))) return false;
-    const text = plain(f.text?.trim() ?? "");
-    return !text || text.split(/\s+/).every((w) => plain([p.name, ...(p.otherNames ?? none), p.summary, p.note].join(" ")).includes(w));
+    return !f.season || this.inSeason(p);
   }
-  /** Places first whose name starts with the text, then names, then the rest. */
-  search(text: string): Place[] {
-    const t = plain(text.trim());
-    if (!t) return none;
-    const score = (p: Place) => { const n = plain(p.name); return n.startsWith(t) ? 0 : n.includes(t) ? 1 : 2; };
-    return [...this.places.values()].filter((p) => !p.state && this.matches(p, { text })).sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
+  /** Everything written about a place, its name first. */
+  private written(p: Place): Part[] {
+    return [
+      ...parts(p, () => [["", p.name], ["", p.otherNames?.join(", ")], ["My note", p.note], ["Description", p.summary],
+        ...Object.values(p.facts ?? {}).map((f): [string, string] => ["Details", f.text]), ["Location", p.locations?.flatMap((l) => [l.label, l.address]).filter(Boolean).join(", ")], ["Season", p.season?.text]]),
+      ...(p.categoryIds ?? none).flatMap((id) => { const c = this.categories.get(id); return c ? parts(c, () => [["Category", c.name]]) : []; }),
+      ...this.linksOf(p.id).flatMap((l) => parts(l, () => [["Link", l.title], ["Link", l.note], ["Link", l.url]])),
+      ...this.pagesOf(p.id).flatMap((x) => parts(x, () => [["Text", x.title], ["Text", x.body]])),
+      ...(this.visits.get(p.id) ?? none).flatMap((v) => parts(v, () => [["Visit", v.note]])),
+    ];
+  }
+  /** All words have to be there, in any order. The name of an area helps to narrow ("castle norland"), but alone it finds only itself.
+   *  Names that start with the text come first, then other names, then the rest. */
+  search(text: string): Hit[] {
+    const whole = plain(text.trim()), words = whole.split(/\s+/);
+    if (!whole) return none;
+    const hits: { hit: Hit; score: number }[] = [];
+    for (const place of this.places.values()) {
+      if (place.state) continue;
+      const own = this.written(place), missing = words.filter((w) => !own.some((x) => x.plain.includes(w)));
+      if (missing.length === words.length) continue;
+      if (missing.length) { const above = plain(this.path(place).map((x) => x.name).join(" ")); if (!missing.every((w) => above.includes(w))) continue; }
+      const names = own.filter((x) => !x.where), others = words.filter((w) => !missing.includes(w) && !names.some((x) => x.plain.includes(w)));
+      // The text that says most of what was asked for.
+      let part: Part | undefined, most = 0;
+      if (others.length) for (const x of own) { const n = others.filter((w) => x.plain.includes(w)).length; if (n > most) { part = x; most = n; } }
+      const longest = part && others.filter((w) => part!.plain.includes(w)).sort((a, b) => b.length - a.length)[0];
+      hits.push({ hit: part ? { place, where: part.where, text: around(part.text, longest!) } : { place }, score: part ? 3 : names[0].plain.startsWith(whole) ? 0 : names[0].plain.includes(whole) ? 1 : 2 });
+    }
+    return hits.sort((a, b) => a.score - b.score || a.hit.place.name.localeCompare(b.hit.place.name)).map((x) => x.hit);
+  }
+  searchTrips(text: string): Trip[] {
+    const words = plain(text.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) return none;
+    const written = (t: Trip) => {
+      const out = [t.name, t.note]; const walk = (id: string) => { for (const i of this.itemsOf(id)) { out.push(i.text, i.note); walk(i.id); } };
+      walk(t.id);
+      return plain(out.filter(Boolean).join("\n"));
+    };
+    return this.trips.filter((t) => { const all = written(t); return words.every((w) => all.includes(w)); });
   }
 }
 

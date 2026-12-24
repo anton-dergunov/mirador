@@ -14,6 +14,7 @@ Covers: R21, R22, R34, R50 to R57. Read: "Visit", "Trip" and "Dates" in [../docs
 - [ ] Approximate dates: year, season, month or day, a span, "about", or none.
 
 **Trips**
+- [ ] The trip's page, from the mockup (`prototype/src/ui/trip.tsx`). Since 06 a tapped trip, in the list, on a place or in search, only marks it in the list and shows its places on the map: `TripsPage` in `web/src/ui/places.tsx`.
 - [ ] Trips with and without dates; planned, under way, done, worked out from the dates.
 - [ ] The outline: options, days, headings with nights, places and plain lines, folded and moved freely.
 - [ ] Put places into a trip from a list, from the map, or from "nearby".

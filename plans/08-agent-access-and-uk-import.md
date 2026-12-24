@@ -6,6 +6,10 @@ A coding agent can work with the data safely, and the UK notes are in the app, s
 
 Covers: R58, R59, R67 to R73. Read: "For the import" in [../docs/data-model.md](../docs/data-model.md#for-the-import), "Command line and agents" in [../docs/architecture.md](../docs/architecture.md), the samples and `leftovers.md` in `private/samples/`, and Watchlist's plan files and its guide for agents, listed in [../docs/references.md](../docs/references.md).
 
+## First: remove the test data of session 06
+
+The live database holds 888 records from the mockup (461 places, without pictures), loaded as one change so that browsing could be tried. They are not the import. Agree the list of categories first if it helps to see it in the app, then remove them: `bin/mirador undo ir9japkh6weqwhu --author import --anton-asked`. If they were edited meanwhile, the undo leaves the edited fields alone and says so; then restore the empty database instead: `bin/mirador restore mirador-20261224T180044Z-manual-s1.db`, and choose "Use the server's version" on each device. Ask Anton before either whether anything typed since then should be kept.
+
 ## Steps
 
 **Agent access**

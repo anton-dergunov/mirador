@@ -1,69 +1,71 @@
-// Areas, places and trips, in a plain form. Session 06 brings folding, tiles, filters and search.
-import { CircleCheck, GitFork, MapPinPlus, Pencil } from "lucide-react";
-import { replica } from "../app";
+// The lists: all countries, what is in one area, what a search found, what is on, and the trips.
+import { CalendarDays, MapPinPlus } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { continentOf, flag } from "../core/continents";
-import { count, date, duration, host, monthSpan } from "../core/format";
-import type { Library } from "../core/library";
+import { allOpen, allShut } from "../core/fold";
+import { count } from "../core/format";
+import { isFiltering, type Hit, type Library, type Programmes } from "../core/library";
 import { go } from "../core/nav";
-import type { Conflict, Place } from "../model.gen";
-import { fieldName, setVisited } from "../sync/edits";
-import { linkIcon, linkKind } from "./icons";
-import { Pic, RatingMark, Text, useAction, VisitedMark } from "./pieces";
-import { recordName } from "./words";
+import { usePrefs } from "../core/prefs";
+import type { Place, Trip } from "../model.gen";
+import { Asks } from "./asks";
+import { FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
+import { Links } from "./links";
+import { AreaAbout, areaLine, EditButton, Kinds, TripRow } from "./place";
+import { inTurn, Row, size, Tree, type Node } from "./tree";
 
-/** Questions about a place, or about something that belongs to it. */
-const about = (lib: Library, p: Place): Conflict[] => lib.questions.filter((q) => q.recordId === p.id || (lib.record(q.collection, q.recordId) as { placeId?: string } | undefined)?.placeId === p.id);
-export const questionLine = (lib: Library, q: Conflict) => (q.kind === "delete" ? `${recordName(lib, q.collection, q.recordId)}: delete or keep?` : `${recordName(lib, q.collection, q.recordId)}: two versions of the ${fieldName(q.field)}`);
-export const Ask = ({ lib, q }: { lib: Library; q: Conflict }) => <button className="ask" onClick={() => go({ view: "question", question: q.id })}><GitFork size={19} /><span>{questionLine(lib, q)}</span><b>Choose</b></button>;
-const Asks = ({ lib, place }: { lib: Library; place: Place }) => { const list = about(lib, place); return list.length ? <div className="asks">{list.map((q) => <Ask key={q.id} lib={lib} q={q} />)}</div> : null; };
-
-function Row({ lib, place }: { lib: Library; place: Place }) {
-  const holds = lib.holds(place), line = holds ? count(lib.below(place.id).length) : (place.note ?? place.summary ?? lib.category(place)?.name)?.split("\n")[0];
-  return <button className="row" onClick={() => go(holds ? { area: place.id } : { place: place.id })}><Pic lib={lib} place={place} /><span className="what"><span className="name">{place.name}</span>{line && <span className="line">{line}</span>}</span>
-    <span className="marks">{about(lib, place).length > 0 && <span className="asking" role="img" aria-label="Has a question"><GitFork size={16} /></span>}<RatingMark rating={lib.rating(place)} /><VisitedMark on={lib.visited(place)} /></span></button>;
-}
-const Rows = ({ lib, list }: { lib: Library; list: Place[] }) => <div className="rows">{list.map((p) => <Row key={p.id} lib={lib} place={p} />)}</div>;
-
-export function PlacesPage({ lib }: { lib: Library }) {
-  const top = lib.top();
-  return <div className="page"><h1 className="unseen">Places</h1>
-    {top.map((c) => <section className="continent" key={c.name}>{(top.length > 1 || continentOf(c.places[0].countryCode) !== "Elsewhere") && <h4>{c.name}</h4>}<Rows lib={lib} list={c.places} /></section>)}
-    {!top.length && <p className="quiet">No places yet.</p>}
-    <div className="actions end"><button className="btn" onClick={() => go({ view: "add" })}><MapPinPlus size={18} />Add a place</button></div></div>;
+const pathLine = (lib: Library, p: Place) => lib.path(p).map((x) => x.name).join(" › ");
+const Add = ({ area }: { area?: Place }) => <div className="actions end"><button className="btn" onClick={() => go({ view: "add", area: area?.id })}><MapPinPlus size={18} />{area ? "Add a place here" : "Add a place"}</button></div>;
+/** Shown only where there is a programme to look at. */
+function WhatsOn({ lib, area }: { lib: Library; area?: Place }) {
+  const n = lib.programmes(area).reduce((sum, g) => sum + g.places.length, 0);
+  return n ? <button className="quiet-btn whats-on" onClick={() => go({ view: "programmes", area: area?.id })}><CalendarDays size={17} />What's on at {count(n)}</button> : null;
 }
 
-function Details({ lib, place }: { lib: Library; place: Place }) {
-  const { note, summary, facts } = place, links = lib.linksOf(place.id), season = lib.season(place);
-  const glance = [["Takes", duration(place.duration)], ["Season", season && [monthSpan(season.months), season.text].filter(Boolean).join(": ")], ["Distance", place.distanceKm && `${place.distanceKm} km`]].filter(([, v]) => v);
-  return <>
-    {note && <div className="my-note"><h4>My note</h4><Text>{note}</Text></div>}
-    {summary && <Text>{summary}</Text>}
-    {glance.length > 0 && <dl className="glance">{glance.map(([k, v]) => <div key={k as string}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
-    {links.length > 0 && <ul className="links">{links.map((l) => { const kind = l.kind ?? "other", I = linkIcon[kind]; return <li key={l.id}><a href={l.url} target="_blank" rel="noreferrer"><I size={18} /><span><b>{l.title ?? host(l.url)}</b><small>{linkKind[kind]}, {host(l.url)}</small></span></a></li>; })}</ul>}
-    {facts && Object.keys(facts).length > 0 && <dl className="facts">{Object.entries(facts).map(([k, f]) => <div key={k}><dt>{k}</dt><dd>{f.text}</dd></div>)}</dl>}
-  </>;
+export interface Found { text: string; hits: Hit[]; trips: Trip[] }
+const MOST = 100;
+function Results({ lib, found, open, last }: { lib: Library; found: Found; open: (p: Place) => void; last?: string }) {
+  const { hits, trips, text } = found;
+  return <><FilterNote lib={lib} shown={hits.length} />
+    <div className="rows found">{hits.slice(0, MOST).map(({ place, where, text }) => <Row key={place.id} lib={lib} place={place} open={open} last={last} line={pathLine(lib, place) || lib.category(place)?.name} found={text && `${where}: ${text}`} />)}</div>
+    {hits.length > MOST && <p className="quiet">The first {MOST} of {hits.length}. Another word narrows it down.</p>}
+    {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section>}
+    {!hits.length && !trips.length && <p className="quiet">Nothing found for “{text}”.</p>}</>;
 }
 
-export function AreaPage({ lib, area }: { lib: Library; area: Place }) {
-  return <div className="page"><div className="title"><h1>{area.countryCode && flag(area.countryCode) && <span className="flag">{flag(area.countryCode)} </span>}{area.name}</h1><button className="btn" onClick={() => go({ view: "edit", area: area.id })}><Pencil size={17} />Edit</button></div>
-    <p className="under">{count(lib.below(area.id).length)}</p>
-    <div className="place-body"><Asks lib={lib} place={area} /><Details lib={lib} place={area} /></div>
-    <Rows lib={lib} list={lib.children(area.id)} />
-    <div className="actions end"><button className="btn" onClick={() => go({ view: "add", area: area.id })}><MapPinPlus size={18} />Add a place here</button></div></div>;
+interface Props { lib: Library; area?: Place; list: Node[]; found?: Found; open: (p: Place) => void; last?: string }
+export function PlacesPage({ lib, area, list, found, open, last }: Props) {
+  const { layout } = usePrefs(), filtering = isFiltering(useFilter()), f = useFolding(area?.id ?? "top", area && !list.some((n) => n.kind === "area") ? allOpen : allShut);
+  const tree = { lib, folds: f.folds, toggle: f.toggle, layout, open, last }, foldable = list.some((n) => n.kind === "group" || (n.kind === "area" && layout === "rows" && n.kids.length > 0));
+  const above = list.length > 0 && <ListTools folds={foldable ? f.folds : undefined} setAll={f.setAll} />, note = <FilterNote lib={lib} shown={inTurn(list).length || size(list)} />;
+  if (!area) {
+    const top = lib.top(), parts = top.map((c) => ({ ...c, list: c.places.flatMap((p) => list.filter((n) => n.kind !== "group" && n.place === p)) })).filter((c) => c.list.length), named = top.length > 1 || (!!top[0] && continentOf(top[0].places[0].countryCode) !== "Elsewhere");
+    return <div className="page"><h1 className="unseen">Places</h1>{top.length > 0 && <SearchField />}
+      {found ? <Results lib={lib} found={found} open={open} last={last} /> : <>{above}<WhatsOn lib={lib} />{note}
+        {parts.map((c) => <section className="continent" key={c.name}>{named && <h4>{c.name}</h4>}<Tree {...tree} list={c.list} /></section>)}
+        {!top.length && <p className="quiet">No places yet.</p>}<Add /></>}</div>;
+  }
+  const trips = lib.tripsOf(area), code = area.countryCode && flag(area.countryCode);
+  return <div className="page"><div className="title"><h1>{code && <span className="flag">{code} </span>}{area.name}</h1><EditButton to={{ area: area.id }} /></div>
+    {!!area.otherNames?.length && <p className="under">{area.otherNames.join(", ")}</p>}{!lib.isArea(area) && <Kinds lib={lib} place={area} />}<p className="under">{areaLine(lib, area)}</p>
+    <Asks lib={lib} place={area} />
+    {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section>}
+    <AreaAbout lib={lib} area={area} />{above}<WhatsOn lib={lib} area={area} />{note}<Tree {...tree} list={list} within={area.id} />
+    {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Add area={area} /></div>;
 }
 
-export function PlacePage({ lib, place }: { lib: Library; place: Place }) {
-  const visits = lib.visitsOf(place), { busy, run, problem } = useAction(), kinds = (place.categoryIds ?? []).flatMap((id) => lib.categories.get(id)?.name ?? []);
-  return <article className="page place"><div className="title"><h1>{place.name}</h1><button className="btn" onClick={() => go({ view: "edit", place: place.id })}><Pencil size={17} />Edit</button></div>
-    {!!place.otherNames?.length && <p className="under">{place.otherNames.join(", ")}</p>}
-    <p className="kinds">{kinds.join(", ")}<RatingMark rating={lib.rating(place)} size={16} /></p>
-    <div className="place-body"><Asks lib={lib} place={place} />
-      <div className="visit-head"><button className="btn" aria-pressed={visits.length > 0} disabled={busy} onClick={() => run(() => setVisited(replica, lib, place, !visits.length))}>{visits.length > 0 && <CircleCheck size={16} strokeWidth={2.2} aria-hidden />}{visits.length ? "Visited" : "Mark as visited"}</button>
-        {visits.some((v) => v.date) && <span className="quiet">{visits.flatMap((v) => (v.date ? [date(v.date)] : [])).join(", ")}</span>}</div>{problem}
-      <Details lib={lib} place={place} />
-      <div className="actions"><button className="btn" onClick={() => go({ view: "add", area: place.id })}><MapPinPlus size={18} />Add a place here</button></div></div></article>;
-}
+/** Every place with a programme, to see what is on: the link opens the programme, the name opens the place. */
+export const ProgrammesPage = ({ lib, area, list, open, last }: { lib: Library; area?: Place; list: Programmes[]; open: (p: Place) => void; last?: string }) => <div className="page"><h1>What's on{area && ` in ${area.name}`}</h1>
+  <FilterNote lib={lib} shown={list.reduce((n, g) => n + g.places.length, 0)} />
+  {list.map((g) => <section className="programmes" key={g.area?.id ?? "none"}><h4>{g.area ? [pathLine(lib, g.area), g.area.name].filter(Boolean).join(" › ") : "Elsewhere"}</h4>
+    {g.places.map(({ place, links }) => <div className="programme-of" key={place.id}><Row lib={lib} place={place} open={open} last={last} /><Links links={links} few={9} /></div>)}</section>)}
+  {!list.length && <p className="quiet">No place with a programme here.</p>}</div>;
 
-export const TripsPage = ({ lib }: { lib: Library }) => <div className="page"><h1>Trips</h1>
-  {lib.tripGroups().map((g) => <section className="trip-group" key={g.name}><h2>{g.name}</h2>{g.trips.map((t) => <p className="trip-row" key={t.id}><b>{t.name}</b><small>{date(t.date)}</small></p>)}</section>)}
-  {!lib.trips.length && <p className="quiet">No trips yet.</p>}</div>;
+/** One line for each trip. The chosen one is marked, and the map shows its places; its own page comes in session 13. */
+export function TripsPage({ lib, chosen }: { lib: Library; chosen?: Trip }) {
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (chosen) page.current?.querySelector(".last")?.scrollIntoView({ block: "nearest" }); }, [chosen?.id]);
+  return <div className="page" ref={page}><h1>Trips</h1>
+    {lib.tripGroups().map((g) => <section className="trip-group" key={g.name}><h2>{g.name}</h2>{g.trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} grouped last={t === chosen} />)}</section>)}
+    {!lib.trips.length && <p className="quiet">No trips yet.</p>}</div>;
+}

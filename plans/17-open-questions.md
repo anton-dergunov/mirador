@@ -22,7 +22,7 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 - **Try:** the UK import (08), where Anton agrees the list before it is applied, and browsing (06).
 - **Look for:** categories with one or two places, places that could go in three, and whether "Good for" works as a second category or should be something else.
-- **The number above which a list groups itself** (R17, about 30): try it on the tablet and on the phone.
+- **The number above which a list groups itself** (R17, 30 to start with): it can be changed in Settings since 06. Try it on the tablet and on the phone.
 
 ## Conflicts
 

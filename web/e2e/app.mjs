@@ -28,12 +28,12 @@ try {
   await add(pad, "Norland"); await add(pad, "Harbour Castle", "Go for the garden, not the rooms.");
   await pad.page.evaluate(() => navigator.serviceWorker.ready); await phone.page.evaluate(() => navigator.serviceWorker.ready);
   await pad.sync(); await phone.sync();
-  const visit = async (d, name) => { await d.page.evaluate(() => (location.hash = "#/")); await d.click("Norland"); await d.page.getByRole("button", { name: /Harbour Castle/ }).click(); await d.page.getByRole("heading", { name }).waitFor(); };
+  const visit = async (d, name) => { await d.page.evaluate(() => (location.hash = "#/")); await d.page.locator("[data-id]", { hasText: "Norland" }).click(); await d.page.locator("[data-id]", { hasText: "Harbour Castle" }).click(); await d.page.getByRole("heading", { name }).waitFor(); };
   await visit(phone, "Harbour Castle"); check("a place added on one is on the other", (await phone.text()).includes("Go for the garden"));
 
   step = "no server";
   await pad.close(); await server.stop();
-  let t = performance.now(); await pad.open(); await pad.page.getByRole("button", { name: /Norland/ }).waitFor();
+  let t = performance.now(); await pad.open(); await pad.page.locator("[data-id]", { hasText: "Norland" }).waitFor();
   check("the closed app opens with the server stopped", true, `${Math.round(performance.now() - t)} ms with the browser's start`);
   const edit = async (d, note) => { await d.click("Edit"); await d.page.getByLabel("My note").fill(note); await d.click("Save"); await d.page.getByRole("heading", { name: /^Edit / }).waitFor({ state: "detached" }); await d.page.getByText(note).waitFor(); };
   await visit(pad, "Harbour Castle"); await edit(pad, "Go for the tower, not the rooms.");

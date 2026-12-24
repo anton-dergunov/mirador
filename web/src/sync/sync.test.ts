@@ -2,7 +2,8 @@ import "fake-indexeddb/auto";
 import { describe, expect, test } from "vitest";
 import { SCHEMA_VERSION } from "../model.gen";
 import { Db } from "./db";
-import { changed, editRecord } from "./edits";
+import { Library } from "../core/library";
+import { changed, editRecord, setSetting, setVisited } from "./edits";
 import { Engine } from "./engine";
 import { Replica } from "./replica";
 import { missing } from "./restore";
@@ -87,4 +88,16 @@ describe("what a restored server is missing", () => {
     expect(missing({ places: [castle("mine", 11)] }, server({ places: [castle("edited since", 12)] }), "d").ops).toEqual(ask);
     expect(missing({ places: [castle("mine", 5)] }, server({ places: [castle("theirs", 9)] }, null), "d").ops).toEqual(ask);
   });
+});
+
+test("a setting is made once, then changed", async () => {
+  const r = await start(); await setSetting(r, "groupAbove", 10, "Group long lists"); await setSetting(r, "groupAbove", 0, "Group long lists");
+  expect(r.data().settings).toMatchObject([{ id: settingId("groupAbove"), key: "groupAbove", value: 0 }]); expect(new Library(r.data()).groupAbove).toBe(0);
+  expect(r.waiting().map((c) => c.ops[0].op)).toEqual(["create", "update"]);
+});
+test("one tap takes back a bare visit, and never one that says more", async () => {
+  const r = await start(), lib = () => new Library(r.data()), place = () => [...lib().places.values()][0];
+  await setVisited(r, lib(), place(), true); expect(lib().visited(place())).toBe(true); await setVisited(r, lib(), place(), false); expect(lib().visited(place())).toBe(false);
+  await setVisited(r, lib(), place(), true); await editRecord(r, "visits", lib().visitsOf(place())[0].id, { note: "In the rain." }, "Visit");
+  await expect(setVisited(r, lib(), place(), false)).rejects.toThrow("aren't removed"); expect(lib().visited(place())).toBe(true);
 });

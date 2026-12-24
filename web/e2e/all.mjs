@@ -8,5 +8,5 @@ const run = (...args) => new Promise((done) => {
   let out = ""; const p = spawn("node", args); p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
   p.on("exit", (code) => { console.log(`== ${args.join(" ")}: ${code === 0 ? "passed" : "FAILED"}\n${out}`); done(code === 0); });
 });
-const passed = await Promise.all([run("e2e/app.mjs", "chromium"), run("e2e/app.mjs", "webkit"), run("e2e/look.mjs")]);
+const passed = await Promise.all([run("e2e/app.mjs", "chromium"), run("e2e/app.mjs", "webkit"), run("e2e/browse.mjs", "chromium"), run("e2e/browse.mjs", "webkit"), run("e2e/look.mjs")]);
 process.exit(passed.every(Boolean) ? 0 : 1);

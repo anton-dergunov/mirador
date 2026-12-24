@@ -15,22 +15,27 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 
 | Screen | What it shows |
 |---|---|
-| Places | A search field, then countries by continent, each with its flag and the number of places. What belongs to no country comes last, under "Elsewhere" |
-| A country or area | Its name; the trips that go there, or to anything in it; "About", folded; then its areas, and its places, grouped by category when there are many |
+| Places | A search field, then countries by continent, each with its flag and the number of places. What belongs to no country comes last, under "Elsewhere". While something is searched for, the results stand there instead |
+| A country or area | Its name; the trips that go there, or to anything in it; "About", folded; then its areas, and its places, grouped by category when there are many. The area's links about a category stand above that category's places |
 | A place | Picture; name with five small stars beside it; main category, then "also …"; visits; my note; description; links; practical details, folded; trips; my places nearby. Arrows at the top lead to the previous and the next place of the list |
-| Trips | Planned (by date), Ideas (no date), then past trips by year. Each is one line: name and date |
+| What's on | Every place with a programme, by area: the link opens the programme, the name opens the place. A quiet line on Places and in an area leads there, only where there is such a place |
+| Trips | Planned (by date), Ideas (no date), then past trips by year. Each is one line: name and date. Until trips have their page (session 13), a tapped trip is marked and the map shows its places |
 | A trip | Its alternatives as a choice at the top, then the foldable outline. The map shows the chosen alternative |
 
 - **Rows or tiles** is one switch for all lists, as in Watchlist. Rows are an outline that folds in place; tiles show one level, and an area is a tile that opens. Within a list every item has the same shape: without a picture it shows its category's icon.
 - **A row:** picture, name, one line of text, and at the right end the stars and the visited mark.
 - **An area never borrows a picture from a place in it.** It made unclear which of the two was meant. A country shows its flag; a characteristic picture for each may come later (session 10).
-- **The filter** applies to list and map together: type of place (a broad group, which can be narrowed to its categories), visited, rating. What is filtered stands above the list, with a way out.
+- **The filter** applies to list, search results and map together: type of place (a broad group, which can be narrowed to its categories), visited, rating, in season now. What is filtered stands above the list, with a way out.
+- **Search** looks at everything written: names, notes, descriptions, details, links, long texts, visits and trips. Names come first. Each result shows where it is, and which text matched when it wasn't the name. The name of an area narrows ("castle norway"), and alone finds only the area. Back returns to the results.
+- **Visited** is one tap, and one tap takes it back, but only while the visit says nothing more. A visit with a date, a note or a trip is never removed that way.
+- **The header** holds Places, Trips, Filter, Map, and Settings. On the phone, Filter and Map are only icons. Forms, questions and Settings have no map.
+- **The number above which lists are grouped** is in Settings, and is the same on every device.
 - **Pictures show no credits.** This is a private collection. The source stays in the record. The map keeps its small OpenStreetMap credit.
 - **Walks and trails are places.** They stand in every country they belong to, and the type filter finds them.
 
 ## Settings, sync and questions
 
-Built in session 05. The other screens of that session are plain on purpose; 06 and 07 replace them.
+Built in session 05. The form for adding and editing is still plain; 07 replaces it.
 
 - **One round button at the top right, Settings and sync.** A small number on it counts the changes that wait, and a dot says that something needs an answer. Being offline shows neither an error nor a message.
 - **The page behind it**, from the top: a new version, signing in again, a restored server, questions, refused changes, then sync, the look, and this device. What doesn't apply isn't shown.

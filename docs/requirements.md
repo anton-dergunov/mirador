@@ -5,7 +5,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 - **Numbers are stable.** A new requirement takes the next free number, wherever it stands on the page.
 - *(proposed)* marks an idea that came from the agent, not from me. It can be dropped freely.
 - *(later)* and *(low priority)* mean exactly that. They are wanted or welcome, and never bans. What is really ruled out is under [Ruled out](#ruled-out).
-- Status: built so far: the server, its command line and backups (session 04), and the installable app with offline edits and sync, with plain screens (session 05). Mark a row ✅ or ◐ after its text when that changes.
+- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), and browsing (session 06). Mark a row ✅ or ◐ after its text when that changes.
 
 ## Purpose
 
@@ -24,19 +24,19 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | # | Requirement | Sessions |
 |---|---|---|
 | R8 | One kind of record for a place, whether it has only a name or full details. No question of whether something "deserves" its own entry | 02 |
-| R9 | A country splits flexibly into regions, cities, or my own practical groups ("London & Nearby", "Further Afield"), and only into those that interest me. A country that is in effect one city (Macau, Hong Kong) needs no levels | 02, 06 |
+| R9 | A country splits flexibly into regions, cities, or my own practical groups ("London & Nearby", "Further Afield"), and only into those that interest me. A country that is in effect one city (Macau, Hong Kong) needs no levels ✅ | 02, 06 |
 | R10 | London and the UK work like everywhere else, only in more detail. There is no separate London section: its cafes, restaurants and study places are merged in | 02, 14 |
-| R11 | Every country, region and place can have an introduction and free formatted notes, lists included. For a country this also covers practical information: transport, vegan food, season, visas | 02, 06, 07 |
+| R11 | Every country, region and place can have an introduction and free formatted notes, lists included. For a country this also covers practical information: transport, vegan food, season, visas ◐ | 02, 06, 07 |
 | R12 | Every country, region, place and trip can have references: named links about it, or the article a list of places came from | 02, 07 |
 | R13 | Long free-form plans can be attached where I need one, for example a timetable for the Flam Railway day | 02, 07 |
 | R14 | Different kinds of entries: sights, museums, gardens, nature, wildlife, photography spots, markets, cafes, coffee shops, restaurants, places to work or study, walks, trails, cycling routes, activities, experiences (cultural ones included) | 02 |
-| R15 | Venues (theatres, cinemas, concert halls), where a visit makes sense only when something is on: the link to the programme is what matters, and I can go through such links to see what is on | 02, 06 |
+| R15 | Venues (theatres, cinemas, concert halls), where a visit makes sense only when something is on: the link to the programme is what matters, and I can go through such links to see what is on ✅ | 02, 06 |
 | R16 | Activities and experiences may have no single location (sailing, northern lights), and may have a season (lavender, fruit picking) | 02 |
-| R17 | Categories for places. A list groups itself by category once it is longer than a number set in Settings (about 30), and stays flat below it | 02, 06 |
-| R18 | Structured details: precise location, links (official site, Instagram reels, articles), ticket cost, opening times, access rules and other practical facts. They are stored in full, and stay out of the way until I open them | 02, 06, 11 |
+| R17 | Categories for places. A list groups itself by category once it is longer than a number set in Settings (about 30), and stays flat below it ✅ | 02, 06 |
+| R18 | Structured details: precise location, links (official site, Instagram reels, articles), ticket cost, opening times, access rules and other practical facts. They are stored in full, and stay out of the way until I open them ◐ | 02, 06, 11 |
 | R19 | An entry can belong to several countries (Tour du Mont Blanc) | 02 |
-| R20 | **A rating**, optional. In practice it runs from mildly to highly positive; it also supports negative. All the places I have now count as positive | 02, 06, 07 |
-| R21 | Ratings help me choose by situation: at home an ordinary park is fine, but with two days somewhere unique I want only the most interesting places | 06, 09, 13 |
+| R20 | **A rating**, optional. In practice it runs from mildly to highly positive; it also supports negative. All the places I have now count as positive ◐ | 02, 06, 07 |
+| R21 | Ratings help me choose by situation: at home an ordinary park is fine, but with two days somewhere unique I want only the most interesting places ◐ | 06, 09, 13 |
 | R22 | **Visited or not, and when.** This stands on its own, without a trip | 02, 07, 13 |
 | R23 | A list of rejected places, kept apart from everything else and empty at the start. A rejected place isn't suggested again *(this last part: proposed)* | 02, 07, 16 |
 | R24 | How long a place usually takes (part of a day, a day, several days, or hours when known), filled from a source that has it; Google Maps shows it for some places | 02, 11 |
@@ -45,16 +45,16 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 
 | # | Requirement | Sessions |
 |---|---|---|
-| R25 | Lists in the style of Rumbo; tapping a place opens its details | 03, 06 |
-| R26 | Fold and expand like Org mode in Emacs. The first version folds headings, and shows each place with its name and one line; more levels of detail only if they are missed | 03, 06 |
-| R27 | Browse by country and region | 06 |
+| R25 | Lists in the style of Rumbo; tapping a place opens its details ✅ | 03, 06 |
+| R26 | Fold and expand like Org mode in Emacs. The first version folds headings, and shows each place with its name and one line; more levels of detail only if they are missed ✅ | 03, 06 |
+| R27 | Browse by country and region ✅ | 06 |
 | R28 | Browse on a map, with pinch and zoom | 09 |
 | R29 | See what is near me, or near a chosen place, and how far it is | 09 |
-| R30 | See and filter by visited or not, kind, category and rating, in lists and on the map | 06, 09 |
-| R31 | Search across everything, offline *(proposed)* | 06 |
-| R32 | Visual and pleasant: pictures are prominent, because a picture tells me a lot. The interface will be iterated on a lot | 03, 06, 10 |
+| R30 | See and filter by visited or not, kind, category and rating, in lists and on the map ✅ | 06, 09 |
+| R31 | Search across everything, offline *(proposed)* ✅ | 06 |
+| R32 | Visual and pleasant: pictures are prominent, because a picture tells me a lot. The interface will be iterated on a lot ◐ | 03, 06, 10 |
 | R33 | Designed for the tablet, which I use most for this, and good on the phone and in a laptop browser | 03, all |
-| R34 | A place shows its history as it is: visited once, twice or more, when, and on which trip | 06, 13 |
+| R34 | A place shows its history as it is: visited once, twice or more, when, and on which trip ◐ | 06, 13 |
 
 ## Map and offline
 
@@ -63,8 +63,8 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | R35 | The whole database, pictures included, can be read with no internet and no server ◐ | 05, 10 |
 | R36 | Map areas can be downloaded and used offline | 01, 09 |
 | R37 | Adding and editing work offline and sync when the device is online again ◐ | 05, 07 |
-| R38 | If two devices changed the same thing, the app shows both versions and asks which to keep. This will be rare ◐ | 05 |
-| R39 | **"Open in Google Maps"** on every place | 06, 09 |
+| R38 | If two devices changed the same thing, the app shows both versions and asks which to keep. This will be rare ✅ | 05 |
+| R39 | **"Open in Google Maps"** on every place ✅ | 06, 09 |
 | R40 | The app's own map shows what Google Maps can't: my other places nearby, my notes on them, and the route of a walk or trail. I can read about a place, and add a note, while moving around on the map | 09, 12 |
 | R41 | Show where I am, on the map and on a route. **The app may use my location freely:** it is my own app and I control the code | 01, 09, 12 |
 | R75 | **Lock the map's orientation**, as an option, for example in Settings: zooming with two fingers then no longer turns the map, and north stays up | 09 |
