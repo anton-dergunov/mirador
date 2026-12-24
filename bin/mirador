@@ -1,0 +1,4 @@
+#!/bin/sh
+# mirador: the command line (src/mirador/cli.py). Runs in this repository's environment, made by uv.
+here=$(cd "$(dirname "$0")/.." && pwd)
+exec uv run --quiet --project "$here" python -m mirador.cli "$@"

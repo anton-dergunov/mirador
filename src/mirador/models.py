@@ -1,0 +1,283 @@
+"""The record types: the one definition of what Mirador stores (docs/data-model.md).
+
+The TypeScript types of the app are generated from these (scripts/gen-types). Every write is checked
+against them in apply(), because the database keeps each record as JSON and checks nothing itself.
+"""
+
+from __future__ import annotations
+
+import calendar
+import re
+from typing import Annotated, Any, Literal
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+
+SCHEMA_VERSION = 1
+
+ID_PATTERN = r"^[a-z0-9]{15}$"
+Id = Annotated[str, Field(pattern=ID_PATTERN)]
+SEASONS = {21, 22, 23, 24}  # EDTF: spring, summer, autumn, winter
+
+
+def edtf(v: str) -> str:
+    """The small part of EDTF that Mirador uses: 2015 | 2015~ | 2015-07 | 2015-22 (a season) | 2015-07-14,
+    each optionally followed by ~, and an optional /end."""
+    parts = v.split("/")
+    if len(parts) > 2:
+        raise ValueError("a date has at most a start and an end")
+    for p in parts:
+        m = re.fullmatch(r"(\d{4})(?:-(\d\d)(?:-(\d\d))?)?~?", p)
+        if not m:
+            raise ValueError(f"not a date: {p}")
+        y, mo, d = (int(x) if x else None for x in m.groups())
+        if mo is not None and not (1 <= mo <= 12 or (mo in SEASONS and d is None)):
+            raise ValueError(f"no such month: {p}")
+        if d is not None and not 1 <= d <= calendar.monthrange(y, mo)[1]:
+            raise ValueError(f"no such day: {p}")
+    return v
+
+
+Date = Annotated[str, AfterValidator(edtf)]
+Time = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class M(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Record(M):
+    """What every record has. The server sets these fields; a change can't."""
+
+    id: Id
+    createdAt: str | None = None
+    editedAt: str | None = None
+    editedBy: str | None = None
+    deleted: bool = False
+    revision: int = 0
+
+
+SERVER_FIELDS = frozenset({"id", "createdAt", "editedAt", "editedBy", "deleted", "revision"})
+
+
+class Location(M):
+    label: str | None = None
+    address: str | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lon: float | None = Field(None, ge=-180, le=180)
+    precision: Literal["exact", "approximate"] | None = None
+    source: str | None = None
+
+    @model_validator(mode="after")
+    def lat_with_lon(self):
+        if (self.lat is None) != (self.lon is None):
+            raise ValueError("lat and lon go together")
+        return self
+
+
+class Season(M):
+    months: list[Annotated[int, Field(ge=1, le=12)]] = []
+    text: str | None = None
+
+
+class Duration(M):
+    min: float = Field(ge=0)
+    max: float | None = Field(None, ge=0)
+    unit: Literal["h", "d"]
+
+    @model_validator(mode="after")
+    def max_after_min(self):
+        if self.max is not None and self.max < self.min:
+            raise ValueError("max is less than min")
+        return self
+
+
+class Fact(M):
+    text: str
+    source: str | None = None
+    checkedAt: Date | None = None
+
+
+class Place(Record):
+    name: str = Field(min_length=1)
+    otherNames: list[str] = []
+    parentId: Id | None = None
+    alsoIn: list[Id] = []
+    categoryIds: list[Id] = []
+    state: Literal["proposed", "rejected"] | None = None
+    stateReason: str | None = None
+    summary: str | None = None
+    note: str | None = None
+    rating: Literal[1, 2, 3, 4, 5] | None = None
+    locations: list[Location] = []
+    season: Season | None = None
+    duration: Duration | None = None
+    distanceKm: float | None = Field(None, ge=0)
+    ascentM: float | None = Field(None, ge=0)
+    facts: dict[str, Fact] = {}
+    countryCode: Annotated[str, Field(pattern="^[A-Z]{2}$")] | None = None
+    position: float = 0
+
+
+class Category(Record):
+    name: str = Field(min_length=1)
+    group: str = Field(min_length=1)
+    icon: str | None = None
+    builtIn: Literal["country", "region", "city", "group"] | None = None
+    position: float = 0
+
+
+class PlaceOrTrip(Record):
+    """Belongs to a place or a trip, exactly one."""
+
+    placeId: Id | None = None
+    tripId: Id | None = None
+    position: float = 0
+
+    @model_validator(mode="after")
+    def one_owner(self):
+        if bool(self.placeId) == bool(self.tripId):
+            raise ValueError("belongs to a place or a trip, exactly one")
+        return self
+
+
+class Link(PlaceOrTrip):
+    url: str = Field(pattern="^https?://")
+    title: str | None = None
+    kind: Literal["official", "programme", "article", "video", "social", "map", "booking", "other"] | None = None
+    note: str | None = None
+    categoryId: Id | None = None
+
+
+class Page(PlaceOrTrip):
+    title: str = Field(min_length=1)
+    body: str = ""
+
+
+class PlaceVisitOrTrip(Record):
+    """Belongs to a place, a visit or a trip, exactly one."""
+
+    placeId: Id | None = None
+    visitId: Id | None = None
+    tripId: Id | None = None
+    position: float = 0
+
+    @model_validator(mode="after")
+    def one_owner(self):
+        if sum(bool(x) for x in (self.placeId, self.visitId, self.tripId)) != 1:
+            raise ValueError("belongs to a place, a visit or a trip, exactly one")
+        return self
+
+
+FileRef = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$", description="the file's SHA-256 checksum")]
+
+
+class Picture(PlaceVisitOrTrip):
+    file: FileRef
+    caption: str | None = None
+    source: str | None = None
+    credit: str | None = None
+
+
+class Route(PlaceVisitOrTrip):
+    file: FileRef
+    name: str | None = None
+    kind: Literal["planned", "recorded"] | None = None
+    distanceKm: float | None = Field(None, ge=0)
+    ascentM: float | None = Field(None, ge=0)
+
+
+class Visit(Record):
+    placeId: Id
+    tripId: Id | None = None
+    date: Date | None = None
+    note: str | None = None
+
+
+class Trip(Record):
+    name: str = Field(min_length=1)
+    date: Date | None = None
+    areaIds: list[Id] = []
+    note: str | None = None
+    outcome: Literal["done", "dropped"] | None = None
+
+
+class TripItem(Record):
+    tripId: Id
+    parentId: Id | None = None
+    kind: Literal["option", "day", "heading", "item"]
+    placeId: Id | None = None
+    text: str | None = None
+    note: str | None = None
+    day: int | None = Field(None, ge=1)
+    dayEnd: int | None = Field(None, ge=1)
+    nights: int | None = Field(None, ge=0)
+    time: Time | None = None
+    timeEnd: Time | None = None
+    ifTime: bool = False
+    done: bool = False
+    position: float = 0
+
+    @model_validator(mode="after")
+    def says_something(self):
+        if not (self.placeId or self.text or self.day):
+            raise ValueError("a trip item needs a place, a text or a day")
+        if self.done and self.placeId:
+            raise ValueError("a place is ticked by its visit, not by done")
+        if self.dayEnd is not None and (self.day is None or self.dayEnd < self.day):
+            raise ValueError("dayEnd needs a day before it")
+        return self
+
+
+AnyValue = Annotated[Any, Field(json_schema_extra={"tsType": "unknown"})]
+
+
+class ConflictSide(M):
+    value: AnyValue = None
+    by: str | None = None
+    at: str | None = None
+    changeId: str | None = None
+
+
+class Conflict(Record):
+    """A question left by sync: two versions of one field, or a deletion against an edit. Refined in session 05."""
+
+    collection: str
+    recordId: Id
+    field: str | None = None
+    kind: Literal["field", "delete"] = "field"
+    server: ConflictSide
+    incoming: ConflictSide
+
+
+class Setting(Record):
+    """One setting shared by all devices."""
+
+    key: str = Field(min_length=1)
+    value: AnyValue = None
+
+
+TYPES: dict[str, type[Record]] = {
+    "categories": Category,
+    "places": Place,
+    "links": Link,
+    "pages": Page,
+    "pictures": Picture,
+    "routes": Route,
+    "visits": Visit,
+    "trips": Trip,
+    "tripItems": TripItem,
+    "conflicts": Conflict,
+    "settings": Setting,
+}
+
+# Fields that name other records: field -> the collection it points into.
+REFERENCES: dict[str, dict[str, str]] = {
+    "places": {"parentId": "places", "alsoIn": "places", "categoryIds": "categories"},
+    "links": {"placeId": "places", "tripId": "trips", "categoryId": "categories"},
+    "pages": {"placeId": "places", "tripId": "trips"},
+    "pictures": {"placeId": "places", "visitId": "visits", "tripId": "trips"},
+    "routes": {"placeId": "places", "visitId": "visits", "tripId": "trips"},
+    "visits": {"placeId": "places", "tripId": "trips"},
+    "trips": {"areaIds": "places"},
+    "tripItems": {"tripId": "trips", "parentId": "tripItems", "placeId": "places"},
+}

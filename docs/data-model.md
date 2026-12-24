@@ -242,7 +242,7 @@ The first draft came from the requirements and Anton's answers. Writing real not
 - **`timeEnd`**, for visits with an entry slot and for journeys.
 - **Season is inherited** from the area that has it.
 
-Not tried, because the notes have no example: `routes` (there is no GPX file in the vault), `conflicts` and `settings`.
+Not tried, because the notes have no example: `routes` (there is no GPX file in the vault), `conflicts` and `settings`. Session 04 added them to the model: a route belongs to a place, a visit or a trip, like a picture; a setting has a `key` and a `value`, one per key; a conflict names the record and field, and holds the server's and the incoming side.
 
 ## For the import
 
@@ -268,7 +268,7 @@ Not tried, because the notes have no example: `routes` (there is no GPX file in 
 | R16 no single location, season | `locations` is optional; `season`, inherited |
 | R18 structured details | `facts`, `locations`, `links` |
 | R19 several countries | `parentId` and `alsoIn` |
-| R20 rating | `rating`, from -1 to 5 |
+| R20 rating | `rating`, from 1 to 5 |
 | R22 visited, and when | `visits`, with or without a date |
 | R23 rejected | `state: rejected` |
 | R24 how long it takes | `duration` |

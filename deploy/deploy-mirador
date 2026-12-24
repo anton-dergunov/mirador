@@ -1,0 +1,129 @@
+#!/bin/sh
+# deploy-mirador: the one root command Mirador's deploy needs on a server where Docker requires root.
+# Installed once as /usr/local/sbin/deploy-mirador with a sudoers rule naming only this file, so the
+# deploy account can run it without a password:
+#
+#   sudo sh deploy-mirador --install [ROOT]           (once, from the deploy account)
+#   sudo -n deploy-mirador check | up | down | status | logs [N] | pair NAME | restore SNAPSHOT | configure-https PORT
+#
+# It acts on Mirador alone: the compose project "mirador", its container "mirador", and the Tailscale
+# Service svc:mirador. It never resets Serve and never touches another container or mapping.
+#
+# Note: `up` builds from ROOT/app, which the deploy account writes. Reaching Docker as root is root access in
+# any case; this keeps the path to it narrow and reviewable, not absent. After Watchlist's deploy-watchlist.
+set -eu
+
+PROTOCOL=1
+HELPER_PATH=/usr/local/sbin/deploy-mirador
+SUDOERS_PATH=/etc/sudoers.d/deploy-mirador
+PATH="$PATH:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin:/var/packages/ContainerManager/target/usr/bin:/var/packages/Docker/target/usr/bin"
+export PATH
+
+[ "$(id -u)" -eq 0 ] || { echo "deploy-mirador must run as root (through sudo)" >&2; exit 1; }
+
+resolve_root() {
+  if [ -f /etc/mirador-root ]; then
+    IFS= read -r root </etc/mirador-root
+  elif [ -d /volume1 ]; then
+    root=/volume1/docker/mirador
+  else
+    root=/srv/mirador
+  fi
+  case "$root" in /*/mirador) ;; *) echo "Refusing unexpected mirador root: $root" >&2; exit 2 ;; esac
+  case "$root" in *[!A-Za-z0-9/._-]*) echo "Unsafe mirador root: $root" >&2; exit 2 ;; esac
+  printf '%s\n' "$root"
+}
+
+docker_path() {
+  command -v docker 2>/dev/null || printf '%s\n' /var/packages/ContainerManager/target/usr/bin/docker
+}
+
+compose() {
+  root=$(resolve_root)
+  [ -f "$root/app/deploy/compose.yaml" ] || { echo "No compose file under $root/app; run mirador deploy" >&2; exit 2; }
+  [ -f "$root/mirador.env" ] || { echo "No $root/mirador.env; run mirador deploy" >&2; exit 2; }
+  set -- -p mirador --env-file "$root/mirador.env" -f "$root/app/deploy/compose.yaml" "$@"
+  docker=$(docker_path)
+  if "$docker" compose version >/dev/null 2>&1; then
+    "$docker" compose "$@"
+  else
+    # Some NAS packages ship Compose v2 only as a standalone binary.
+    "$(command -v docker-compose)" "$@"
+  fi
+}
+
+install_helper() {
+  user=${SUDO_USER:-}
+  [ -n "$user" ] && [ "$user" != root ] || { echo "Run --install through sudo from the deploy account" >&2; exit 2; }
+  id "$user" >/dev/null 2>&1 || { echo "Unknown account $user" >&2; exit 2; }
+  if [ -n "${1:-}" ]; then
+    case "$1" in /*/mirador) ;; *) echo "The root must be an absolute path ending in /mirador" >&2; exit 2 ;; esac
+    printf '%s\n' "$1" >/etc/mirador-root
+  fi
+  mkdir -p /usr/local/sbin /etc/sudoers.d
+  install -o root -g root -m 755 "$0" "$HELPER_PATH"
+  tmp=$(mktemp /etc/sudoers.d/deploy-mirador.XXXXXX)
+  trap 'rm -f "$tmp"' EXIT HUP INT TERM
+  printf '%s ALL=(root) NOPASSWD: %s\n' "$user" "$HELPER_PATH" >"$tmp"
+  chown root:root "$tmp"
+  chmod 440 "$tmp"
+  if command -v visudo >/dev/null 2>&1; then visudo -cf "$tmp" >/dev/null; fi
+  mv "$tmp" "$SUDOERS_PATH"
+  trap - EXIT HUP INT TERM
+  echo "Installed $HELPER_PATH for $user (root: $(resolve_root))."
+}
+
+configure_https() {
+  port=${1:-}
+  case "$port" in ''|*[!0-9]*) echo "configure-https needs the app port" >&2; exit 2 ;; esac
+  [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || { echo "Port out of range" >&2; exit 2; }
+  ts=/var/packages/Tailscale/target/bin/tailscale
+  [ -x "$ts" ] || ts=$(command -v tailscale || true)
+  [ -n "$ts" ] && [ -x "$ts" ] || { echo "Tailscale is not installed here" >&2; exit 1; }
+  target="http://127.0.0.1:$port"
+  status=$("$ts" serve status --json 2>/dev/null || true)
+  case "$status" in *"svc:mirador"*)
+    case "$status" in *"$target"*) echo "svc:mirador already maps to $target; nothing changed."; return 0 ;; esac ;;
+  esac
+  # --bg: without it serve stays in the foreground and the mapping dies with the ssh session.
+  "$ts" serve --service=svc:mirador --bg --yes --https=443 "$target"
+  status=$("$ts" serve status --json 2>/dev/null || true)
+  case "$status" in *"svc:mirador"*) ;; *) echo "Tailscale does not report svc:mirador" >&2; exit 1 ;; esac
+  echo "Configured svc:mirador only: HTTPS 443 -> $target"
+}
+
+check_name() {
+  case "$1" in ''|*[!A-Za-z0-9._\ -]*) echo "Unsafe name: $1" >&2; exit 2 ;; esac
+}
+
+cmd=${1:-}
+case "$cmd" in
+  --install) shift; install_helper "${1:-}" ;;
+  check) echo "deploy-mirador protocol $PROTOCOL, root $(resolve_root)" ;;
+  up) compose up -d --build --remove-orphans ;;
+  down) compose down ;;
+  status)
+    printf '%-10s ' mirador
+    "$(docker_path)" inspect --format='{{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}} started={{.State.StartedAt}}' mirador 2>&1 || true ;;
+  logs)
+    n=${2:-100}
+    case "$n" in ''|*[!0-9]*) echo "logs takes a line count" >&2; exit 2 ;; esac
+    "$(docker_path)" logs --tail "$n" mirador 2>&1 ;;
+  pair)
+    # A pairing code for a computer's command line: how the first token is made.
+    name=${2:-}; check_name "$name"
+    "$(docker_path)" exec mirador python -m mirador.admin pair "$name" --kind cli ;;
+  restore)
+    # Stop the server, put the snapshot in place (the admin command saves the present database first and
+    # gives the restored one a new dataset id), start it again.
+    name=${2:-}
+    case "$name" in mirador-*.db) ;; *) echo "restore takes a snapshot's file name" >&2; exit 2 ;; esac
+    check_name "$name"
+    compose stop app
+    status=0
+    compose run --rm --no-deps app python -m mirador.admin restore "$name" || status=$?
+    compose up -d
+    exit $status ;;
+  configure-https) configure_https "${2:-}" ;;
+  *) echo "deploy-mirador accepts --install, check, up, down, status, logs [N], pair NAME, restore SNAPSHOT, configure-https PORT" >&2; exit 2 ;;
+esac

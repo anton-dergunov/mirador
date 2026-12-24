@@ -1,6 +1,6 @@
 # Mirador: architecture
 
-How Mirador is to be built. Designed on 2026-12-23 in session 02; nothing of it exists yet, apart from the offline map test. The records are in [data-model.md](data-model.md), the reasons in [decisions.md](decisions.md).
+How Mirador is built. Designed on 2026-12-23 in session 02. The server, its command line, deployment and backups exist since session 04 (2026-12-24); sync and the app come in session 05. The records are in [data-model.md](data-model.md), the reasons in [decisions.md](decisions.md).
 
 ## Overview
 
@@ -30,7 +30,7 @@ How Mirador is to be built. Designed on 2026-12-23 in session 02; nothing of it 
 | Map | MapLibre, PMTiles, `maplibre-contour` | D6, D11 |
 | Record types | defined once, in pydantic. The TypeScript types are generated from its JSON Schema | Acervo keeps two definitions by hand and needs tests to hold them together |
 
-Expected layout: `src/mirador/` for the server and the command line, `web/` for the app, `deploy/`, `tests/`.
+Layout: `src/mirador/` for the server and the command line (`models.py`, `db.py`, `apply.py`, `api.py`, `auth.py`, `snapshots.py`, `backup.py`, `jobs.py`, `cli.py`, `admin.py`), `web/` for the app (so far only `web/src/model.gen.ts`, written by `scripts/gen-types`; a test fails when it is stale), `deploy/` with its [README](../deploy/README.md), `tests/` with invented records. Python packages are managed with uv.
 
 ## Storage on the server
 
@@ -43,8 +43,10 @@ One SQLite file. The records are in one generic table; the rest is only on the s
 | `change_fields` | per change: collection, record, field, value before, value after |
 | `dataset` | the dataset's id, the revision counter, the schema version |
 | `files` | checksum, type, size, dimensions |
-| `devices` | name, token, last seen |
-| `imports` | which file, line and vault commit a record came from, and the values last imported |
+| `devices` | name, kind (`app` or `cli`), the token's hash, last seen, revoked |
+| `pairing_codes` | a code's hash, its device, when it expires |
+| `meta` | the last backup's outcome, the day of the last daily snapshot, what a restore came from |
+| `imports` | which file, line and vault commit a record came from, and the values last imported. Added in session 08 |
 
 **Why one generic table, and not one per collection as in Acervo:** the model will keep growing optional fields. This way a new field needs no database migration, and sync, history, undo and export are written once for all collections. What it costs: SQLite doesn't check the fields, so the pydantic models do, on every write. Queries inside JSON are slower, which doesn't matter: the samples' 892 records are 166 KB, the whole collection will be a few MB, and the screens don't query the server.
 
@@ -61,7 +63,9 @@ One SQLite file. The records are in one generic table; the rest is only on the s
 
 This differs from Watchlist on purpose. It stores versions of the whole catalogue, which suits reorganizing 12,000 videos. Here a single place's history matters, and the data is small.
 
-**Who may write what:** the author is part of every change (`device:…`, `agent`, `import`). For `agent`, `apply` refuses ratings, visits, rejecting and deleting, unless the call says that Anton asked for it (D9). A rule in the code holds better than one in a guide.
+**Who may write what:** the author is part of every change (`device:…`, `agent`, `import`). For `agent`, `apply` refuses ratings, visits, rejecting and deleting, unless the call says that Anton asked for it (D9), which is recorded with the change. A rule in the code holds better than one in a guide. An agent may undo what an agent did without asking.
+
+**Operations** are `create`, `update` (new values; `null` removes a field; optionally the `old` values expected), `delete` (optionally the revision `seen`) and `undelete`. The server sets `revision`, `createdAt`, `editedAt` and `editedBy`; a change can't. Records are stored without empty fields. A change sent again with the same id returns its first result. Deleting a place that still holds others is refused unless the same change moves or deletes them. Until session 05, an `old` value that doesn't match refuses the change; merging replaces that.
 
 ## Sync
 
@@ -132,7 +136,13 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 
 ## Command line and agents
 
-`bin/mirador` talks to the API, so a change made there appears in the app at once: `serve`, `deploy`, `status`, `list`, `show`, `add`, `edit`, `apply`, `undo`, `export`, `snapshot`, `restore`.
+`bin/mirador` talks to the API, so a change made there appears in the app at once: `serve`, `deploy`, `status`, `logs`, `list`, `show`, `add`, `edit`, `delete`, `apply` (a JSON list of operations), `undo`, `history`, `changes`, `export`, `snapshot`, `backup`, `restore`, `device`. `bin/mirador --help` lists them. Places are named by path (`Norland/Lower Lakes/Old Mill`), by a unique name, or by id; a name may contain `/`. Every write takes `--dry-run` and `-m MESSAGE`.
+
+**Its changes are authored `agent`** (D30), because agents are its main users; `--anton-asked` lifts the agent rule and `--author import` is for scripts.
+
+## Signing in
+
+The server is reachable only on the private network, through its own Tailscale Service. On top of that, each device has a token (D27): `bin/mirador device add iPad` prints a code of six letters and digits, valid for 10 minutes and usable once; the app asks for it and keeps the token. The token comes back in a cookie too, for pictures. `/health` and `/api/pair` are the only open addresses; wrong codes are limited to 20 in ten minutes. The command line signs itself in on first use: it asks the root helper for a code (`deploy-mirador pair`) and keeps the token in `.mirador-token`. A restore keeps the devices signed in.
 
 **Plan files** are text files with one command per line, after Watchlist's `server/plan.py`: written by an agent, readable by Anton, tried with `--dry-run`, applied as one change and undone as one. Places are named by path (`Norland/Lower Lakes/Old Mill`) or id.
 
@@ -142,13 +152,13 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 
 | Copy | When | Where |
 |---|---|---|
-| Snapshot of the database (`VACUUM INTO`) | daily if something changed, at every start, and before a restore | on the server; 14 daily and 12 monthly ones are kept |
-| Git repository | nightly if something changed | a private repository elsewhere |
+| Snapshot of the database (`VACUUM INTO`) | daily at 03:00 if something changed, at every start (the newest 5 kept), on request, and before a restore | on the server; 14 daily and 12 monthly ones are kept, the others never pruned |
+| Git repository | nightly at 03:30 if something changed; a failure is tried again an hour later | a private GitHub repository (D28) |
 | Every device | always | a full copy of the records |
 
-The Git copy holds one JSON file per record, to restore from; the pictures and GPX files; and one readable Markdown file per area, for people. A snapshot from the start of a new version is what an update can be rolled back to.
+The Git copy holds `records/<collection>/<id>.json`, one per record with the deleted ones, to restore from; `files/<checksum>`, the pictures and GPX files; and `areas/<name>.md`, one readable file per top-level area, for people. The server runs its own timetable, so no host scheduler is needed. A snapshot from the start of a new version is what an update can be rolled back to.
 
-Restoring is one command: it saves the present database first, puts the snapshot in place and gives it a new `datasetId`.
+Restoring is one command, `bin/mirador restore NAME`: it saves the present database first, puts the snapshot in place and gives it a new `datasetId`. `restore --git DIR` builds a new database from the Git copy instead, also with a new `datasetId`. The steps, and moving to another server, are in [deploy/README.md](../deploy/README.md).
 
 ## What came from the other projects
 
@@ -162,7 +172,6 @@ Restoring is one command: it saves the present database first, puts the snapshot
 
 ## Left to later sessions
 
-- How devices sign in, and the private address: session 04.
-- Generated types and the shape of `conflicts` in detail: sessions 04 and 05.
+- The shape of `conflicts` in detail, and `/api/sync`: session 05. A first `conflicts` record exists (the field, and the server's and the incoming side).
 - Proposed changes to existing places, as opposed to new ones: a stored plan that isn't applied yet. Sessions 08 and 11.
 - Which search library: session 06.

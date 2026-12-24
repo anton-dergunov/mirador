@@ -1,0 +1,26 @@
+# Copy to .mirador-deploy (ignored by git) and fill in. KEY=value, read line by line, never sourced.
+# MIRADOR_* environment variables override these. deploy/README.md explains each step.
+
+# ssh alias of the server, or "local" to use ./var on this machine (mirador serve).
+MIRADOR_TARGET=server
+# Mirador's directory on the server: app/, data/, files/, snapshots/, backup/ and mirador.env live under it.
+# It must end in /mirador.
+MIRADOR_ROOT=/srv/mirador
+# Port on the server's 127.0.0.1 that the container listens on. Pick one no other app uses.
+MIRADOR_PORT=27740
+# The HTTPS address the devices open (a Tailscale Service hostname, a reverse proxy, ...).
+MIRADOR_URL=https://mirador.example.ts.net
+# The user and group the container runs as: the owner of MIRADOR_ROOT on the server (`id` there).
+MIRADOR_UID=1000
+MIRADOR_GID=1000
+# How to run the root helper on the server (installed once; see deploy/README.md).
+MIRADOR_HELPER=sudo -n /usr/local/sbin/deploy-mirador
+# The server's time zone (an IANA name such as Europe/Paris), for the nightly jobs. Empty = this machine's.
+MIRADOR_TZ=
+# The nightly Git backup: an https address of a private repository, and a local KEY=value file holding
+# MIRADOR_BACKUP_TOKEN (a fine-grained token that may read and write only that repository's contents).
+# Deploy copies the token into the server's mirador.env (mode 600); it never goes into git or logs.
+MIRADOR_BACKUP_REPO=
+MIRADOR_BACKUP_TOKEN_FILE=
+# The name this computer signs in with, for the command line.
+MIRADOR_DEVICE_NAME=laptop

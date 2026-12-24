@@ -5,7 +5,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 - **Numbers are stable.** A new requirement takes the next free number, wherever it stands on the page.
 - *(proposed)* marks an idea that came from the agent, not from me. It can be dropped freely.
 - *(later)* and *(low priority)* mean exactly that. They are wanted or welcome, and never bans. What is really ruled out is under [Ruled out](#ruled-out).
-- Status: everything is still to be built. Mark a row ✅ or ◐ after its text when that changes.
+- Status: built so far: the server, its command line and backups (session 04). Mark a row ✅ or ◐ after its text when that changes.
 
 ## Purpose
 
@@ -101,7 +101,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 
 | # | Requirement | Sessions |
 |---|---|---|
-| R58 | A coding agent can read and change everything through an API and a command line: search, propose places, show a dry run, apply, undo. I see the result in the app at once | 04, 08 |
+| R58 | A coding agent can read and change everything through an API and a command line: search, propose places, show a dry run, apply, undo. I see the result in the app at once ◐ | 04, 08 |
 | R59 | Discovery starts from my own finds (Instagram, articles) and from sessions with a coding agent that proposes places | 07, 08 |
 | R60 | Discovery inside the app: choose an area, see the interesting places there and how close they are, read a little about each, and accept or skip. Good at unusual places, not only the popular ones | 16 |
 | R61 | It finds articles that list places through a web search API, and a small model (Gemini Flash-Lite or similar, or one on the device) extracts the places from them. The article is kept as a reference | 16 |
@@ -112,9 +112,9 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | # | Requirement | Sessions |
 |---|---|---|
 | R63 | An installable web app (PWA) for iPhone, iPad, Android phone and Android tablet, and any laptop browser, with one interface | 01, 05 |
-| R64 | Self-hosted with Docker, and easy to move to another server | 04 |
-| R65 | Everything is versioned, and a deletion can be undone: deleted entries are marked, not erased | 04, 05 |
-| R66 | Backups: daily copies of the database, and an automatic copy to a private Git repository, as in Acervo | 04 |
+| R64 | Self-hosted with Docker, and easy to move to another server ✅ | 04 |
+| R65 | Everything is versioned, and a deletion can be undone: deleted entries are marked, not erased ◐ | 04, 05 |
+| R66 | Backups: daily copies of the database, and an automatic copy to a private Git repository, as in Acervo ✅ | 04 |
 
 ## Moving the notes
 

@@ -2,6 +2,7 @@
 credentials.env
 .env
 .mirador-deploy
+.mirador-token
 /private/
 
 # My data: databases, pictures, tracks, backups, exports.

@@ -1,0 +1,264 @@
+"""The HTTP API. Every write goes through apply(); every request but /health and /api/pair needs a device token."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import threading
+import time
+from contextlib import asynccontextmanager
+from typing import Annotated, Any
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from . import apply as changes_mod
+from . import auth, db, jobs, snapshots
+from .apply import Refused
+from .config import Settings
+from .models import SCHEMA_VERSION, TYPES
+
+log = logging.getLogger("mirador")
+COOKIE = "mirador"
+CLI_AUTHOR = re.compile(r"^(agent|import)(:[A-Za-z0-9._-]{1,40})?$")
+PAIR_FAILURES_PER_10_MIN = 20
+
+
+class ChangeIn(BaseModel):
+    ops: list[dict[str, Any]]
+    message: str | None = None
+    dryRun: bool = False
+    antonAsked: bool = False
+    id: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+    author: str | None = None  # only for command-line tokens: agent, import
+
+
+class UndoIn(BaseModel):
+    dryRun: bool = False
+    antonAsked: bool = False
+    message: str | None = None
+    author: str | None = None
+
+
+class PairIn(BaseModel):
+    code: str
+
+
+class DeviceIn(BaseModel):
+    name: str
+    kind: str = "app"
+
+
+def device(request: Request) -> dict:
+    """The device a request comes from, by its token (header or cookie)."""
+    header = request.headers.get("authorization", "")
+    token = header[7:].strip() if header.lower().startswith("bearer ") else request.cookies.get(COOKIE)
+    with request.app.state.lock:
+        d = auth.authenticate(request.app.state.conn, token)
+    if d is None:
+        raise HTTPException(401, "sign in: pair this device with a code from `mirador device add NAME`")
+    return d
+
+
+Device = Annotated[dict, Depends(device)]
+
+
+def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
+    run_jobs = settings.jobs if run_jobs is None else run_jobs
+    conn = db.connect(settings.db_path)
+    lock = threading.RLock()
+    timetable = jobs.Jobs(conn, lock, settings)
+    pair_failures: list[float] = []
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if run_jobs:
+            timetable.start()
+        yield
+        timetable.stop()
+
+    app = FastAPI(title="Mirador", version=settings.version, lifespan=lifespan, docs_url="/api/docs",
+                  openapi_url="/api/openapi.json", redoc_url=None)
+    app.state.conn, app.state.lock, app.state.settings, app.state.jobs = conn, lock, settings, timetable
+
+    @app.exception_handler(Refused)
+    async def refused(_: Request, e: Refused):
+        return JSONResponse(e.as_dict(), status_code=422)
+
+
+    def author_of(d: dict, asked: str | None) -> str:
+        if d["kind"] == "cli":
+            a = asked or "agent"
+            if not CLI_AUTHOR.match(a):
+                raise HTTPException(400, "author is agent or import, optionally with :name")
+            return a
+        if asked:
+            raise HTTPException(400, "an app device always writes as itself")
+        return f"device:{d['name']}"
+
+    # --- open ----------------------------------------------------------------------------------------------
+
+    @app.get("/health")
+    def health():
+        with lock:
+            conn.execute("SELECT 1").fetchone()
+        return {"ok": True, "version": settings.version}
+
+    @app.post("/api/pair")
+    def pair(body: PairIn, response: Response):
+        now = time.monotonic()
+        pair_failures[:] = [t for t in pair_failures if now - t < 600]
+        if len(pair_failures) >= PAIR_FAILURES_PER_10_MIN:
+            raise HTTPException(429, "too many wrong codes; wait ten minutes")
+        try:
+            with lock:
+                out = auth.pair(conn, body.code)
+        except auth.AuthError as e:
+            pair_failures.append(now)
+            raise HTTPException(403, str(e)) from None
+        response.set_cookie(COOKIE, out["token"], max_age=10 * 365 * 86400, httponly=True, secure=True,
+                            samesite="strict")
+        return out
+
+    # --- reading -------------------------------------------------------------------------------------------
+
+    @app.get("/api/status")
+    def status(d: Device):
+        with lock:
+            ds = db.dataset(conn)
+            backup = db.get_meta(conn, "backup")
+            restored = db.get_meta(conn, "restoredFrom")
+            count = changes_mod.counts(conn)
+        snaps = snapshots.listing(settings.snapshots)
+        return {**ds, "version": settings.version, "device": d, "counts": count,
+                "lastSnapshot": snaps[0] if snaps else None, "snapshots": len(snaps),
+                "backup": json.loads(backup) if backup else None,
+                "backupRepository": bool(settings.backup_repo), "restoredFrom": restored}
+
+    @app.get("/api/records")
+    def get_records(_: Device, collection: str | None = None, since: int = 0, deleted: bool = True):
+        if collection and collection not in TYPES:
+            raise HTTPException(404, f"no collection {collection!r}")
+        with lock:
+            ds = db.dataset(conn)
+            recs = changes_mod.records(conn, collection, since, include_deleted=deleted)
+        grouped: dict[str, list] = {}
+        for r in recs:
+            grouped.setdefault(r.pop("_collection"), []).append(r)
+        return {"datasetId": ds["datasetId"], "revision": ds["revision"], "schemaVersion": SCHEMA_VERSION,
+                "records": grouped}
+
+    @app.get("/api/records/{collection}/{id}")
+    def get_record(_: Device, collection: str, id: str):
+        with lock:
+            rec = changes_mod.get(conn, collection, id) if collection in TYPES else None
+        if rec is None:
+            raise HTTPException(404, f"no record {collection}/{id}")
+        return rec
+
+    @app.get("/api/export")
+    def export(_: Device):
+        with lock:
+            ds = db.dataset(conn)
+            recs = changes_mod.records(conn)
+        grouped: dict[str, list] = {c: [] for c in TYPES}
+        for r in recs:
+            grouped.setdefault(r.pop("_collection"), []).append(r)
+        return {"format": 1, "exportedAt": db.now(), **ds, "records": grouped}
+
+    @app.get("/api/changes")
+    def list_changes(_: Device, limit: int = 20, before: int | None = None):
+        with lock:
+            return changes_mod.changes(conn, min(max(limit, 1), 500), before)
+
+    @app.get("/api/changes/{ref}")
+    def get_change(_: Device, ref: str):
+        with lock:
+            row = changes_mod.find_change(conn, ref)
+        if row is None:
+            raise HTTPException(404, f"no change {ref!r}")
+        return json.loads(row["result"])
+
+    @app.get("/api/history/{collection}/{id}")
+    def get_history(_: Device, collection: str, id: str):
+        with lock:
+            if collection not in TYPES or changes_mod.get(conn, collection, id) is None:
+                raise HTTPException(404, f"no record {collection}/{id}")
+            return changes_mod.history(conn, collection, id)
+
+    # --- writing -------------------------------------------------------------------------------------------
+
+    @app.post("/api/changes")
+    def post_change(d: Device, body: ChangeIn):
+        author = author_of(d, body.author)
+        with lock:
+            return changes_mod.apply(conn, body.ops, author, body.message, dry_run=body.dryRun,
+                                     anton_asked=body.antonAsked, change_id=body.id)
+
+    @app.post("/api/changes/{ref}/undo")
+    def post_undo(d: Device, ref: str, body: UndoIn):
+        author = author_of(d, body.author)
+        with lock:
+            return changes_mod.undo(conn, ref, author, dry_run=body.dryRun, anton_asked=body.antonAsked,
+                                    message=body.message)
+
+    # --- snapshots, backup, devices ------------------------------------------------------------------------
+
+    @app.get("/api/snapshots")
+    def list_snapshots(_: Device):
+        return snapshots.listing(settings.snapshots)
+
+    @app.post("/api/snapshots")
+    def post_snapshot(_: Device):
+        with lock:
+            return snapshots.take(conn, settings.snapshots, "manual")
+
+    @app.post("/api/backup")
+    def post_backup(_: Device):
+        if not settings.backup_repo:
+            raise HTTPException(409, "no backup repository is set (MIRADOR_BACKUP_REPO)")
+        return jobs.run_backup(conn, lock, settings)
+
+    @app.get("/api/devices")
+    def list_devices(_: Device):
+        with lock:
+            return auth.devices(conn)
+
+    @app.post("/api/devices")
+    def post_device(_: Device, body: DeviceIn):
+        try:
+            with lock:
+                return auth.add_device(conn, body.name, body.kind)
+        except auth.AuthError as e:
+            raise HTTPException(400, str(e)) from None
+
+    @app.delete("/api/devices/{ref}")
+    def delete_device(d: Device, ref: str):
+        try:
+            with lock:
+                return auth.revoke(conn, ref)
+        except auth.AuthError as e:
+            raise HTTPException(404, str(e)) from None
+
+    return app
+
+
+def main() -> None:
+    """Run the server: python -m mirador.api [--host H] [--port P]. Settings come from MIRADOR_* variables."""
+    import argparse
+
+    import uvicorn
+
+    ap = argparse.ArgumentParser(prog="mirador-server")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8000)
+    a = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    uvicorn.run(create_app(Settings.from_env()), host=a.host, port=a.port, log_level="info",
+                proxy_headers=True, forwarded_allow_ips="127.0.0.1")
+
+
+if __name__ == "__main__":
+    main()

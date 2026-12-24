@@ -58,6 +58,14 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D26. The app's icon is "Lookout"**: peaks seen from a terrace. Chosen by Anton from eight proposals, in the original version and not the calmer one.
 
+**D27. Devices sign in with a token each, got by typing a short code** (session 04). The server is reachable only on the private network; on top of that, each device has its own token, which names it as the author of its edits and can be revoked alone. Anton accepted this on condition that it stays very easy: `mirador device add iPad` prints six letters and digits, valid for 10 minutes, and the app asks for them once. A link alone was considered, but on an iPhone the installed app doesn't share storage with Safari, so a code typed into the app is the dependable way. The private network alone would have been enough for the data's sensitivity, but authorship and revoking one lost device need a token.
+
+**D28. The nightly Git backup goes to a private GitHub repository**, pushed with a fine-grained token that may write only that repository's contents (as Acervo). The token stays in a local file and in the server's settings file, never in a URL, the repository or a log.
+
+**D29. Mirador runs beside Anton's other apps on the same server, in the way Watchlist does:** its own compose project and container, a free port on `127.0.0.1`, a root helper allowed through sudo that acts on Mirador alone, and its own Tailscale Service for HTTPS. Moving to another server keeps the hostname, so installed apps keep working.
+
+**D30. Changes made through the command line count as an agent's by default.** Agents are its main users, and Anton edits in the app. So `apply()` refuses ratings, visits, rejecting and deleting from it unless `--anton-asked` is given, which is recorded with the change. Scripts say `--author import`. An agent may undo what an agent did without that flag.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). Settled in session 09.

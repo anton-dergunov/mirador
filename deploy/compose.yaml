@@ -1,0 +1,28 @@
+# Run by the root helper as:
+#   docker compose -p mirador --env-file $ROOT/mirador.env -f $ROOT/app/deploy/compose.yaml up -d --build
+# mirador.env is written by `mirador deploy` from .mirador-deploy.
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        APP_UID: ${MIRADOR_UID:-1000}
+        APP_GID: ${MIRADOR_GID:-1000}
+    image: mirador:latest
+    container_name: mirador
+    restart: unless-stopped
+    user: "${MIRADOR_UID:-1000}:${MIRADOR_GID:-1000}"
+    environment:
+      MIRADOR_VERSION: ${MIRADOR_VERSION:-}
+      MIRADOR_BACKUP_REPO: ${MIRADOR_BACKUP_REPO:-}
+      MIRADOR_BACKUP_TOKEN: ${MIRADOR_BACKUP_TOKEN:-}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "127.0.0.1:${MIRADOR_PORT:-27740}:8000"
+    volumes:
+      - ${MIRADOR_HOST_ROOT}/data:/srv/mirador/data
+      - ${MIRADOR_HOST_ROOT}/files:/srv/mirador/files
+      - ${MIRADOR_HOST_ROOT}/snapshots:/srv/mirador/snapshots
+      - ${MIRADOR_HOST_ROOT}/backup:/srv/mirador/backup
+    mem_limit: 512m
