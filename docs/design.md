@@ -64,7 +64,7 @@ Built in session 07. The page itself is edited; there is no form with all fields
 Built in session 19.
 
 - **One search field**, for a name, an address or a link from Google Maps. Below it, in this order: my own places with that name ("Already there"), what the internet found, and "Add “…” as it is", which always works, also offline. Results that arrive later never push away what stands above them. A result that is one of my places says so, and opens it.
-- **A tapped result becomes one card**: name, area, category and location, each a guess that can be changed. Other likely areas stand below the area as buttons. A country that isn't in the collection yet comes along, and one Undo takes both back. Add opens the new page ready for editing.
+- **A tapped result becomes one card**: name, area, category and location, each a guess that can be changed. Other likely areas stand below the area as buttons. A country that isn't in the collection yet comes along, and one Undo takes both back. Every way back from the card, the arrow at the top included, leads to the search as it was left. Add opens the new page ready for editing. Back from there passes the search.
 - **The guesses** (D66): the area is the open one, unless the place is in another country or names another of my areas; inside it, the area of its city, or where my nearest places are. The category comes from OpenStreetMap's type, or from the name when the type says little. Without a certain answer there is no category.
 - **"Where I am now"** and a spot on the map ask the other way round: what is there? The list shows what is around, and first "This spot", with a name of my own.
 - **The search on Places ends with "Add “…”"**, so that nothing is typed twice.

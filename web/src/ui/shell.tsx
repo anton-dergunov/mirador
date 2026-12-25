@@ -58,7 +58,7 @@ const nothing: Place[] = [], nobody: Pins["results"] = [];
 const inside = (at: [number, number] | undefined, b: Bounds) => !!at && at[1] >= b[1] && at[1] <= b[3] && (b[0] <= b[2] ? at[0] >= b[0] && at[0] <= b[2] : at[0] >= b[0] || at[0] <= b[2]);
 
 export function Shell() {
-  const lib = useLibrary(), w = useWhere(), { view } = w, near = view === "near", { area, place, trip, gone } = here(lib, near ? { view } : w), tab = tabOf(w), key = write(w);
+  const lib = useLibrary(), w = useWhere(), { view } = w, near = view === "near", { area, place, trip, gone } = here(lib, near ? { view } : w), tab = tabOf(w), step = write(w), key = write({ ...w, card: undefined });
   const status = useStatus(), waiting = useWaiting().length, ready = useUpdateReady(), prefs = usePrefs(), look = useLook(), wide = useWide(), filter = useFilter(), text = useDeferredValue(useSearch().trim());
   const online = useOnlineMap(), position = usePosition();
   const browsing = tab === "trips" || view === "home" || view === "programmes" || view === "proposed" || near, listing = browsing && tab === "places" && view === "home", searching = listing && !area && !place && !!text;
@@ -121,7 +121,7 @@ export function Shell() {
   const says = ["Settings and sync", waiting > 0 && `${waiting} waiting to be sent`, attention && "something to decide"].filter(Boolean).join(", ");
   // On a phone the field and the keyboard need the room, except while a spot is picked: then the map has all of it.
   const withMap = !!placing || (prefs.map && (browsing ? wide || !(edited || fields) : adding && wide)),
-    way = wide ? "wide" : "narrow", split = track(way, prefs.split[way]), unplaced = browsing && place && !lib.at(place) && !picked ? place : undefined, leaf = !!place && browsing, keep = leaf ? undefined : tab === "trips" ? "trips" : key;
+    way = wide ? "wide" : "narrow", split = track(way, prefs.split[way]), unplaced = browsing && place && !lib.at(place) && !picked ? place : undefined, leaf = !!place && browsing, keep = leaf ? undefined : tab === "trips" ? "trips" : step;
   return <div className={`shell ${way} ${withMap ? "with-map" : ""} ${placing ? "placing" : ""}`} style={{ "--split": split } as CSSProperties}>
     <header className="top"><nav className="tabs" aria-label="Main">
       <button aria-current={tab === "places" && view !== "settings" && view !== "question" ? "page" : undefined} onClick={() => goTab("places")}><MapPin size={18} />Places</button><button aria-current={tab === "trips" ? "page" : undefined} onClick={() => goTab("trips")}><Luggage size={18} />Trips</button></nav>

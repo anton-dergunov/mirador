@@ -6,7 +6,7 @@ import { replica } from "../app";
 import { flag } from "../core/continents";
 import { guessArea, guessCategory, searchNear, type NewCountry } from "../core/guess";
 import type { Library } from "../core/library";
-import { back, go } from "../core/nav";
+import { back, go, goInstead, useWhere, where } from "../core/nav";
 import { myPosition, usePosition } from "../core/position";
 import { parseSpot } from "../core/spot";
 import { reverse, SOURCE, type Around, type Found, type Region } from "../lookup";
@@ -30,7 +30,10 @@ const nobody: Found[] = [];
 /** It starts with the area that was open. `from` is the place it was opened from, for putting the new one inside it, and
  *  `spot` is a position from the map or the device, for what is there. */
 export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: Place; from?: Place; spot?: string; open: (p: Place) => void }) {
-  const here = useMemo(() => atOf(spot), [spot]), [chosen, choose] = useState<Start>(), [text, setText] = useState(carried), [around, setAround] = useState<Around & { state: "" | "looking" | "failed" }>({ found: nobody, state: here ? "looking" : "" });
+  const here = useMemo(() => atOf(spot), [spot]), [chosen, setChosen] = useState<Start>(), { card } = useWhere(), [text, setText] = useState(carried), [around, setAround] = useState<Around & { state: "" | "looking" | "failed" }>({ found: nobody, state: here ? "looking" : "" });
+  // The card is a step of its own, so every way back leads to the search, which is still as it was. Opened without one, it is the search.
+  const choose = (x: Start) => { setChosen(x); go({ ...where(), card: true }); };
+  useEffect(() => { if (card && !chosen) go({ ...where(), card: undefined }, "replace"); }, []);
   /** A spot from the map, the device or a pasted link: what is around it, and which area that is. */
   const about = here ?? (chosen?.found ? undefined : chosen?.at);
   useEffect(() => { if (!about) return; const stop = new AbortController(); reverse(about, { signal: stop.signal }).then((x) => setAround({ ...x, state: "" }), () => { if (!stop.signal.aborted) setAround({ found: nobody, state: "failed" }); }); return () => stop.abort(); }, [about?.[0], about?.[1]]);
@@ -38,7 +41,7 @@ export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: 
   const typed = text.trim(), pasted = parseSpot(typed), results = here ? around.found : looked.found, own = useMemo(() => (typed && !here ? lib.search(typed).filter((h) => !h.where).slice(0, 4).map((h) => h.place) : []), [lib, typed, here]);
   const take = (f: Found) => choose({ name: f.name, at: f.at, region: f, found: f }), locate = () => run(async () => { const p = await myPosition(); go({ view: "add", area: area?.id, place: from?.id, at: spotOf([p.lon, p.lat]) }, "replace"); });
   // The region of a spot can arrive after the card is open.
-  if (chosen) return <Card lib={lib} start={chosen.at && !chosen.found ? { ...chosen, region: around.region } : chosen} area={area} from={from} leave={() => choose(undefined)} />;
+  if (chosen && card) return <Card lib={lib} start={chosen.at && !chosen.found ? { ...chosen, region: around.region } : chosen} area={area} from={from} leave={() => back({ view: "add", area: area?.id, place: from?.id })} />;
   return <div className="page place adding"><h1>Add a place</h1>
     {here ? <><Pins results={results} at={here} choose={take} set={(at) => go({ view: "add", area: area?.id, place: from?.id, at: spotOf(at) }, "replace")} />
       <p className="under">What is at this spot{around.region && `, in ${regionLine(around.region)}`}?</p><button className="as-it-is" onClick={() => choose({ name: "", at: here })}><MapPin size={20} /><span><b>This spot</b><small>with a name of my own</small></span></button>
@@ -70,7 +73,7 @@ function Card({ lib, start, area: opened, from, leave }: { lib: Library; start: 
       name: name.trim(), ...(into && !isNew(into) && { parentId: into.id }), ...(category && { categoryIds: [category.id] }), ...(found?.kind === "place:country" && found.countryCode && { countryCode: found.countryCode }),
       ...(at && { locations: [{ lat: at[1], lon: at[0], precision: wide ? "approximate" as const : "exact" as const, ...(exact && { source: SOURCE }), ...(exact && found.address && { address: found.address }) }] }),
     }, isNew(into) ? { name: into.name, countryCode: into.countryCode, ...(country && { categoryIds: [country.id] }) } : undefined);
-    go({ place: id }, "replace"); edit(id);
+    goInstead({ place: id }); edit(id);
   });
   return <form className="page place form adding" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save(); }}><h1>Add a place</h1>
     <label>Name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus={!start.name} required /></label>
