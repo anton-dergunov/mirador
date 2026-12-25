@@ -217,15 +217,17 @@ DAYS = "mon tue wed thu fri sat sun"
 CALENDAR = re.compile(rf"\b({MONTHS.replace(' ', '|')}|{DAYS.replace(' ', '|')})(?:[a-z]*)\b")
 STOPS = re.compile(r"\b(stations?|bus(es)?|trains?|trams?|rail(way)?|underground|metro|tube|ferry|ferries|boats?|cable car|funicular)\b")
 BESIDE = re.compile(r"\b(toilets?|car park|parking|offices?|shop|caf[eé]|tea ?rooms?|restaurant|phone|lines are open)\b")
-SPAN = re.compile(r"\d\s*(?:am|pm|noon)?\s*(?:-|to|until)\s*\d{1,2}(?:[.:]\d\d)?\s*(?:am|pm|noon)?\b(?! (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))")
+SPAN = re.compile(r"\d\s*(?:am|pm|noon)?\**\s*(?:-|to|until)\s*\d{1,2}(?:[.:]\d\d)?\s*(?:am|pm|noon)?\b(?! (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))")
 HIRE = re.compile(r"\bhir(e|ing)\b|scooter|tramper|\bwork for\b|school|part(y|ies)\b|wedding|workshop")
 TO_GET_IN = re.compile(r"(book|reserv).*(ticket|admission|visit|entry|tours?\b|space|table|slot)|(ticket|admission|visit|entry|tours?\b).*(book|reserv)|"
                        r"(advanced?|pre)[ -]?book|need to book|booking is (required|recommended|advised|essential)")
+WHICH_DAYS = re.compile(rf"\b(({DAYS.replace(' ', '|')})[a-z]*|daily|(every|all|each) ?day|(7|seven) days|days a week|week(day|end)s?|all year|always|24 hours|closed)\b")
 DAY = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)? (?:of )?({MONTHS.replace(' ', '|')})[a-z]*|\b({MONTHS.replace(' ', '|')})[a-z]* (\d{{1,2}})(?:st|nd|rd|th)?\b(?!:)")
 LONG = re.compile(r"^(january|february|march|april|may|june|july|august|sept?(ember)?|october|november|december|"
                   r"(mon|tues?|wednes|wed|thurs?|thu|fri|satur|sat|sun)(day)?s?|[a-z]{3})$")
 TELLING = {"closed": r"clos|shut", "free": r"\bfree|no (admission )?charge", "daily": r"daily|every ?day|7 days|seven days|days a week",
            "(only|required?|must|essential|necessary|mandatory)": r"\bonly|requir|\bmust|essential|necessary|mandatory|need to|have to|not possible|has to|cannot|can't",
+           "(advised|recommended|advisable)": r"advis|recommend|suggest|encourag|should",
            "(not|no|without)": r"\bnot?\b|n't\b|without|never"}
 CAR = re.compile(r"(?i)\b(driv(e|es|ing)|cars?|car park|parking|motorway|by road|park and ride|sat ?nav|taxi|junction|[AM]\d{1,4})\b")
 
@@ -247,6 +249,7 @@ def _numbers(s: str) -> set[str]:
 
 
 def _dates(s: str) -> set[str]:
+    s = re.sub(r"\bmay (?=[a-z])(?!to\b|until\b|and\b|or\b)", "", s)  # "you may enter" is no month
     return {m[1] for m in CALENDAR.finditer(s) if LONG.match(m[0])}
 
 
@@ -290,6 +293,8 @@ def why_not(kind: str, value: str, quotes: list[str], text: str, today: date) ->
         return "from a past year"
     if kind == "opening" and not (_numbers(v) or _dates(v) or re.search(r"always|24 hours|dawn|dusk|sunrise|sunset|daylight|closed", v)):
         return "says no time"
+    if kind == "opening" and not WHICH_DAYS.search(v):
+        return "doesn't say on which days"
     if kind == "opening" and _over(said, today):
         return "from a season that is over"
     if kind == "opening" and BESIDE.search(f"{v} {said}"):

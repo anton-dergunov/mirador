@@ -1,6 +1,7 @@
 """Can a small model be trusted to read a place's own site? See README.md.
 
   uv run python experiments/lookup/run.py collect EXPORT.json NAMES.txt OUT   fetch the pages, once
+  uv run python experiments/lookup/run.py google EXPORT.json OUT             one question to Google for each place
   uv run python experiments/lookup/run.py ask OUT MODEL [MODEL …]            ask each model, and check its answers
 """
 
@@ -13,12 +14,14 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from mirador import gemini
 from mirador.fetch import MAX_PAGE, Fetch, FetchError
 from mirador.gemini import Gemini, ModelError
+from mirador.google import Google, choose
 from mirador.osm import Osm
 from mirador.reading import FORM, RULES, Page, about_it, believed, next_pages, page, question
 
@@ -64,6 +67,56 @@ def collect(export: str, names: str, out: Path) -> None:
         print(f"{d['name'][:34]:34} osm {'yes' if o else '-':3} hours {(o or {}).get('tags', {}).get('opening_hours', '-')[:32]:32} "
               f"site {'mine' if d['had'] else 'osm' if o and o['site'] else '-':4} named {d.get('named', '-')!s:5} "
               f"pages {[len(p['text']) for p in d['pages']]} {d['why']}")
+
+
+LEDGER, MOST = Path(__file__).parents[2] / "private/google-calls.md", 900  # 1,000 a month are free
+
+
+def book(calls: int, why: str, ledger: Path = LEDGER) -> None:
+    """Writes the calls down before they are made, and refuses if they would go over the month's limit."""
+    if not ledger.exists():
+        sys.exit(f"{ledger} is missing: without it nobody knows how many calls were made this month")
+    today, text = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat(), ledger.read_text()
+    made = sum(int(n) for n in re.findall(rf"(?m)^\| {today[:7]}-\d\d \| (\d+) \|", text))
+    if made + calls > MOST:
+        sys.exit(f"{made} calls to Google were made this month, and {calls} more would go over {MOST}")
+    ledger.write_text(f"{text.rstrip()}\n| {today} | {calls} | {why} |\n")
+    print(f"{made + calls} of {MOST} calls to Google this month")
+
+
+def google(export: str, out: Path) -> None:
+    """Asks once for each place and keeps the answers, so that how one is chosen can be changed without asking again."""
+    records = json.loads(Path(export).read_text())["records"]
+    byid, there = {p["id"]: p for p in records["places"]}, out / "google.json"
+    said = json.loads(there.read_text()) if there.exists() else {}
+    client = Google(os.environ["GOOGLE_MAPS_API_KEY"])
+
+    def about(name: str) -> tuple[list[str], str, tuple[float, float] | None]:
+        p = next(p for p in byid.values() if p["name"] == name and not p.get("deleted"))
+        at = next(((x["lat"], x["lon"]) for x in p.get("locations") or [] if x.get("lat") is not None), None)
+        return [name, *p.get("otherNames", [])], byid.get(p.get("parentId"), {}).get("name", ""), at
+
+    places = json.loads((out / "pages.json").read_text())
+    if new := sum(d["name"] not in said for d in places):
+        book(new, f"Experiment, {out.name} set of places")
+    for d in places:
+        if d["name"] not in said:
+            names, area, at = about(d["name"])
+            try:
+                said[d["name"]] = client.ask(names[0], area, at)
+            except FetchError as e:
+                print(d["name"], e)
+                break
+            finally:
+                there.write_text(json.dumps(said, indent=1, ensure_ascii=False))
+    for d in places:
+        spot = choose(said.get(d["name"], []), *about(d["name"]))
+        d["google"] = spot and asdict(spot)
+        near = [(x.get("displayName") or {}).get("text") for x in said.get(d["name"], [])]
+        print(f"\n{d['name'][:40]:40} {'found ' + spot.names[0] if spot else 'NOTHING of ' + str(near)}")
+        if spot:
+            print(f"   {spot.tags.get('status')} | mine {d['had']} | osm {(d['osm'] or {}).get('site')} | google {spot.site}")
+            print(f"   google {spot.tags.get('opening_hours')}\n   osm    {(d['osm'] or {}).get('tags', {}).get('opening_hours')}")
 
 
 def _try(fetch: Fetch, url: str) -> Page | None:
@@ -119,4 +172,9 @@ def ask(out: Path, models: list[str]) -> None:
 
 if __name__ == "__main__":
     what, *rest = sys.argv[1:]
-    collect(rest[0], rest[1], Path(rest[2])) if what == "collect" else ask(Path(rest[0]), rest[1:])
+    if what == "collect":
+        collect(rest[0], rest[1], Path(rest[2]))
+    elif what == "google":
+        google(rest[0], Path(rest[1]))
+    else:
+        ask(Path(rest[0]), rest[1:])

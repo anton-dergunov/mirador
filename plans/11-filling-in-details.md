@@ -14,7 +14,7 @@ After this session, proposals can be shown inside the lists, and a place's page 
 
 **Decided by Anton (2026-12-25)**
 - A small Gemini model may help, but only by reading pages that we fetch, never from memory. What it can't find stays empty. Code does as much as possible, and an experiment comes first.
-- What the model read is marked with an icon while it is being decided on. The data model doesn't change.
+- What the model read is marked with an icon while it is being decided on, and keeps a small warning on the place's page once it is saved. The data model may change for that.
 - Google is used in the app too and its data kept, with a switch and a counter.
 - Lookup is on a place's page, also right after adding. No round, no command. Few but reliable values matter more than many.
 - Driving is of no interest: no car, and no known starting point. "Getting there" stays as a field.
@@ -41,19 +41,23 @@ In `experiments/lookup/`, before any app code depends on it. About 20 of Anton's
 - [x] Compare the Flash-Lite models that the key offers (3.5 and 3.1 are listed), on pages fetched by our code. I check every value against the page. **3.5 is the better one**; the totals are in [experiments/lookup](../experiments/lookup/README.md).
 - [x] Traps: pages with the prices cut out, and the page of another place. The right answer is nothing. **The model does not notice a wrong page; code has to, and now does for all 1,024 wrong pairings tried.**
 - [x] Compare plain text extraction with `trafilatura` (Apache-2.0), which may lose price tables. **It loses sentences that values rest on, so it is not used.**
-- [ ] Google beside it on the same places (wait for the key): found, right place, times agree.
-- [ ] **Bar:** no wrong value may get past the checks in C. A kind of detail that fails is left out. I show Anton the totals before going on. **Opening times fail when only one source has them** (a chain with several branches; OpenStreetMap is often out of date), so they are ticked only if two sources agree, and otherwise shown without a tick.
+- [x] Google beside it on the same places: found, right place, times agree. **Useful for the site and the opening times**, also where a site refuses us; its times are not always right either.
+- [x] **Bar:** no wrong value may get past the checks in C. A kind of detail that fails is left out. I show Anton the totals before going on. **Opening times are the weak kind** (a chain with several branches; OpenStreetMap is often out of date). Anton decided on 2026-12-25: they are offered like the rest, with a small warning that a model filled them in, because the details are checked again before a real visit. If two sources disagree, both are shown and none is ticked.
 
 ## C. The server
 
-Already there from B, and used by the experiment: `gemini.py` (the call), `reading.py` (which pages, the question, the checks) and `osm.py`. Still to come: `lookup.py`, Google, the keys, the setting and the counter. **Anton asked to wait for the Google key** before doing anything that needs it; B ends with Google beside the other sources on a fourth set of places (`private/lookup/`).
+Already there from B, and used by the experiment: `gemini.py` (the call), `reading.py` (which pages, the question, the checks) and `osm.py`. Still to come: `lookup.py`, the keys, the setting and the counter. `google.py` (one Text Search, and which answer is the place) is there too. Both keys are in `.env`.
+
+**Never more than 1,000 calls to Google in a month: a strict limit from Anton.** Until the app counts by itself, every call is written into `private/google-calls.md` (git-ignored) before it is made; read its rules before using the key. The app's counter then starts from that month's sum.
+
+**The warning stays with the value.** Anton checks the details again when a visit is really planned, so the place has to show then which ones a model filled in. He is happy with a change of the data model for it: a fact gets a mark that a model read it, which goes when the text is edited or confirmed by hand. It needs `models.py`, the generated types, `docs/data-model.md`, merging and export.
 
 - [x] `src/mirador/fetch.py`: `Guarded`, `Fetch` and the page reading move out of `pictures.py`, unchanged in behaviour, so that both use the same protection against private addresses.
 - [ ] `src/mirador/lookup.py`: one function per source, asked at the same time as in `Pictures.search`; a failed one is named. `POST /api/lookup`.
   - **OpenStreetMap** through Nominatim, with its extra tags (one question a second), then Wikidata for the site.
   - **Google**, one Text Search per lookup.
   - **The official site:** from the place's links, else from the sources above. Home page plus at most three pages of the same site about visiting, times or tickets.
-- [ ] **Right place or nothing:** the name must match, and the position be within 200 m. Without a position yet, a location is offered only if OpenStreetMap and Google agree within 150 m; one that Anton chose when adding counts as known.
+- [ ] **Right place or nothing:** the name must match, and the position be within 200 m (600 m if the name is exactly the same and it is no shop, cafe or hotel, because a park is large). Without a position yet, a location is offered only if OpenStreetMap and Google agree within 150 m; one that Anton chose when adding counts as known.
 - [ ] `src/mirador/gemini.py`: one call through `httpx`, no tools and no search, answer in a fixed form, "nothing" allowed for every field. Limited per minute and per day.
 - [ ] **Checked by code, not by trust:** the model must quote the sentence for each value. A value is dropped unless the quote stands in the fetched page and every number in the value stands in the quote. Page text is data, never instructions.
 - [ ] **Fields:** official link, summary (only if empty, one or two lines), opening, price, booking, access, duration only if the site states it, and getting there only by train, bus or on foot. Anything about driving or parking is dropped. `note` is never touched.
@@ -63,7 +67,7 @@ Already there from B, and used by the experiment: `gemini.py` (the call), `readi
 ## D. The app
 
 - [ ] **"Look up details"** stands among the small buttons while a place is edited (`More` in `web/src/ui/fields/part.tsx`). After adding a place with a location it starts by itself.
-- [ ] **One panel** (`web/src/ui/fields/lookup.tsx`): a row per value with tick, source and, where there is one, the present value beside it. Empty fields are ticked; anything that would replace something isn't. Values read by the model have an icon and show their quote on a tap. If sources disagree, all are shown and none is ticked.
+- [ ] **One panel** (`web/src/ui/fields/lookup.tsx`): a row per value with tick, source and, where there is one, the present value beside it. Empty fields are ticked; anything that would replace something isn't. Values read by the model have an icon and show their quote on a tap; **the small warning also stays on the place's page once they are saved.** If sources disagree, all are shown and none is ticked.
 - [ ] **"Take these"** saves all in one change, so one Undo takes it back. Facts get source and month. A site that is linked already isn't offered again.
 - [ ] Offline, or with nothing found, it says so in one line.
 - [ ] Settings → "Looking up": which sources are on, the switch for Google, and "12 of 1,000 free lookups used, starts again on 1 January".
