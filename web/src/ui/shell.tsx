@@ -6,7 +6,7 @@ import { replica, useLibrary, useStatus, useWaiting } from "../app";
 import { flag } from "../core/continents";
 import { isFiltering, type Library } from "../core/library";
 import { back, go, goTab, tabOf, useWhere, write, type Where } from "../core/nav";
-import { useOnlineMap } from "../core/online-map";
+import { usable, useOnlineMap } from "../core/online-map";
 import { usePosition } from "../core/position";
 import { setPref, useLook, usePrefs } from "../core/prefs";
 import { track } from "../core/split";
@@ -130,7 +130,7 @@ export function Shell() {
       {moving && target && <MoveSheet lib={lib} place={target} close={() => setMoving(false)} />}
       <Scroll keep={keep} reveal={!leaf && before.current} key={leaf || !browsing ? key : "list"}>{page}</Scroll></main>
     {withMap && <aside className="map-side" aria-label="Map"><Guard><Suspense fallback={<div className="map" />}><MapView lib={lib} places={spots ? nothing : onMap} spots={spots} selected={place?.id} names={onMap.length < 25} look={look} size={`${way} ${split}`} frame={frame} onSelect={select}
-      service={prefs.service === "protomaps" && !online.key ? "openfreemap" : prefs.service} mapKey={online.key} northUp={prefs.northUp} me={near && !centre ? position?.at : undefined} onMoved={moved} /></Suspense></Guard>
+      service={usable(prefs.service, online.key)} mapKey={online.key} northUp={prefs.northUp} me={near && !centre ? position?.at : undefined} onMoved={moved} /></Suspense></Guard>
       {inView && !spots && !place && tab === "places" && <button className="on-map" aria-pressed={only} onClick={() => setOnly(!only)}>{only ? "Show all" : "Only what is on the map"}</button>}
       {unplaced && <p className="no-spot">{place.name} has no location yet</p>}<Divider key={way} way={way} /></aside>}
     <Toast />

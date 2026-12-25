@@ -10,7 +10,7 @@ import { standIn, type Service } from "../core/online-map";
 import { tellPosition } from "../core/position";
 import type { Place } from "../model.gen";
 import { CategoryIcon, groupColour } from "../ui/icons";
-import { base, baseSource, chooseBase, other, plainGround, type Look } from "./base";
+import { base, chooseBase, other, plainGround, sourceOf, type Look } from "./base";
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -156,9 +156,9 @@ export default function MapView(props: Props) {
         const chosen = latest.current.service; standIn(used.current === chosen ? undefined : { chosen, used: used.current, at: new Date().toISOString() });
       });
     };
-    m.on("sourcedata", (e) => { if (used.current && e.sourceId === baseSource[used.current] && e.tile) { answered(); none = false; } });
+    m.on("sourcedata", (e) => { if (used.current && e.sourceId === sourceOf(used.current) && e.tile) { answered(); none = false; } });
     m.on("error", (e) => {
-      const from = used.current; if (!from || (e as { sourceId?: string }).sourceId !== baseSource[from] || !navigator.onLine) return;
+      const from = used.current; if (!from || (e as { sourceId?: string }).sourceId !== sourceOf(from) || !navigator.onLine) return;
       misses++; if (enough() && !look) stepIn();
     });
     refetch.current = fetchBase;

@@ -70,6 +70,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | R75 | **Lock the map's orientation**, as an option, for example in Settings: zooming with two fingers then no longer turns the map, and north stays up ✅ | 09 |
 | R76 | **Where no area is downloaded, the map comes from the internet**, straight to the device and in full detail. The app looks on the device first, then on the server if it can be reached, then on the internet. An option turns the internet off, to save mobile data: the app then uses only the maps stored on the device. Where nothing is found, the coarse overview stays; the map never shows an error ◐ | 09, 21 |
 | R77 | **Internet but no server is a normal situation.** The app then works fully, the map included, with the database saved on the device. Once the server can be reached again, both sides exchange what is new ◐ | 05, 09, 21 |
+| R80 | **Look at a place in 3D**, as an option: tilt the map, go around it and see it from the other side. Low priority, after everything else that matters | 22 |
 | R42 | Store the GPX file of a walk or trail, and hand it to other GPS apps | 12 |
 | R43 | **Record my route as I walk or cycle, if a web app can do it reliably**, so that I don't need a separate tracker. The recorded route is saved with the visit or trip, and can be exported as GPX | 01, 12 |
 

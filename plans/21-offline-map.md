@@ -4,12 +4,12 @@
 
 The map works without internet where I chose to keep it, and never shows grey holes or an error.
 
-Split from session 09 on 2026-12-25 (D56): 09 built the online maps, this session keeps them on the device. Covers the rest of R36, R76 and R77. Read: "Learned from the offline map test" and "Where the online map can come from" in [../docs/references.md](../docs/references.md), and D6, D11, D24, D42, D56 to D60 in [../docs/decisions.md](../docs/decisions.md). The code in [../experiments/offline-map/](../experiments/offline-map/README.md) can be reused: files in OPFS, downloads in pieces of 4 MB with checksums in a worker, several areas as one source, the stored fonts.
+Split from session 09 on 2026-12-25 (D56): 09 built the online maps, this session keeps them on the device. Covers the rest of R36, R76 and R77. Read: "Learned from the offline map test" and "Where the online map can come from" in [../docs/references.md](../docs/references.md), and D6, D11, D24, D42, D56 to D60, D64 in [../docs/decisions.md](../docs/decisions.md). The code in [../experiments/offline-map/](../experiments/offline-map/README.md) can be reused: files in OPFS, downloads in pieces of 4 MB with checksums in a worker, several areas as one source, the stored fonts.
 
 ## Decided with Anton (2026-12-25)
 
 - **Two ways to choose an area** (D57): "Keep this map on the device" on one of my areas, whose box is its places plus a margin; and a box drawn on the map, for anywhere else. The size is shown before downloading.
-- **The data follows the default look** (D58): OpenFreeMap's weekly world file (OpenMapTiles, up to zoom 14) if its colour map stays the default, Protomaps' daily one (up to zoom 15) if that one wins. Offline, the map then looks as it does online. Which one: ask Anton at the start, after he has compared both maps from session 09.
+- **Downloaded areas hold OpenFreeMap's data** (D58, D64): its world file (OpenMapTiles, up to zoom 14), so that the map looks offline as it does online. Protomaps stays a choice for the online map; with it chosen, a downloaded area is still drawn in OpenFreeMap's look when there is no internet.
 - **The server keeps cut areas only** (D59). It cuts an area with `pmtiles extract` when a device first asks for it, reading only the parts it needs from the public file, and keeps it. The same files serve every device, and are the "server" step in the order. Keeping the whole world file on the server is under "Later" in [README.md](README.md).
 
 ## Steps

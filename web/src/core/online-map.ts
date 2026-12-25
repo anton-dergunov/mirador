@@ -3,7 +3,13 @@
 import { useSyncExternalStore } from "react";
 
 export type Service = "openfreemap" | "protomaps";
-export const serviceName: Record<Service, string> = { openfreemap: "OpenFreeMap", protomaps: "Protomaps" };
+/** What the app outside the map knows of each service, in the order they are offered: the first is the default (D64), and
+ *  stands in for one that can't be used. How each one is asked and drawn is in `map/base.ts`. */
+export const services: Record<Service, { name: string; needsKey?: boolean }> = { openfreemap: { name: "OpenFreeMap" }, protomaps: { name: "Protomaps", needsKey: true } };
+export const serviceIds = Object.keys(services) as Service[];
+export const canUse = (s: Service, key?: string) => !services[s].needsKey || !!key;
+/** The chosen service, or the default while the chosen one can't be used. */
+export const usable = (chosen: Service, key?: string): Service => canUse(chosen, key) ? chosen : serviceIds[0];
 export interface StandIn { chosen: Service; used: Service; at: string }
 interface State { key?: string; standIn?: StandIn }
 

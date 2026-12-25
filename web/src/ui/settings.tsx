@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { engine, replica, useStatus, useWaiting } from "../app";
 import { count } from "../core/format";
 import type { Library } from "../core/library";
-import { serviceName, useOnlineMap, type Service } from "../core/online-map";
+import { canUse, serviceIds, services, usable, useOnlineMap } from "../core/online-map";
 import { setPref, usePrefs, type Marks, type Theme } from "../core/prefs";
 import { checkForUpdate, update, useUpdateReady } from "../pwa";
 import { setSetting } from "../sync/edits";
@@ -44,12 +44,12 @@ const marking: [Marks, string][] = [["tint", "Tint"], ["line", "Outline"]];
 
 /** Which online map, and whether it may turn (R75). Stored maps come in session 21. */
 function MapSettings() {
-  const { service, northUp } = usePrefs(), { key, standIn } = useOnlineMap(), chosen: Service = service === "protomaps" && !key ? "openfreemap" : service;
+  const { service, northUp } = usePrefs(), { key, standIn } = useOnlineMap(), chosen = usable(service, key);
   const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return <Section title="Map"><h4>Online map</h4><p className="quiet">Straight from the internet. When the chosen one doesn't answer, the other steps in by itself.</p>
-    <div className="seg" role="group" aria-label="Online map">{(["openfreemap", "protomaps"] as Service[]).map((id) => <button key={id} aria-pressed={chosen === id} disabled={id === "protomaps" && !key} onClick={() => setPref("service", id)}>{serviceName[id]}</button>)}</div>
+    <div className="seg" role="group" aria-label="Online map">{serviceIds.map((id) => <button key={id} aria-pressed={chosen === id} disabled={!canUse(id, key)} onClick={() => setPref("service", id)}>{services[id].name}</button>)}</div>
     {!key && <p className="quiet small">Protomaps needs a key on the server, and is offered once this device has synced with it.</p>}
-    {standIn && standIn.chosen === chosen && <p className="small">{serviceName[standIn.chosen]} didn't answer at {time(standIn.at)}, so {serviceName[standIn.used]} is shown. It is tried again when the app comes back to the front.</p>}
+    {standIn && standIn.chosen === chosen && <p className="small">{services[standIn.chosen].name} didn't answer at {time(standIn.at)}, so {services[standIn.used].name} is shown. It is tried again when the app comes back to the front.</p>}
     <h4>Turning</h4><p className="quiet">With north up, two fingers only zoom, and never turn or tilt the map.</p>
     <div className="seg" role="group" aria-label="Turning">{([[true, "North up"], [false, "Free"]] as const).map(([up, name]) => <button key={name} aria-pressed={northUp === up} onClick={() => setPref("northUp", up)}>{name}</button>)}</div></Section>;
 }

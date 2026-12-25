@@ -132,6 +132,8 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D63. A changed content policy gives the map's worker a new file name** (2026-12-25). A worker obeys the policy that its own file was delivered with, and devices keep files under `assets/` for good. After session 09 the devices that already had the app kept a worker that was allowed to reach only OpenFreeMap, so Protomaps showed nothing but hills on grey. The build now puts a checksum of the policy into the worker's name. A new address for the map or a search goes into `src/mirador/policy.txt`, and nothing else has to be remembered.
 
+**D64. OpenFreeMap is the default map, and Protomaps stays fully supported** (Anton, 2026-12-25, after comparing both; settles D42 and D58). OpenFreeMap looks nicer: more natural and varied colours, a sense of relief, countries that look good from far out, and better names. Protomaps isn't bad, only simpler, and Anton may prefer it at times; it also helps when something isn't drawn right on the other. So both stay in Settings and are kept working, and the code treats them alike: one description per map, and nothing else asks which one it is. Downloaded areas hold OpenFreeMap's data.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

@@ -1,11 +1,11 @@
 // OpenFreeMap's own style, in colour (liberty), dark or plain, with my hills and paths for walking added. Its signs for
 // shops and stops are left out: my places matter here.
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
-import type { Look } from "../base";
+import type { Look, OnlineMap } from "../base";
 import { hills, pathPaint, sky } from "../hills";
 
-export const OPENFREEMAP = "https://tiles.openfreemap.org/styles/";
-export const ofmStyles: Record<Look, string> = { light: "liberty", dark: "dark", contrast: "positron" };
+const OPENFREEMAP = "https://tiles.openfreemap.org/styles/";
+const ofmStyles: Record<Look, string> = { light: "liberty", dark: "dark", contrast: "positron" };
 
 /** Paths, footways, steps and cycleways (OpenMapTiles' schema), outside tunnels. */
 const paths = ["all", ["==", ["get", "class"], "path"], ["!=", ["get", "brunnel"], "tunnel"]];
@@ -32,3 +32,11 @@ export function openfreemapStyle(look: Look, service: StyleSpecification): Style
     layers: [...layers.slice(0, end), ...h.labels, ...layers.slice(end)],
   };
 }
+
+export const openfreemap: OnlineMap = {
+  source: "openmaptiles",
+  async load(get, look) {
+    const r = await get(OPENFREEMAP + ofmStyles[look]);
+    return r.ok ? openfreemapStyle(look, (await r.json()) as StyleSpecification) : undefined;
+  },
+};

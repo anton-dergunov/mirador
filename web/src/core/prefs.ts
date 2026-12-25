@@ -1,6 +1,6 @@
 // What this device remembers about how things look.
 import { useSyncExternalStore } from "react";
-import type { Service } from "./online-map";
+import { serviceIds, type Service } from "./online-map";
 import type { Split } from "./split";
 
 export type Theme = "auto" | "light" | "dark" | "contrast";
@@ -11,7 +11,7 @@ interface Prefs {
   /** The online map, and whether two fingers may turn it (R75). */
   service: Service; northUp: boolean;
 }
-const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {}, marks: "tint", grouped: {}, service: "openfreemap", northUp: true };
+const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {}, marks: "tint", grouped: {}, service: serviceIds[0], northUp: true };
 let now: Prefs = start;
 try { now = { ...start, ...JSON.parse(globalThis.localStorage?.getItem(KEY) ?? "{}") }; } catch { /* start fresh */ }
 const listeners = new Set<() => void>();

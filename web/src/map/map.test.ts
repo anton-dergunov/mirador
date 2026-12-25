@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
-import { base, chooseBase } from "./base";
+import { serviceIds, usable } from "../core/online-map";
+import { base, chooseBase, sourceOf } from "./base";
 import { openfreemapStyle } from "./styles/openfreemap";
 import { protomapsStyle } from "./styles/protomaps";
 
@@ -38,6 +39,15 @@ describe("choosing the service", () => {
   afterEach(() => vi.unstubAllGlobals());
   const answering = (up: (url: string) => boolean) => vi.stubGlobal("fetch", vi.fn(async (url: string) => up(url) ? new Response(JSON.stringify(ofm()), { status: 200 }) : new Response("", { status: 503 })));
 
+  it("starts with OpenFreeMap, also while Protomaps has no key", () => {
+    expect(serviceIds[0]).toBe("openfreemap");
+    expect(usable("protomaps")).toBe("openfreemap");
+    expect(usable("protomaps", "k0")).toBe("protomaps");
+  });
+  it("names a source that is in the map, for every service", async () => {
+    answering(() => true);
+    for (const s of serviceIds) expect((await base("light", s, "k4"))?.sources).toHaveProperty(sourceOf(s));
+  });
   it("takes the chosen one when it answers", async () => {
     answering(() => true);
     expect((await chooseBase("light", "protomaps", "k1"))?.used).toBe("protomaps");

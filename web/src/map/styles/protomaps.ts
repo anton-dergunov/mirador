@@ -2,10 +2,10 @@
 // stops, and road shields, are left out: my places matter here.
 import { layers, namedFlavor } from "@protomaps/basemaps";
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
-import type { Look } from "../base";
+import type { Look, OnlineMap } from "../base";
 import { hills, pathPaint, sky } from "../hills";
 
-export const PROTOMAPS = "https://api.protomaps.com/tiles/v4";
+const PROTOMAPS = "https://api.protomaps.com/tiles/v4";
 const LEFT_OUT = new Set(["pois", "roads_shields"]);
 /** Paths on their own. Pavements and crossings along streets stay pale, or they would bury a city's streets. */
 const paths = ["all", ["==", ["get", "kind"], "path"], ["!", ["in", ["get", "kind_detail"], ["literal", ["sidewalk", "crossing"]]]]];
@@ -36,3 +36,9 @@ export function protomapsStyle(look: Look, key: string): StyleSpecification {
     layers: [...ground.slice(0, road), ...h.under, ...ground.slice(road), ...all.filter(isLabel), ...h.labels],
   };
 }
+
+export const protomaps: OnlineMap = {
+  source: "protomaps",
+  // Its style is part of the app; asking for the description of its tiles shows whether the service answers.
+  load: async (get, look, key) => (await get(`${PROTOMAPS}.json?key=${encodeURIComponent(key!)}`, true)).ok ? protomapsStyle(look, key!) : undefined,
+};
