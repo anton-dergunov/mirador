@@ -7,9 +7,12 @@ import { count } from "../core/format";
 import { isFiltering, type Hit, type Library, type Programmes } from "../core/library";
 import { go } from "../core/nav";
 import { usePrefs } from "../core/prefs";
+import { orderPlace } from "../sync/edits";
 import type { Place, Trip } from "../model.gen";
+import { replica } from "../app";
 import { Asks } from "./asks";
-import { carry, FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
+import { carry } from "./carrying";
+import { FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
 import { Links } from "./links";
 import { Editable, usePage } from "./fields/part";
 import { AreaAbout, areaLine, Ending, Kinds, Proposal, Title, TripRow } from "./place";
@@ -54,9 +57,11 @@ export function PlacesPage({ lib, area, list, found, open, last }: Props) {
   return <Editable id={area.id} key={area.id}><div className="page"><Hero lib={lib} place={area} /><Title lib={lib} place={area} /><AreaKinds lib={lib} area={area} /><p className="under">{areaLine(lib, area)}</p>
     <Proposal lib={lib} place={area} /><Asks lib={lib} place={area} />
     {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section>}
-    <AreaAbout lib={lib} area={area} /><Proposals lib={lib} area={area} />{above}{note}<Tree {...tree} list={list} within={area.id} />
+    <AreaAbout lib={lib} area={area} /><Proposals lib={lib} area={area} />{above}{note}<Listed {...tree} list={list} area={area} />
     {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Ending lib={lib} place={area} /></div></Editable>;
 }
+/** The list of an area. While the area is edited, its own entries can be put in order. */
+function Listed({ area, ...tree }: { area: Place } & Omit<Parameters<typeof Tree>[0], "order" | "within">) { const { on } = usePage(); return <Tree {...tree} within={area.id} order={on ? (...to) => orderPlace(replica, tree.lib, area, ...to) : undefined} />; }
 /** The places of a list that are in view, once the map was moved by hand and "Only what is on the map" pressed (D60). */
 export const InViewPage = ({ lib, list, open, last }: { lib: Library; list: Place[]; open: (p: Place) => void; last?: string }) => <div className="page in-view"><h1>On the map</h1>
   <p className="under">{list.length ? `${count(list.length)} in view. The list follows the map.` : "Nothing of this list is in view. Move the map, or show all again."}</p>

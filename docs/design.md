@@ -57,6 +57,7 @@ Built in session 07. The page itself is edited; there is no form with all fields
 - **A visit** is one tap, and a line for its date and a word about it opens under it. Dates are typed as one says them ("summer 2015", "about 2015"), with how it was understood shown below.
 - **A location** is found by its name: the field starts with the place's own name and area, and shows the results on the map beside it, with the same numbers. It can also be picked on the map, taken from the device, or read from a link pasted into the same field. Numbers work there too, but nothing asks for them, and they are never shown.
 - **Picking on the map:** a tap sets the pin, and it can be dragged. Nothing changes before "Use this spot". On the phone the map covers the text meanwhile, and what was typed is still there afterwards. While a location's field is open, a long press or a right click sets the pin directly.
+- **The order of a list:** while an area is edited, each of its entries has a grip at its end, to be dragged by mouse or finger. On a keyboard, the arrow keys move the entry whose grip is focused. Areas move among areas, and places among places, or within their category. What is unfolded below belongs to another area and has no grips. A place that stands in several areas has its own place in each list (D68). What is new comes last.
 - **"Delete this place"** stands at the very end of the page while editing, and asks once more. Rejected places, if there are any, have a quiet line on Places, and can be restored (D47).
 
 ## Adding a place
@@ -68,6 +69,16 @@ Built in session 19.
 - **The guesses** (D66): the area is the open one, unless the place is in another country or names another of my areas; inside it, the area of its city, or where my nearest places are. The category comes from OpenStreetMap's type, or from the name when the type says little. Without a certain answer there is no category.
 - **"Where I am now"** and a spot on the map ask the other way round: what is there? The list shows what is around, and first "This spot", with a name of my own.
 - **The search on Places ends with "Add “…”"**, so that nothing is typed twice.
+- **A link that says no position**, such as a reel or an article, is kept with the place, and the field then asks for its name. One of my own places tapped now gets the link instead of a double being made. A link that a place has already leads there.
+- **On Android, Mirador is in the share menu**, and a shared link starts here. iPhone and iPad don't offer this to web apps, so there it is copy, then paste.
+
+## The categories
+
+Built in session 23. Opened from Settings.
+
+- **One list by broad group**, with icon, name and how many places have it. Lists and the filter follow its order. The grip is the same as in a list.
+- **A tap opens one where it stands:** name, group, icon, and "Merge into another", which says first what moves. One that nothing uses can be removed. The four built-in ones have only a name to change.
+- **After a new name or a merge** the icon stays, and guesses for new places still find the category (D69).
 
 ## Settings, sync and questions
 
@@ -101,8 +112,6 @@ Licences: Lucide is ISC; Simple Icons is CC0; Literata and IBM Plex Sans are und
 
 In the app itself.
 
-- **The list of categories**, edited on a page of its own, in session 23.
-- **The order of a list**, by dragging, in session 23.
 - **Editing a trip**, in session 13, in the same way as a place.
 
 ## Why: what the research found

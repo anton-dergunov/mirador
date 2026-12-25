@@ -335,6 +335,34 @@ def test_order_alone_neither_revives_nor_asks(conn, norland):
     assert place(conn, m)["deleted"]
 
 
+def test_the_order_in_a_second_area(conn, norland):
+    m, lakes, capital = norland["museum"], norland["lakes"], norland["capital"]
+    sync(conn, A, up(m, alsoIn=(None, [lakes, norland["norland"]]), alsoPositions=(None, {lakes: 2.5})))
+    sync(conn, B, up(m, alsoPositions=(None, {norland["norland"]: 4})))  # another area
+    assert place(conn, m)["alsoPositions"] == {lakes: 2.5, norland["norland"]: 4}
+    sync(conn, B, up(m, alsoPositions=({lakes: 1}, {lakes: 7, capital: 1})))  # the same one: the later one wins
+    assert place(conn, m)["alsoPositions"] == {lakes: 7, norland["norland"]: 4, capital: 1}
+    sync(conn, A, up(m, alsoPositions=({capital: 1, lakes: 7}, {lakes: 7})))
+    assert place(conn, m)["alsoPositions"] == {lakes: 7, norland["norland"]: 4} and not questions(conn)
+    seen = rev(conn)
+    sync(conn, B, up(m, alsoPositions=({lakes: 7}, {lakes: 8})))
+    assert sync(conn, A, gone(m, seen))["status"] == "applied"
+    assert sync(conn, B, up(m, alsoPositions=({lakes: 8}, {lakes: 9})))["records"] == [] and place(conn, m)["deleted"]
+
+
+def test_a_category_merged_away_while_it_was_used_elsewhere(conn, norland):
+    castle, old, sights = norland["castle"], norland["castles"], "catsights000000"
+    sync(conn, A, new(sights, "categories", name="Sights", group="Sights"))
+    seen = rev(conn)
+    r = sync(conn, A, up(castle, categoryIds=([old], [sights])),
+             up(sights, "categories", otherNames=(None, ["Castles & palaces"])), gone(old, seen, "categories"))
+    assert r["status"] == "applied" and place(conn, castle)["categoryIds"] == [sights]
+    sync(conn, B, up(norland["museum"], categoryIds=(None, [old])))  # offline until now
+    [q] = questions(conn)
+    assert (q["collection"], q["recordId"], q["kind"]) == ("categories", old, "delete")
+    assert not get(conn, "categories", old).get("deleted") and place(conn, norland["museum"])["categoryIds"] == [old]
+
+
 def test_a_visit_added_to_a_deleted_place(conn, norland):
     m, seen = norland["museum"], rev(conn)
     sync(conn, A, gone(m, seen))

@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shlex
@@ -219,7 +220,7 @@ class Index:
         for p in self.places.values():
             self.children.setdefault(p.get("parentId"), []).append(p)
         for v in self.children.values():
-            v.sort(key=lambda p: (p.get("position", 0), p["name"].lower()))
+            v.sort(key=lambda p: (p.get("position") or math.inf, p["name"].lower()))
 
     def path(self, p: dict) -> str:
         parts, seen = [], set()
@@ -232,7 +233,9 @@ class Index:
     def category(self, ref: str) -> str:
         if ref in self.categories:
             return ref
-        hits = [c["id"] for c in self.categories.values() if c["name"].lower() == ref.lower() and not c.get("deleted")]
+        there = [c for c in self.categories.values() if not c.get("deleted")]
+        hits = [c["id"] for c in there if c["name"].lower() == ref.lower()] or [  # else by a former name
+            c["id"] for c in there if ref.lower() in (n.lower() for n in c.get("otherNames", []))]
         if len(hits) != 1:
             raise Fail(f"no category {ref!r}" if not hits else f"{ref!r} names several categories: {hits}")
         return hits[0]

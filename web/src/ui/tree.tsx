@@ -10,8 +10,10 @@ import type { Category, Link, Place } from "../model.gen";
 import { Asking } from "./asks";
 import { CategoryIcon } from "./icons";
 import { Links } from "./links";
+import { Ordered, type Move } from "./order";
 import { Pic, RatingMark, unformatted, VisitedMark } from "./pieces";
 
+type Placed = Exclude<Node, { kind: "group" }>;
 export type Node = { kind: "area"; place: Place; kids: Node[]; count: number } | { kind: "group"; category?: Category; area?: Place; links: Link[]; kids: Node[]; count: number } | { kind: "leaf"; place: Place };
 
 /** What to show in an area (or at the top, without one): its areas first, then its places, grouped when there are many. With a filter only what fits is left. */
@@ -41,25 +43,33 @@ const factsLine = (lib: Library, p: Place) => {
 /** What it is in a few words, or at least its kind, unless the heading above says that already. */
 const secondLine = (lib: Library, p: Place, under?: Category) => { const kind = lib.category(p); return unformatted(p.summary ?? p.note ?? "") || factsLine(lib, p) || (kind === under ? "" : (kind?.name ?? "")); };
 
-interface Props { lib: Library; list: Node[]; folds: Folds; toggle: (id: string) => void; layout: "rows" | "tiles"; open: (p: Place) => void; last?: string; within?: string; depth?: number; under?: Category }
+interface Props { lib: Library; list: Node[]; folds: Folds; toggle: (id: string) => void; layout: "rows" | "tiles"; open: (p: Place) => void; last?: string; within?: string; depth?: number; under?: Category; /** Puts the entries of this list in order, while its area is edited. */ order?: Move }
 export function Tree(props: Props) {
-  const { lib, list, folds, toggle, layout, open, within = "top", depth = 0 } = props, out: ReactNode[] = [];
-  let run: Exclude<Node, { kind: "group" }>[] = [];
+  const { lib, list, folds, toggle, layout, open, within = "top", depth = 0, order } = props, out: ReactNode[] = [];
+  let run: Placed[] = [];
+  const single = (n: Placed) => (layout === "tiles" ? <Tile key={n.place.id} {...props} place={n.place} count={n.kind === "area" ? n.count : undefined} /> : <Row key={n.place.id} {...props} place={n.place} />);
   const flush = () => {
-    if (run.length) out.push(<div className={layout} key={`r${out.length}`}>{run.map((n) => (layout === "tiles" ? <Tile key={n.place.id} {...props} place={n.place} count={n.kind === "area" ? n.count : undefined} /> : <Row key={n.place.id} {...props} place={n.place} />))}</div>);
+    if (run.length) out.push(<div className={layout} key={`r${out.length}`}>{run.map(single)}</div>);
     run = [];
   };
-  for (const n of list) {
-    if (n.kind === "leaf" || (n.kind === "area" && layout === "tiles")) { run.push(n); continue; }
-    flush();
+  const asOne = (n: Node): n is Placed => n.kind === "leaf" || (n.kind === "area" && layout === "tiles");
+  const heading = (n: Exclude<Node, { kind: "leaf" }>) => {
     const area = n.kind === "area" ? n.place : undefined, category = n.kind === "group" ? n.category : area && lib.category(area), id = area ? `${within}/${area.id}` : `${within}:${category?.id ?? "none"}`, shown = isOpen(folds, id), name = area?.name ?? category?.name ?? "Other";
     const label = <>{area?.countryCode ? <span className="flag">{flag(area.countryCode)}</span> : (!area || !lib.isArea(area)) && <CategoryIcon category={category} size={19} />}<span className="name">{name}</span><span className="n">{n.count}</span>{area && <Marks lib={lib} place={area} />}</>;
-    out.push(<section className={`node ${n.kind} ${area?.countryCode ? "country" : ""} d${Math.min(depth, 3)} ${shown ? "open" : "shut"}`} key={id}>
+    return <section className={`node ${n.kind} ${area?.countryCode ? "country" : ""} d${Math.min(depth, 3)} ${shown ? "open" : "shut"}`} key={id}>
       <div className={`head ${area && props.last === area.id ? "last" : ""}`}>{n.kids.length ? <button className="fold-it" aria-expanded={shown} aria-label={`${shown ? "Fold" : "Unfold"} ${name}`} onClick={() => toggle(id)}><ChevronDown className="chev" size={18} /></button> : <span className="fold-it" />}
         {area ? <button className="open-it" data-id={area.id} onClick={() => open(area)}>{label}</button> : <button className="open-it" tabIndex={-1} onClick={() => toggle(id)}>{label}</button>}</div>
-      {shown && n.kids.length > 0 && <div className="kids">{n.kind === "group" && n.links.length > 0 && <Links links={n.links} few={3} of={n.area && { lib, place: n.area }} />}<Tree {...props} list={n.kids} within={id} depth={depth + 1} under={n.kind === "group" ? n.category : undefined} /></div>}
-    </section>);
+      {shown && n.kids.length > 0 && <div className="kids">{n.kind === "group" && n.links.length > 0 && <Links links={n.links} few={3} of={n.area && { lib, place: n.area }} />}<Tree {...props} list={n.kids} within={id} depth={depth + 1} under={n.kind === "group" ? n.category : undefined} order={n.kind === "group" ? order : undefined} /></div>}
+    </section>;
+  };
+  if (order) {
+    // Areas move among areas, and places among places.
+    const peers = (areas: boolean) => list.filter((n): n is Placed => n.kind !== "group" && lib.isArea(n.place) === areas);
+    for (const some of [peers(true), peers(false)]) if (some.length) out.push(<Ordered key={`o${out.length}`} className={layout} move={order} items={some.map((n) => ({ id: n.place.id, name: n.place.name, wide: !asOne(n), node: asOne(n) ? single(n) : heading(n as Exclude<Node, { kind: "leaf" }>) }))} />);
+    for (const n of list) if (n.kind === "group") out.push(heading(n));
+    return <>{out}</>;
   }
+  for (const n of list) { if (asOne(n)) run.push(n); else { flush(); out.push(heading(n)); } }
   flush();
   return <>{out}</>;
 }

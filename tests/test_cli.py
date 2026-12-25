@@ -82,3 +82,19 @@ def test_secrets_come_from_their_file_and_are_checked(tmp_path, capsys):
     with pytest.raises(SystemExit):
         cli._protomaps_key({"MIRADOR_PROTOMAPS_KEY_FILE": str(f)})
     assert "spaces" not in capsys.readouterr().err
+
+
+def test_a_category_by_its_former_name():
+    c = lambda id, name, *was, **more: {"id": id.ljust(15, "0"), "name": name, "group": "Sights", "otherNames": list(was), **more}
+    ix = Index(StubApi([], [c("forts", "Forts", "Castles & palaces", "Museums"), c("museums", "Museums"),
+                            c("gone", "Old", "Castles & palaces", deleted=True)]))
+    assert ix.category("castles & palaces").startswith("forts")
+    assert ix.category("Museums").startswith("museums")  # a present name comes first
+    with pytest.raises(Fail, match="no category"):
+        ix.category("Old")
+
+
+def test_a_place_without_a_position_comes_last():
+    a, b, c = P("a", "Alder"), P("b", "Birch"), P("c", "Cedar")
+    b["position"], c["position"] = 2, 1.5
+    assert [p["name"] for p in Index(StubApi([a, b, c])).children[None]] == ["Cedar", "Birch", "Alder"]

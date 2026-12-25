@@ -25,6 +25,7 @@ from .models import SCHEMA_VERSION, TYPES
 
 log = logging.getLogger("mirador")
 COOKIE = "mirador"
+PAGES = ("", "pair", "share")  # addresses that open the app
 CLI_AUTHOR = re.compile(r"^(agent|import)(:[A-Za-z0-9._-]{1,40})?$")
 PAIR_FAILURES_PER_10_MIN = 20
 # The app is all from here, and only the map's own data comes from outside: OpenFreeMap or Protomaps, and heights from
@@ -326,9 +327,9 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     @app.get("/{path:path}", include_in_schema=False)
     def web(path: str):
         root = settings.web.resolve()
-        file = (root / ("index.html" if path in ("", "pair") else path)).resolve()
+        file = (root / ("index.html" if path in PAGES else path)).resolve()
         if path.startswith("api/") or not file.is_relative_to(root) or not file.is_file():
-            missing = "the app isn't built: npm run build in web/" if path in ("", "pair") else "not found"
+            missing = "the app isn't built: npm run build in web/" if path in PAGES else "not found"
             raise HTTPException(404, missing)
         # Files under assets/ have their checksum in the name. The rest is asked for again every time.
         cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"

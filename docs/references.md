@@ -108,6 +108,13 @@ Looked at on 2026-12-25, for session 19.
 - **The type can mislead.** Neuschwanstein Castle is `tourism=attraction`, and Hohensalzburg Fortress `landuse=residential`. The name then says more. Signposts, ticket machines and car parks carry the names of what they belong to, and are left out.
 - **MapLibre turns a long press into `contextmenu`** itself, on iPhones too. Lifting the finger then still clicks whatever has appeared under it, unless `touchend` is prevented.
 
+### Dragging, and Android's share menu
+
+From session 23.
+
+- **dnd-kit's keyboard sensor needs Space to pick up and drop.** With it left out, its texts for screen readers would be wrong too, so `Accessibility` is left out with it, and the grip is a plain button.
+- **Chrome reads `share_target` when it installs the app**, and looks for a new manifest only now and then. After an update the app may have to be installed again before it is in the share menu. Not tried on a device yet.
+
 ## What to reuse from Anton's other projects
 
 Paths are from `~/projects`. What was taken from each, and what was left behind, is in [architecture.md](architecture.md#what-came-from-the-other-projects).

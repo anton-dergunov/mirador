@@ -116,10 +116,12 @@ class Place(Record):
     facts: dict[str, Fact] = {}
     countryCode: Annotated[str, Field(pattern="^[A-Z]{2}$")] | None = None
     position: float = 0
+    alsoPositions: dict[Id, float] = {}  # its position in each area of alsoIn
 
 
 class Category(Record):
     name: str = Field(min_length=1)
+    otherNames: list[str] = []  # former names, and those of categories merged into it: rules and agents still find it
     group: str = Field(min_length=1)
     icon: str | None = None
     builtIn: Literal["country", "region", "city", "group"] | None = None
@@ -308,8 +310,13 @@ OWNERS: dict[str, tuple[str, ...]] = {
     "tripItems": ("tripId", "parentId"),
 }
 
+# Where something stands in a list. The order is never worth a question, never brings back a deleted record, and never
+# counts as work on a record.
+ORDER = frozenset({"position", "alsoPositions"})
+
 # Lists of ids or names, where additions and removals from two devices are combined.
 COMBINED: dict[str, frozenset[str]] = {
+    "categories": frozenset({"otherNames"}),
     "places": frozenset({"otherNames", "alsoIn", "categoryIds"}),
     "trips": frozenset({"areaIds"}),
 }

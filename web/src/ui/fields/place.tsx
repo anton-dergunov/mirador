@@ -8,7 +8,7 @@ import { date, parseDate } from "../../core/format";
 import type { Library } from "../../core/library";
 import { parseSpot } from "../../core/spot";
 import { SOURCE, type Found } from "../../lookup";
-import type { Fact, Link, Location, Page, Place, Season } from "../../model.gen";
+import type { Category, Fact, Link, Location, Page, Place, Season } from "../../model.gen";
 import { atEnd, editRecord, moveOps, removeRecord } from "../../sync/edits";
 import type { Name } from "../../sync/types";
 import { FinderField, FoundList, Status, useFinder } from "../finder";
@@ -31,7 +31,7 @@ export const Seg = <T extends string>({ label, value, all, set }: { label: strin
 
 // ---- what it is
 /** Every category as a button, by broad group. */
-export const CategoryChips = ({ lib, on, tap }: { lib: Library; on: (id: string) => boolean; tap: (id: string) => void }) => { const all = [...lib.categories.values()]; return <>{[...new Set(all.map((c) => c.group))].map((g) => <div key={g} className="of-group"><small>{g}</small><div className="chips">{all.filter((c) => c.group === g).map((c) => <button type="button" key={c.id} className="chip" aria-pressed={on(c.id)} onClick={() => tap(c.id)}><CategoryIcon category={c} size={16} />{c.name}</button>)}</div></div>)}</>; };
+export const CategoryChips = ({ lib, on, tap, not = () => false }: { lib: Library; on: (id: string) => boolean; tap: (id: string) => void; not?: (c: Category) => boolean }) => { const all = [...lib.categories.values()].filter((c) => !not(c)); return <>{[...new Set(all.map((c) => c.group))].map((g) => <div key={g} className="of-group"><small>{g}</small><div className="chips">{all.filter((c) => c.group === g).map((c) => <button type="button" key={c.id} className="chip" aria-pressed={on(c.id)} onClick={() => tap(c.id)}><CategoryIcon category={c} size={16} />{c.name}</button>)}</div></div>)}</>; };
 export function CategoriesField({ lib, place, close }: FieldProps) {
   const { run, problem } = useAction(), chosen = (place.categoryIds ?? []).filter((id) => lib.categories.has(id)), set = (ids: string[]) => run(() => editRecord(replica, "places", place.id, { categoryIds: ids }, place.name));
   return <Choices label="Categories" close={close}>
@@ -45,7 +45,7 @@ const inside = (lib: Library, p: Place) => (x: Place) => x === p || lib.path(x).
 /** Moves a place to another area: opened from beside the path that says where it is. */
 export function MoveSheet({ lib, place, close }: FieldProps) {
   const { run, problem } = useAction();
-  return <Sheet title={`Move ${place.name} to`} close={close}><AreaPicker lib={lib} value={place.parentId} not={inside(lib, place)} choose={(id) => run(() => editRecord(replica, "places", place.id, { parentId: id, alsoIn: (place.alsoIn ?? []).filter((x) => x !== id) }, place.name)).then((ok) => ok && close())} />{problem}</Sheet>;
+  return <Sheet title={`Move ${place.name} to`} close={close}><AreaPicker lib={lib} value={place.parentId} not={inside(lib, place)} choose={(id) => id === (place.parentId ?? null) ? close() : void run(() => editRecord(replica, "places", place.id, { parentId: id, alsoIn: (place.alsoIn ?? []).filter((x) => x !== id), position: (id !== null && place.alsoPositions?.[id]) || null }, place.name)).then((ok) => ok && close())} />{problem}</Sheet>;
 }
 export function AlsoInField({ lib, place, close }: FieldProps) {
   const { run, problem } = useAction(), also = (place.alsoIn ?? []).flatMap((id) => lib.places.get(id) ?? []), set = (ids: string[]) => run(() => editRecord(replica, "places", place.id, { alsoIn: ids }, place.name)), within = inside(lib, place);

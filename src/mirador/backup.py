@@ -14,6 +14,7 @@ through an inline credential helper that reads it from the child's environment. 
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import sqlite3
@@ -131,7 +132,7 @@ def _markdown(recs: dict[str, list[dict]]) -> dict[str, bytes]:
         parent = p.get("parentId") if p.get("parentId") in places else None
         children.setdefault(parent, []).append(p)
     for v in children.values():
-        v.sort(key=lambda p: (p.get("position", 0), p["name"].lower()))
+        v.sort(key=lambda p: (p.get("position") or math.inf, p["name"].lower()))
     visits: dict[str, list[dict]] = {}
     for v in recs.get("visits", []):
         if not v.get("deleted"):

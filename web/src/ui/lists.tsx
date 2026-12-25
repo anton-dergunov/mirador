@@ -73,9 +73,6 @@ export function FilterNote({ lib, shown }: { lib: Library; shown: number }) {
 // ---- search. What is searched for stays while a result is open, so that Back returns to the results.
 const searched = lasting("");
 export const useSearch = searched.use;
-/** What was typed on Places, for adding it without typing it twice. */
-let adding = "";
-export const carry = (text: string) => { adding = text; }, carried = () => { const text = adding; adding = ""; return text; };
 export const SearchField = () => {
   const text = useSearch();
   return <label className="search"><Search size={19} /><input type="search" enterKeyHint="search" placeholder="Search places and notes" autoComplete="off" value={text} onChange={(e) => searched.set(e.target.value)} />

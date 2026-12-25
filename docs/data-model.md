@@ -47,7 +47,8 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 | `distanceKm`, `ascentM` | for walks, trails and cycling, when known without a GPX file |
 | `facts` | practical details by name: `opening`, `price`, `booking`, `access`, `transport`, `facilities`, or any other. Each has `text`, `source` and `checkedAt` |
 | `countryCode` | for a country: gives the flag, and the continent |
-| `position` | order among its neighbours |
+| `position` | order among its neighbours, in its home area. Without one it comes last |
+| `alsoPositions` | the same for each area of `alsoIn`, by its id: every list has its own order (D68) |
 
 - **Facts are text, not structured hours and prices.** Real entries read like "Fri to Sun, closed in snow" or "half price after four". Only what is filtered or added up has a structure: season, duration, distance.
 - **Several locations** are for chains and for places with several entrances. A label is enough: "Old Town" without coordinates is already useful.
@@ -55,11 +56,15 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 
 ### Category
 
-`name`, `group` (the broad group, which does the job of a "kind" in filters), `icon`, `position`. Anton can add, rename, merge and reorder them.
+`name`, `group` (the broad group, which does the job of a "kind" in filters), `icon`, `position`, `otherNames`. Anton can add, rename, merge and reorder them in the app.
+
+- **`otherNames`** holds the names it had, and those of categories merged into it. The rules that guess a new place's category and the command line still find it by them (D69).
+- **`icon`** is the name of one of the icons in `web/src/ui/icons.tsx`. Without one, the name decides. A rename stores the icon that was shown, so it stays.
+- **The broad groups are fixed**, because each has a colour of its own.
 
 Four are built in, because the app treats them specially: **Country**, **Region**, **City or town**, and **Group**. A Group is only a heading of mine, such as "Further away": it is never on the map, never counted as a place and can't be visited.
 
-The first list, made from the vault's own headings and category note. Agreed on 2026-12-24 and imported with the UK; what use shows is changed in session 23:
+The first list, made from the vault's own headings and category note. Agreed on 2026-12-24 and imported with the UK; changed since then in the app:
 
 | Group | Categories |
 |---|---|

@@ -20,7 +20,7 @@ function put(view: Base, touched: Set<string>, c: Change, device?: string) {
     else if (op.op === "undelete") list.set(op.id, { ...now, ...edited, deleted: undefined });
     else {
       const fields = tidy(Object.fromEntries(Object.entries(op.fields).map(([k, v]) => [k, v.new])));
-      if (now.deleted && Object.keys(fields).every((k) => k === "position")) continue;
+      if (now.deleted && Object.keys(fields).every((k) => k === "position" || k === "alsoPositions")) continue;
       list.set(op.id, { ...now, ...fields, ...edited, deleted: undefined });
     }
   }

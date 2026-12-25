@@ -5,7 +5,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 - **Numbers are stable.** A new requirement takes the next free number, wherever it stands on the page.
 - *(proposed)* marks an idea that came from the agent, not from me. It can be dropped freely.
 - *(later)* and *(low priority)* mean exactly that. They are wanted or welcome, and never bans. What is really ruled out is under [Ruled out](#ruled-out).
-- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), plan files, proposals, pictures, repeatable imports and the UK's places (session 08), and the online map with its settings, my position and what is near (session 09). Mark a row ✅ or ◐ after its text when that changes.
+- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), plan files, proposals, pictures, repeatable imports and the UK's places (session 08), the online map with its settings, my position and what is near (session 09), finding and locating places (session 19), and the order of lists, the categories and links as a start (session 23). Mark a row ✅ or ◐ after its text when that changes.
 
 ## Purpose
 
@@ -79,13 +79,13 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | # | Requirement | Sessions |
 |---|---|---|
 | R44 | Adding a place is quick, also on the phone while I am out. It goes straight to its area, with as much as possible worked out for me; there is no inbox to sort later ✅ | 19 |
-| R45 | Add from a pasted link, such as an Instagram reel or an article | 23, 11 |
+| R45 | Add from a pasted link, such as an Instagram reel or an article ◐ (the link is kept and the name asked for; reading the page comes in 11) | 23, 11 |
 | R46 | Help with filling in an entry: find its location, pictures, links and practical facts, and put them in a tidy format | 11 |
 | R47 | Choose a picture from several candidates inside the app, or upload my own. A random picture isn't good enough. Full size is fine | 10 |
 | R48 | Open a web search for a place or an area from the app ✅ | 07 |
 | R49 | Google Maps may be used as a source, and the results kept in my private database | 11 |
 | R78 | **Give a place its location by searching for its name, or by picking it on the map**, when adding it and later. Typing coordinates stays possible, as the last resort ✅ | 19 |
-| R79 | **Put the places of a list in my own order** | 23 |
+| R79 | **Put the places of a list in my own order** ✅ | 23 |
 
 ## Visits and trips
 
@@ -105,7 +105,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | # | Requirement | Sessions |
 |---|---|---|
 | R58 | A coding agent can read and change everything through an API and a command line: search, propose places, show a dry run, apply, undo. I see the result in the app at once ✅ | 04, 08 |
-| R59 | Discovery starts from my own finds (Instagram, articles) and from sessions with a coding agent that proposes places | 08, 23 |
+| R59 | Discovery starts from my own finds (Instagram, articles) and from sessions with a coding agent that proposes places ✅ | 08, 23 |
 | R60 | Discovery inside the app: choose an area, see the interesting places there and how close they are, read a little about each, and accept or skip. Good at unusual places, not only the popular ones | 16 |
 | R61 | It finds articles that list places through a web search API, and a small model (Gemini Flash-Lite or similar, or one on the device) extracts the places from them. The article is kept as a reference | 16 |
 | R62 | A built-in chat with a model *(later)*. Welcome; it just isn't where we start | later |

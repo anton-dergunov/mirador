@@ -56,7 +56,7 @@ bin/mirador undo CHANGE
 ```
 
 - **Paths** stand in double quotes. A unique name or an id works as well. A line can use what a line above it made, so propose a new area first, then the places in it.
-- **`[…]`** holds the categories, the main one first, with `|` between them. They have to exist.
+- **`[…]`** holds the categories, the main one first, with `|` between them. They have to exist. A former name of a category works too.
 - **`edit`** changes only the fields given. A field with nothing after the colon is cleared. A fact or a link is added to those that are there.
 - **A text goes on** in lines that are indented deeper than its field.
 - **A place that seems to be there already** is refused: the same name in the same country, or less than 150 m away, whether in the collection, proposed or rejected. If it really is another one, say so with `distinct: why`.

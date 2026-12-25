@@ -1,6 +1,6 @@
 // What can be changed, as operations. Only fields that really changed are sent, each with the value seen before.
-import type { Library } from "../core/library";
-import type { Place, Visit } from "../model.gen";
+import { positionIn, type Library } from "../core/library";
+import type { Category, Link, Place, Visit } from "../model.gen";
 import type { Replica } from "./replica";
 import { newId, same, settingId, type Edit, type Name, type Op, type Rec } from "./types";
 
@@ -10,7 +10,7 @@ export function changed(now: Rec, values: Record<string, unknown>): Record<strin
 const label: Record<string, string> = {
   name: "name", otherNames: "other names", parentId: "area", alsoIn: "other areas", categoryIds: "categories", state: "state", stateReason: "reason", summary: "description",
   note: "note", rating: "rating", locations: "location", season: "season", duration: "how long it takes", distanceKm: "distance", ascentM: "ascent", facts: "practical details",
-  countryCode: "country code", position: "order", date: "date", areaIds: "areas", outcome: "outcome", text: "text", url: "address", title: "title", body: "text", kind: "kind", value: "value",
+  countryCode: "country code", position: "order", alsoPositions: "order", group: "group", icon: "icon", date: "date", areaIds: "areas", outcome: "outcome", text: "text", url: "address", title: "title", body: "text", kind: "kind", value: "value",
   placeId: "place", tripId: "trip", visitId: "visit", caption: "caption", time: "time", timeEnd: "end", day: "day", dayEnd: "last day", nights: "nights", done: "done", ifTime: "if there is time",
 };
 export const fieldName = (path: string) => { const [f, key] = path.split("."); return key ?? label[f] ?? f; };
@@ -23,10 +23,10 @@ export function editRecord(replica: Replica, collection: Name, id: string, value
   const fields = changed(now, values), what = Object.keys(fields).map(fieldName).join(", ");
   return replica.commit(`${name}: ${what}`, Object.keys(fields).length ? [{ op: "update", collection, id, fields }] : []);
 }
-/** `country` is one that isn't in the collection yet: it is made with the place that goes into it, and one Undo takes both back. */
-export async function addPlace(replica: Replica, fields: Partial<Place> & { name: string }, country?: Partial<Place> & { name: string }): Promise<string> {
+/** `country` is one that isn't in the collection yet: it is made with the place that goes into it, and one Undo takes both back. So it is with a link. */
+export async function addPlace(replica: Replica, fields: Partial<Place> & { name: string }, country?: Partial<Place> & { name: string }, link?: Pick<Link, "url" | "kind">): Promise<string> {
   const id = newId(), above = country && newId();
-  await replica.commit(country ? `${fields.name}, and ${country.name}: added` : `${fields.name}: added`, [...(country ? [{ op: "create", collection: "places", id: above!, fields: { ...country } } as Op] : []), { op: "create", collection: "places", id, fields: { ...fields, ...(above && { parentId: above }) } }]);
+  await replica.commit(country ? `${fields.name}, and ${country.name}: added` : `${fields.name}: added`, [...(country ? [{ op: "create", collection: "places", id: above!, fields: { ...country } } as Op] : []), { op: "create", collection: "places", id, fields: { ...fields, ...(above && { parentId: above }) } }, ...(link ? [{ op: "create", collection: "links", id: newId(), fields: { placeId: id, url: link.url, ...(link.kind && { kind: link.kind }), position: 1 } } as Op] : [])]);
   return id;
 }
 
@@ -46,13 +46,61 @@ export const removeRecord = (replica: Replica, collection: Name, id: string, mes
 type Placed = { id: string; position?: number };
 /** The position for something new at the end of a list. */
 export const atEnd = (list: Placed[]) => Math.max(0, ...list.map((x) => x.position ?? 0)) + 1;
-/** Moves one entry of a list. Only the positions that differ are written. */
+/** Moves one entry of a list to stand after another one, or before all without one. Mostly only its own position is written: a
+ *  number between its new neighbours. Only where there is none, the whole list is numbered anew. Positions stay above 0, which
+ *  is stored as nothing. `write` turns a position into fields, for lists where it is kept elsewhere. */
+export function orderOps<T extends Placed>(collection: Name, list: T[], id: string, after?: string, write = (x: T, position: number): Record<string, Edit> => ({ position: { old: x.position ?? null, new: position } })): Op[] {
+  const moved = list.find((x) => x.id === id), rest = list.filter((x) => x.id !== id), at = after === undefined ? 0 : rest.findIndex((x) => x.id === after) + 1;
+  if (!moved || (after !== undefined && !at) || list[at] === moved) return [];
+  const op = (x: T, position: number): Op => ({ op: "update", collection, id: x.id, fields: write(x, position) });
+  const before = at ? rest[at - 1].position : 0, next = at < rest.length ? rest[at].position : (before ?? 0) + 2;
+  if (before !== undefined && next !== undefined) { const middle = (before + next) / 2; if (middle > before && middle < next && (at === 0 || before > 0)) return [op(moved, middle)]; }
+  return [...rest.slice(0, at), moved, ...rest.slice(at)].flatMap((x, i) => (x.position === i + 1 ? [] : [op(x, i + 1)]));
+}
+/** What stands right before an entry, leaving out the one that is being moved. */
+export const behind = (list: Placed[], moved: string, before?: string) => { const rest = list.filter((x) => x.id !== moved); return rest[rest.findIndex((x) => x.id === before) - 1]?.id; };
+/** Moves one entry of a list by some steps. */
 export function moveOps(collection: Name, list: Placed[], id: string, by: number): Op[] {
   const from = list.findIndex((x) => x.id === id), to = from + by; if (from < 0 || to < 0 || to >= list.length) return [];
-  const next = [...list]; next.splice(to, 0, ...next.splice(from, 1));
-  return next.flatMap((x, i): Op[] => ((x.position ?? 0) === i + 1 ? [] : [{ op: "update", collection, id: x.id, fields: { position: { old: x.position ?? null, new: i + 1 } } }]));
+  return orderOps(collection, list, id, list.filter((x) => x.id !== id)[to - 1]?.id);
+}
+/** Moves a place within the list of an area, whatever is its home: behind `after`, or where only a part of the list is shown
+ *  and nothing of it stands before, right in front of `before`. */
+export function orderPlace(replica: Replica, lib: Library, area: Place, id: string, after?: string, before?: string) {
+  const list = lib.children(area.id).map((place) => ({ id: place.id, position: positionIn(place, area.id), place }));
+  return replica.commit(`${area.name}: order`, orderOps("places", list, id, after ?? behind(list, id, before), ({ place }, position): Record<string, Edit> => (place.parentId === area.id ? { position: { old: place.position ?? null, new: position } }
+    : { alsoPositions: { old: place.alsoPositions ?? null, new: { ...place.alsoPositions, [area.id]: position } } })));
 }
 
+const used = (replica: Replica, id: string) => ({ places: replica.data().places.filter((p) => !p.deleted && p.categoryIds?.includes(id)), links: replica.data().links.filter((l) => !l.deleted && l.categoryId === id) });
+/** How many places, whatever their state, and links have this category. */
+export const usedBy = (replica: Replica, id: string) => { const { places, links } = used(replica, id); return { places: places.length, links: links.length }; };
+/** What a category is still found by, for the guesses and for agents: names it had, without the present one. */
+const names = (now: string, ...before: (string | undefined)[]) => { const list = [...new Set(before.filter((n): n is string => !!n && n !== now))]; return list.length ? list : null; };
+interface Kind { name: string; group: string; icon: string | null }
+/** Makes a category, or changes one. `was` is what the form started from, and `icon` the one it shows now: after a new name it
+ *  stays, whatever that name suggests. Into another group it comes as the last one, so that a group stays together. */
+export async function saveCategory(replica: Replica, all: Category[], id: string | undefined, now: Kind, was: Kind, icon: string): Promise<string> {
+  const c = id === undefined ? undefined : replica.get("categories", id), own = id ?? newId(), moves: Op[] = [];
+  if (!c || now.group !== was.group) {
+    const list = c ? all : [...all, { id: own } as Category], rest = list.filter((x) => x.id !== own), last = rest.findLastIndex((x) => x.group === now.group);
+    moves.push(...orderOps("categories", list, own, (last < 0 ? rest.at(-1) : rest[last])?.id));
+  }
+  const mine = moves.find((op) => op.id === own), others = moves.filter((op) => op !== mine), position = mine?.op === "update" ? mine.fields.position.new : undefined;
+  if (!c) { await replica.commit(`${now.name}: added`, [{ op: "create", collection: "categories", id: own, fields: { name: now.name, group: now.group, ...(now.icon && { icon: now.icon }), position: position ?? all.length + 1 } }, ...others]); return own; }
+  const fields = changed({ id: own, ...was, otherNames: c.otherNames, position: c.position }, { ...now, ...(now.name !== was.name && { otherNames: names(now.name, ...(c.otherNames ?? []), c.name), ...(!c.builtIn && !now.icon && { icon }) }), ...(position !== undefined && { position }) });
+  if (Object.keys(fields).length) await replica.commit(`${was.name}: ${Object.keys(fields).filter((f) => f !== "otherNames").map(fieldName).join(", ")}`, [{ op: "update", collection: "categories", id: own, fields }, ...others]);
+  return own;
+}
+/** Puts everything of one category into another, and takes the first away: one change, so one Undo brings all of it back. */
+export function mergeCategory(replica: Replica, from: Category, into: Category) {
+  const { places, links } = used(replica, from.id);
+  return replica.commit(`${from.name}: merged into ${into.name}`, [
+    ...places.map((p): Op => ({ op: "update", collection: "places", id: p.id, fields: { categoryIds: { old: p.categoryIds, new: [...new Set(p.categoryIds!.map((id) => (id === from.id ? into.id : id)))] } } })),
+    ...links.map((l): Op => ({ op: "update", collection: "links", id: l.id, fields: { categoryId: { old: from.id, new: into.id } } })),
+    { op: "update", collection: "categories", id: into.id, fields: { otherNames: { old: into.otherNames ?? null, new: names(into.name, ...(into.otherNames ?? []), from.name, ...(from.otherNames ?? [])) } } },
+    { op: "delete", collection: "categories", id: from.id, seen: replica.seen("categories", from.id) }]);
+}
 /** A setting for all devices. */
 export function setSetting(replica: Replica, key: string, value: unknown, name: string) {
   const id = settingId(key), now = replica.get("settings", id) as Rec | undefined;

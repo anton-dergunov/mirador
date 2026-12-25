@@ -23,7 +23,7 @@ from pydantic import ValidationError
 from . import merge
 from .db import new_id, now
 from .merge import UNKNOWN, at_path
-from .models import ID_PATTERN, OWNERS, REFERENCES, SERVER_FIELDS, TYPES, setting_id
+from .models import ID_PATTERN, ORDER, OWNERS, REFERENCES, SERVER_FIELDS, TYPES, setting_id
 
 _ID = re.compile(ID_PATTERN)
 OPS = ("create", "update", "delete", "undelete")
@@ -313,7 +313,7 @@ class _Change:
                         f"AND json_extract(data, '$.{f}') = ?", (coll, id))]
         return any(self.conn.execute(
             "SELECT 1 FROM change_fields f JOIN changes c ON c.seq = f.change_seq WHERE f.collection = ? "
-            "AND f.record_id = ? AND c.revision > ? AND c.author != ? AND f.field != 'position' LIMIT 1",
+            "AND f.record_id = ? AND c.revision > ? AND c.author != ? AND f.field NOT IN ('position', 'alsoPositions') LIMIT 1",
             (c, i, seen, self.author)).fetchone() for c, i in ids)
 
     def revive(self, collection: str, id: str, keeper: dict | None = None) -> dict:
@@ -465,7 +465,7 @@ def _merge_op(ch: _Change, op: dict, before: dict | None) -> None:
         return
     olds = (op.get("old") or {}) if kind == "update" else {}
     if gone:
-        if not set(fields) - {"position"}:
+        if not set(fields) - ORDER:
             return  # an order in a list it is no longer in
         before = ch.revive(collection, id)
     rec, clashes, settled = dict(before), [], []
@@ -487,7 +487,7 @@ def _keeper(ch: _Change, collection: str, id: str) -> dict:
     """Who worked on a record last, as the side that keeps it."""
     row = ch.conn.execute(
         "SELECT c.id, c.author, c.at, json_extract(c.result, '$.madeAt') AS made FROM change_fields f "
-        "JOIN changes c ON c.seq = f.change_seq WHERE c.author != ? AND f.field != 'position' AND "
+        "JOIN changes c ON c.seq = f.change_seq WHERE c.author != ? AND f.field NOT IN ('position', 'alsoPositions') AND "
         "((f.collection = ? AND f.record_id = ?) OR (f.field IN ('placeId', 'tripId', 'visitId', 'parentId') "
         "AND f.after = ?)) ORDER BY c.seq DESC LIMIT 1",
         (ch.author, collection, id, json.dumps(id))).fetchone()
@@ -559,7 +559,7 @@ def _settle_one(ch: _Change, key: tuple[str, str]) -> bool:
         ch.question(collection, id, "parentId", ch.side(collection, id, "parentId"), ch.mine(after["parentId"]))
         return True
 
-    if not set(diff) - {"position"}:
+    if not set(diff) - ORDER:
         return False
     named = [(REFERENCES[collection][f], after[f]) for f in OWNERS.get(collection, ()) if after.get(f)]
     named += [(target, ref) for _, target, ref in _new_refs(t, collection)]

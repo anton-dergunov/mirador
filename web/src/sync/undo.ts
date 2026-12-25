@@ -3,10 +3,11 @@ import { removeOps } from "./edits";
 import type { Replica } from "./replica";
 import { same, type Change, type Edit, type Name, type Op, type Rec } from "./types";
 
-type Facts = Record<string, unknown>;
-/** Each fact is a thing of its own, as in sync: only those that the change touched go back. */
-function factsBefore(now: unknown, { old, new: made }: Edit): Edit | undefined {
-  const present = (now ?? {}) as Facts, before = (old ?? {}) as Facts, after = (made ?? {}) as Facts, value = { ...present };
+type Entries = Record<string, unknown>;
+/** Fields whose entries are each a thing of their own, as in sync: only those that the change touched go back. */
+const byKey = ["facts", "alsoPositions"];
+function entriesBefore(now: unknown, { old, new: made }: Edit): Edit | undefined {
+  const present = (now ?? {}) as Entries, before = (old ?? {}) as Entries, after = (made ?? {}) as Entries, value = { ...present };
   for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) if (!same(before[k], after[k]) && same(present[k], after[k])) { if (k in before) value[k] = before[k]; else delete value[k]; }
   return same(value, present) ? undefined : { old: now ?? null, new: value };
 }
@@ -20,7 +21,7 @@ export function undoOps(replica: Replica, c: Change): Op[] {
     if (op.op === "delete") return now.deleted ? [{ op: "undelete", collection: op.collection, id: op.id }] : [];
     if (made.has(`${op.collection}/${op.id}`)) return [];
     const fields = Object.fromEntries(Object.entries(op.fields).flatMap(([k, e]): [string, Edit][] => {
-      if (k === "facts") { const f = factsBefore(now[k], e); return f ? [[k, f]] : []; }
+      if (byKey.includes(k)) { const f = entriesBefore(now[k], e); return f ? [[k, f]] : []; }
       return same(now[k], e.new) ? [[k, { old: now[k] ?? null, new: e.old ?? null }]] : [];
     }));
     return Object.keys(fields).length ? [{ op: "update", collection: op.collection, id: op.id, fields }] : [];

@@ -30,3 +30,16 @@
 .visits { display: grid; gap: 8px; } .visit { align-items: flex-start; } .visit .round { margin-top: -8px; color: var(--ink-3); } .visit .field { flex: 1; } .date-input { display: grid; gap: 8px; } .chip.calendar { position: relative; } .chip.calendar input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
 
 .toasts { position: fixed; z-index: 60; inset: auto 0 calc(18px + var(--safe-b)); display: grid; justify-items: center; pointer-events: none; } .toasts .toast { position: static; transform: none; pointer-events: auto; min-height: 48px; } .toast span { overflow: hidden; text-overflow: ellipsis; } .toast span:last-child { padding-right: 14px; }
+
+/* Putting a list in order: a grip at the end of each entry */
+.movable { position: relative; min-width: 0; } .movable.wide { grid-column: 1 / -1; } .movable + .movable > .node > .head { border-top: 1px solid var(--rule); border-radius: 0; }
+.grip { position: absolute; right: -10px; top: 50%; translate: 0 -50%; width: 44px; height: 48px; display: grid; place-items: center; color: var(--ink-3); cursor: grab; touch-action: none; border-radius: 9px; }
+.ordering > .movable > .row { padding-right: 42px; } .ordering > .movable > .node > .head { padding-right: 36px; } .movable:has(> .node) > .grip { top: 24px; }
+.movable > .tile { width: 100%; } .tiles .grip { right: 6px; top: 6px; translate: none; width: 40px; height: 40px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.movable.moving { background: var(--surface); border-radius: 9px; box-shadow: var(--shadow); } [data-theme="contrast"] .movable.moving { outline: 2px solid #000; box-shadow: none; } .moving .grip { cursor: grabbing; }
+
+/* The list of categories */
+.categories section { margin-top: 20px; } .categories h4 { margin-bottom: 2px; } .categories .more { margin-top: 20px; } .categories > .field { margin-top: 20px; }
+.category { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; text-align: left; border-top: 1px solid var(--rule); } .category svg { color: var(--ink-3); flex: none; } .category .name { flex: 1; min-width: 0; overflow-wrap: anywhere; } .category small { flex: none; }
+.ordering > .movable > .category { padding-right: 42px; } .movable:has(> .field) > .grip { display: none; } .categories .field { margin: 8px 0; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 2px; max-height: 208px; overflow-y: auto; border: 1px solid var(--rule); border-radius: var(--radius); padding: 4px; } .icon-grid button { height: 44px; display: grid; place-items: center; border-radius: 9px; color: var(--ink-2); } .icon-grid [aria-pressed="true"] { background: var(--select); color: var(--accent); } [data-theme="contrast"] .icon-grid [aria-pressed="true"] { background: #000; color: #fff; } .merge-into { display: grid; gap: 10px; }

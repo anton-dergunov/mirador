@@ -11,14 +11,16 @@ import "./styles/edit.css";
 import { createRoot } from "react-dom/client";
 import { engine, replica } from "./app";
 import { applyTheme } from "./core/prefs";
+import { go } from "./core/nav";
 import { startUpdates } from "./pwa";
+import { takeShared } from "./ui/carrying";
 import { Shell } from "./ui/shell";
 
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 const root = document.getElementById("app")!;
 // First what is on the device, then the network.
-replica.load().then(() => { createRoot(root).render(<Shell />); engine.start(); }, (e) => {
+replica.load().then(() => { if (takeShared()) go({ view: "add" }, "replace"); createRoot(root).render(<Shell />); engine.start(); }, (e) => {
   root.innerHTML = '<main class="welcome"><h1>Mirador</h1><p></p><button class="btn main">Try again</button></main>';
   root.querySelector("p")!.textContent = `${e instanceof Error ? e.message : e} In a private window, Mirador can't keep its data.`;
   root.querySelector("button")!.onclick = () => location.reload();

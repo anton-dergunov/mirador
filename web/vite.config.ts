@@ -21,6 +21,8 @@ export default defineConfig({
     manifest: {
       id: "/", name: "Mirador", short_name: "Mirador", description: "My places, trails and trips.", start_url: "/", scope: "/", display: "standalone",
       background_color: "#f7f3ea", theme_color: "#f7f3ea", icons: [icon(192), icon(512), icon(512, "maskable")],
+      // Mirador in Android's share menu. iPhone and iPad don't offer this to web apps.
+      share_target: { action: "/share", method: "GET", params: { title: "title", text: "text", url: "url" } },
     },
     workbox: { globPatterns: ["**/*.{html,js,css,svg,png,woff2,webmanifest}"], navigateFallbackDenylist: [/^\/api\//, /^\/health/], cleanupOutdatedCaches: true,
       // A picture that was seen once stays on the device. Its address never changes its meaning.

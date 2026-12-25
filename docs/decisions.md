@@ -140,6 +140,16 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D67. A spot on the map is confirmed, not just tapped** (session 19). "Pick on the map" has its own "Use this spot" and "Cancel", because a map is moved with the same finger that sets the pin. A long press on an empty spot is the way to a new place from the map; a tap there does nothing, so that moving around stays safe.
 
+**D68. A place has its own position in every list that shows it** (Anton, 2026-12-25). Dragging it in one list and seeing it move in another would look like a bug. The home area uses `position`, any other `alsoPositions`. Few places are in two lists (14 of the UK's 333), and Anton may tidy those, so nothing more was built around it.
+
+**D69. Categories are found by what they mean, and keep their former names** (session 23). The rules took the first category whose name fitted, so with the real list every park became "Attractions & theme parks", and any new order would have changed the guesses. Former names were chosen over a hidden key, because agents' plans can use them as well.
+
+**D70. Lists are dragged with dnd-kit** (`@dnd-kit/react`, MIT, session 23). It works by mouse and finger and in grids, and is maintained; its predecessor `@dnd-kit/core` had no release for two years. It is still below version 1, so its version is pinned, and only `web/src/ui/order.tsx` knows about it. The arrow keys are our own: one press, one step, without picking up first.
+
+**D71. A shared link can go to a place that is there already** (session 23). Reels are often about places that are in the collection, and adding would have made a double.
+
+**D72. No model for the guesses for now** (Anton, 2026-12-25). The rules work better than expected, and Anton wants to test them more. The idea has a brief of its own, [24](../plans/24-guesses-by-a-model.md).
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

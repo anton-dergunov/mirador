@@ -26,7 +26,7 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 ## The categories
 
-**Now:** the first list in [../docs/data-model.md](../docs/data-model.md#category), about 38 entries.
+**Now:** the first list in [../docs/data-model.md](../docs/data-model.md#category), about 38 entries. Since session 23 they can be changed in Settings → Categories.
 
 - **Try:** browse the UK's places, imported with this list (08).
 - **Look for:** categories with one or two places, places that could go in three, and whether "Good for" works as a second category or should be something else.
@@ -58,7 +58,7 @@ Not a session of its own. These are questions that can't be answered on paper, o
 **Now (D66):** rules choose the area and the category of a new place.
 
 - **Try:** add places as they come, at home and outside.
-- **Look for:** how often the area or the category has to be changed, or is missing, and for which kind of place. That decides about the small model (23).
+- **Look for:** how often the area or the category has to be changed, or is missing, and for which kind of place. That decides about the small model ([24](24-guesses-by-a-model.md)). Until session 23 every park and garden was guessed as a theme park; that is mended.
 
 ## Do these earn their place?
 

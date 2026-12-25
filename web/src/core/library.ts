@@ -15,6 +15,8 @@ const live = <T extends { id: string; deleted?: boolean }>(list: T[]) => list.fi
 const inOrder = <T extends { position?: number; createdAt?: string | null; id: string; deleted?: boolean }>(list: T[]) =>
   live(list).sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || (a.createdAt ?? "9").localeCompare(b.createdAt ?? "9") || a.id.localeCompare(b.id));
 const none: never[] = [];
+/** Where a place stands in an area's list: each area that shows it has an order of its own. Without one it comes last. */
+export const positionIn = (p: Place, area: string) => (!p.alsoIn?.includes(area) || (p.parentId || "top") === area ? p.position : p.alsoPositions?.[area]) || undefined;
 
 /** `groups` are broad types; `categories` narrow the groups they belong to. `season`: only what is in season now. */
 export interface Filter { visited?: "yes" | "no"; rating?: Rating; groups?: string[]; categories?: string[]; season?: boolean }
@@ -72,6 +74,7 @@ export class Library {
       const list = this.kids.get(area) ?? this.kids.set(area, []).get(area)!;
       if (!list.includes(p)) list.push(p);
     }
+    for (const [area, list] of this.kids) { const at = (p: Place) => positionIn(p, area) ?? Number.MAX_VALUE; list.sort((a, b) => at(a) - at(b)); }
     this.visits = by(live(data.visits), (v) => v.placeId);
     const owner = (x: { placeId?: string | null; tripId?: string | null }) => x.placeId ?? x.tripId;
     this.links = by(inOrder(data.links), owner); this.pages = by(inOrder(data.pages), owner);

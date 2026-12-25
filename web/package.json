@@ -17,6 +17,8 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
+    "@dnd-kit/dom": "0.5.4",
+    "@dnd-kit/react": "0.5.4",
     "@fontsource-variable/literata": "^5.3.1",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@lezer/highlight": "^1.2.5",

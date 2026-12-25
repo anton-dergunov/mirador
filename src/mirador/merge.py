@@ -97,6 +97,10 @@ def merge(collection: str, name: str, present: Any, old: Any, new: Any) -> Merge
         return Merged(present)
     if name == "position":
         return Merged(new)
+    if collection == "places" and name == "alsoPositions":  # each area by itself, and the later one wins
+        o, n = {} if old is UNKNOWN else old or {}, new or {}
+        moved = {k: v for k, v in n.items() if v != o.get(k)}
+        return Merged({k: v for k, v in (present or {}).items() if k in n or k not in o} | moved or None)
     if name in COMBINED.get(collection, ()):
         return Merged(new if present == old else combine(present, old, new))
     if collection == "places" and name == "facts":

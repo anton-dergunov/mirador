@@ -2,35 +2,36 @@
 // only a start: the card shows it, and one tap changes it. Where nothing is certain, nothing is said.
 import type { Found, Region } from "../lookup";
 import type { Category, Place } from "../model.gen";
+import { meant, type Meaning } from "./kinds";
 import { distance, plain, type Library } from "./library";
 
 type Kind = NonNullable<Category["builtIn"]>;
-/** OpenStreetMap's type, and the category it means: a built-in one, or one found by its name, as its icon is. */
-const types: [RegExp, RegExp | Kind][] = [
-  [/^place:country$/, "country"], [/^(place:(state|region|county|province|district)|boundary:administrative)$/, "region"], [/^place:(city|town|municipality)$/, "city"], [/^place:(village|hamlet|isolated_dwelling)$/, /village/i],
-  [/^(place:(square|suburb|quarter|neighbourhood)|highway:(pedestrian|living_street))$/, /street|quarter/i], [/^place:(island|islet|archipelago)$/, /landscape/i],
-  [/^(historic|building):(castle|palace|fort|fortress|manor)$/, /castle|palace/i], [/^tourism:(museum|gallery)$/, /museum/i], [/^(historic|tourism):(ruins|archaeological_site)$|^historic:(roman_\w+|city_gate|megalith|tomb)$/, /ruin|ancient/i],
-  [/^(amenity:place_of_worship|amenity:monastery|historic:(church|monastery|wayside_shrine)|building:(church|cathedral|chapel|temple|mosque|synagogue|shrine|monastery|basilica))$/, /temple|church/i],
-  [/^(tourism:(viewpoint|artwork)|historic:(monument|memorial)|man_made:(tower|lighthouse|bridge|obelisk|observatory|windmill|watermill)|building:(tower|bridge))$/, /landmark/i],
-  [/^(tourism:theme_park|leisure:(water_park|amusement_arcade|miniature_golf))$/, /theme park|attraction/i], [/^tourism:(zoo|aquarium)$|^leisure:(wildlife_hide|bird_hide)$/, /wildlife|zoo/i],
-  [/^leisure:(park|garden)$/, /garden|park/i], [/^natural:beach$|^leisure:beach_resort$/, /beach/i], [/^natural:hot_spring$|^leisure:(swimming_pool|swimming_area|sauna)$|^amenity:(public_bath|spa)$/, /swim|spa/i],
-  [/^(natural:(?!tree)\w+|waterway:\w+|leisure:nature_reserve|boundary:(national_park|protected_area)|landuse:(forest|vineyard)|geological:\w+)$/, /landscape/i],
-  [/^(route:(hiking|foot|walking)|highway:(path|footway|track))$/, /^walk/i], [/^(route:bicycle|highway:cycleway)$/, /cycl/i], [/^(aerialway:\w+|railway:(funicular|narrow_gauge|preserved|rack)|route:(ferry|train|railway))$/, /train/i],
-  [/^shop:(coffee)$/, /coffee/i], [/^(shop:tea|amenity:teahouse|cuisine:tea)$/, /tea/i], [/^amenity:cafe$/, /^cafe/i], [/^amenity:(restaurant|fast_food|food_court)$/, /restaurant/i], [/^amenity:marketplace$/, /market/i], [/^shop:\w+$/, /^shop/i],
-  [/^amenity:(theatre|arts_centre)$/, /theatre/i], [/^amenity:cinema$/, /cinema/i], [/^amenity:(nightclub|music_venue|concert_hall)$/, /concert/i], [/^tourism:(hotel|hostel|guest_house|motel|apartment|chalet|alpine_hut|camp_site|caravan_site|wilderness_hut)$/, /stay/i],
+/** OpenStreetMap's type, and what it is here: a built-in area, or what a category means. */
+const types: [RegExp, Meaning | Kind][] = [
+  [/^place:country$/, "country"], [/^(place:(state|region|county|province|district)|boundary:administrative)$/, "region"], [/^place:(city|town|municipality)$/, "city"], [/^place:(village|hamlet|isolated_dwelling)$/, "village"],
+  [/^(place:(square|suburb|quarter|neighbourhood)|highway:(pedestrian|living_street))$/, "street"], [/^place:(island|islet|archipelago)$/, "landscape"],
+  [/^(historic|building):(castle|palace|fort|fortress|manor)$/, "castle"], [/^tourism:(museum|gallery)$/, "museum"], [/^(historic|tourism):(ruins|archaeological_site)$|^historic:(roman_\w+|city_gate|megalith|tomb)$/, "ruin"],
+  [/^(amenity:place_of_worship|amenity:monastery|historic:(church|monastery|wayside_shrine)|building:(church|cathedral|chapel|temple|mosque|synagogue|shrine|monastery|basilica))$/, "church"],
+  [/^(tourism:(viewpoint|artwork)|historic:(monument|memorial)|man_made:(tower|lighthouse|bridge|obelisk|observatory|windmill|watermill)|building:(tower|bridge))$/, "landmark"],
+  [/^(tourism:theme_park|leisure:(water_park|amusement_arcade|miniature_golf))$/, "attraction"], [/^tourism:(zoo|aquarium)$|^leisure:(wildlife_hide|bird_hide)$/, "wildlife"],
+  [/^leisure:(park|garden)$/, "garden"], [/^natural:beach$|^leisure:beach_resort$/, "beach"], [/^natural:hot_spring$|^leisure:(swimming_pool|swimming_area|sauna)$|^amenity:(public_bath|spa)$/, "swimming"],
+  [/^(natural:(?!tree)\w+|waterway:\w+|leisure:nature_reserve|boundary:(national_park|protected_area)|landuse:(forest|vineyard)|geological:\w+)$/, "landscape"],
+  [/^(route:(hiking|foot|walking)|highway:(path|footway|track))$/, "walk"], [/^(route:bicycle|highway:cycleway)$/, "cycling"], [/^(aerialway:\w+|railway:(funicular|narrow_gauge|preserved|rack)|route:(ferry|train|railway))$/, "train"],
+  [/^shop:(coffee)$/, "coffee"], [/^(shop:tea|amenity:teahouse|cuisine:tea)$/, "tea"], [/^amenity:cafe$/, "cafe"], [/^amenity:(restaurant|fast_food|food_court)$/, "restaurant"], [/^amenity:marketplace$/, "market"], [/^shop:\w+$/, "shop"],
+  [/^amenity:(theatre|arts_centre)$/, "theatre"], [/^amenity:cinema$/, "cinema"], [/^amenity:(nightclub|music_venue|concert_hall)$/, "concert"], [/^tourism:(hotel|hostel|guest_house|motel|apartment|chalet|alpine_hut|camp_site|caravan_site|wilderness_hut)$/, "stay"],
 ];
 /** Types that say little: an attraction can be a castle, and a castle's ground may be entered as a residential area. */
 const vague = /^(tourism:(attraction|yes)|building:(yes|public|civic|commercial|retail|historic|residential)|historic:(yes|building|heritage)|landuse:(?!forest|vineyard)\w+|place:(locality|house|farm)|leisure:(yes|outdoor_seating))$/;
-const names: [RegExp, RegExp][] = [
-  [/\b(castle|palace|fortress|fort|chateau|schloss|burg|festung|palazzo|castello|castillo|alcazar|slott|zamek)\b/, /castle|palace/i], [/\b(museum|musee|museo|gallery|galerie|galleria)\b/, /museum/i],
-  [/\b(church|cathedral|abbey|chapel|basilica|temple|mosque|synagogue|shrine|monastery|minster|pagoda)\b/, /temple|church/i], [/\b(ruins?|amphitheat(re|er)|roman)\b/, /ruin|ancient/i],
-  [/\b(gardens?|park|jardin|arboretum)\b/, /garden|park/i], [/\b(beach|playa|plage)\b/, /beach/i], [/\b(waterfalls?|falls|canyon|gorge|lake|cliffs?|caves?|glacier|mount|valley)\b/, /landscape/i], [/\b(market)\b/, /market/i], [/\b(zoo|aquarium|safari)\b/, /wildlife|zoo/i],
+const names: [RegExp, Meaning][] = [
+  [/\b(castle|palace|fortress|fort|chateau|schloss|burg|festung|palazzo|castello|castillo|alcazar|slott|zamek)\b/, "castle"], [/\b(museum|musee|museo|gallery|galerie|galleria)\b/, "museum"],
+  [/\b(church|cathedral|abbey|chapel|basilica|temple|mosque|synagogue|shrine|monastery|minster|pagoda)\b/, "church"], [/\b(ruins?|amphitheat(re|er)|roman)\b/, "ruin"],
+  [/\b(gardens?|park|jardin|arboretum)\b/, "garden"], [/\b(beach|playa|plage)\b/, "beach"], [/\b(waterfalls?|falls|canyon|gorge|lake|cliffs?|caves?|glacier|mount|valley)\b/, "landscape"], [/\b(market)\b/, "market"], [/\b(zoo|aquarium|safari)\b/, "wildlife"],
 ];
 export function guessCategory(lib: Library, { kind, name }: Pick<Found, "kind" | "name">): Category | undefined {
-  const all = [...lib.categories.values()], called = (r: RegExp) => all.find((c) => !c.builtIn && r.test(c.name));
-  if (vague.test(kind)) { const said = plain(name), meant = names.find(([r]) => r.test(said))?.[1]; return meant ? called(meant) : kind.startsWith("tourism:") ? called(/landmark/i) : undefined; }
-  const meant = types.find(([r]) => r.test(kind))?.[1]; if (!meant) return undefined;
-  return meant instanceof RegExp ? called(meant) : all.find((c) => c.builtIn === meant);
+  const all = [...lib.categories.values()];
+  if (vague.test(kind)) { const said = plain(name), is = names.find(([r]) => r.test(said))?.[1] ?? (kind.startsWith("tourism:") ? "landmark" : undefined); return is && meant(all, is); }
+  const is = types.find(([r]) => r.test(kind))?.[1];
+  return is && (all.find((c) => c.builtIn === is) ?? meant(all, is as Meaning));
 }
 
 export interface NewCountry { name: string; countryCode: string }
