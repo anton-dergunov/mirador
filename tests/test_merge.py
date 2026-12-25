@@ -429,9 +429,10 @@ def test_an_agent_with_an_outdated_value_is_told_everything_it_needs(conn, norla
 
 
 @pytest.mark.parametrize("code,op", [
-    ("needs_anton", {"op": "update", "collection": "places", "id": "harbourcastle00", "fields": {"rating": 1}}),
+    ("needs_owner", {"op": "update", "collection": "places", "id": "harbourcastle00", "fields": {"rating": 1}}),
     ("not_found", {"op": "update", "collection": "places", "id": "z" * 15, "fields": {"note": "x"}}),
-    ("not_found", {"op": "create", "collection": "places", "fields": {"name": "x", "parentId": "z" * 15}}),
+    ("not_found", {"op": "create", "collection": "places", "fields": {"name": "x", "parentId": "z" * 15,
+                                                                          "state": "proposed"}}),
     ("exists", {"op": "create", "collection": "places", "id": "harbourcastle00", "fields": {"name": "x"}}),
     ("loop", {"op": "update", "collection": "places", "id": "norland00000000",
               "fields": {"parentId": "harbourcastle00"}}),
@@ -457,5 +458,5 @@ def test_refusal_codes_around_deleting(conn, norland):
 
 
 def test_an_agent_leaves_questions_alone(conn, norland, asked):
-    with pytest.raises(Refused, match="unless Anton asked"):
+    with pytest.raises(Refused, match="unless the owner asked"):
         apply(conn, [{"op": "delete", "collection": "conflicts", "id": asked["id"]}], "agent")

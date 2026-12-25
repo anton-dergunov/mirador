@@ -15,6 +15,8 @@ export default defineConfig({
       id: "/", name: "Mirador", short_name: "Mirador", description: "My places, trails and trips.", start_url: "/", scope: "/", display: "standalone",
       background_color: "#f7f3ea", theme_color: "#f7f3ea", icons: [icon(192), icon(512), icon(512, "maskable")],
     },
-    workbox: { globPatterns: ["**/*.{html,js,css,svg,png,woff2,webmanifest}"], navigateFallbackDenylist: [/^\/api\//, /^\/health/], cleanupOutdatedCaches: true },
+    workbox: { globPatterns: ["**/*.{html,js,css,svg,png,woff2,webmanifest}"], navigateFallbackDenylist: [/^\/api\//, /^\/health/], cleanupOutdatedCaches: true,
+      // A picture that was seen once stays on the device. Its address never changes its meaning.
+      runtimeCaching: [{ urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/api/files/"), handler: "CacheFirst", options: { cacheName: "pictures", cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 5000, purgeOnQuotaError: true } } }] },
   })],
 });

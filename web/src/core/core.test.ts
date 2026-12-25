@@ -23,6 +23,10 @@ describe("the tree", () => {
     const id = named("Old Mill").id, less = new Library({ ...data, places: data.places.map((p) => (p.id === id ? { ...p, state: "rejected" as const } : p)) });
     expect(less.below(named("Norland").id).some((p) => p.id === id)).toBe(false); expect(less.search("Old Mill")).toHaveLength(0);
   });
+  it("lists proposals by area", () => {
+    const id = named("Old Mill").id, more = new Library({ ...data, places: data.places.map((p) => (p.id === id ? { ...p, state: "proposed" as const } : p)) }), names = (area?: string) => more.proposed(area ? [...more.places.values()].find((p) => p.name === area) : undefined).map((p) => p.name);
+    expect(names()).toEqual(["Old Mill"]); expect(names("Norland")).toEqual(["Old Mill"]); expect(names("Osterland")).toEqual([]); expect(more.search("Old Mill")).toHaveLength(0);
+  });
   it("groups only a long list", () => {
     expect(lib.groups(lib.children(named("Lower Lakes").id))).toBeUndefined();
     const g = lib.groups(lib.children(named("Capital & Nearby").id))!;
@@ -53,7 +57,7 @@ it("writes dates and spans in words", () => {
   expect(dayDate("2024-01-13/2024-03-02", 3)).toMatch(/15 Jan/); expect(dayDate("2026", 1)).toBe("");
   expect([monthSpan([6, 7, 8]), monthSpan([1, 2, 12]), monthSpan([5, 9])]).toEqual(["Jun to Aug", "Dec to Feb", "May, Sep"]); expect(duration({ min: 1, unit: "d" })).toBe("1 day");
 });
-it("keeps the place in the address", () => { for (const h of ["#/", "#/area/a/place/b", "#/trips", "#/trip/t/place/b", "#/question/q", "#/rejected", "#/add/area/a", "#/settings", "#/programmes", "#/programmes/area/a", "#/trips/trip/t"]) expect(write(parse(h))).toBe(h); expect(["#/area/a", "#/trip/t/place/b"].map((h) => tabOf(parse(h)))).toEqual(["places", "trips"]); });
+it("keeps the place in the address", () => { for (const h of ["#/", "#/area/a/place/b", "#/trips", "#/trip/t/place/b", "#/question/q", "#/rejected", "#/proposed", "#/proposed/area/a", "#/add/area/a", "#/settings", "#/programmes", "#/programmes/area/a", "#/trips/trip/t"]) expect(write(parse(h))).toBe(h); expect(["#/area/a", "#/trip/t/place/b"].map((h) => tabOf(parse(h)))).toEqual(["places", "trips"]); });
 
 describe("search", () => {
   const found = (text: string) => lib.search(text).map((h) => h.place.name);

@@ -8,10 +8,17 @@ import { go } from "../core/nav";
 import type { Place } from "../model.gen";
 import { CategoryIcon, groupColour } from "./icons";
 
-/** The flag of a country, or the icon of a place's category. Pictures come in session 10. */
+const address = (file: string) => `/api/files/${file}`;
+/** The flag of a country, the place's own picture, or the icon of its category. The icon also stands in for a picture that isn't here. */
 export function Pic({ lib, place, big }: { lib: Library; place: Place; big?: boolean }) {
-  const c = lib.category(place), code = place.countryCode;
+  const c = lib.category(place), code = place.countryCode, file = code ? undefined : lib.cover(place)?.file, [failed, fail] = useState<string>();
+  if (file && file !== failed) return <span className="pic"><img src={address(file)} alt="" loading="lazy" decoding="async" onError={() => fail(file)} /></span>;
   return <span className="pic none" style={{ "--c": `light-dark(${groupColour(c?.group)}, ${groupColour(c?.group, true)})` } as CSSProperties}>{code && flag(code) ? <span className="flag">{flag(code)}</span> : <CategoryIcon category={c} size={big ? 44 : 20} />}</span>;
+}
+/** The picture on top of a page, never larger than it is: many are small, and blurred when they are stretched. */
+export function Hero({ lib, place }: { lib: Library; place: Place }) {
+  const picture = lib.cover(place), [failed, fail] = useState<string>();
+  return picture && picture.file !== failed ? <img className="hero" src={address(picture.file)} alt={picture.caption ?? ""} decoding="async" onError={() => fail(picture.file)} /> : null;
 }
 /** Filled stars only. A place that isn't rated shows nothing, because that says nothing about it. */
 export const RatingMark = ({ rating, size = 13 }: { rating?: Rating; size?: number }) => rating ? <span className="rating" role="img" aria-label={`${rating} of 5 stars`}>

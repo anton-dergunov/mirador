@@ -6,7 +6,7 @@ it back. Every field that changes is written to `change_fields` with its value b
 what undo and the history of a place read.
 
 With `ask` (sync) a change is merged field by field. Where two devices changed the same field, the present
-value stays and the other one is kept in a `conflicts` record, a question for Anton. Without it (agents, the
+value stays and the other one is kept in a `conflicts` record, a question for the owner. Without it (agents, the
 command line, imports) an outdated `old` value refuses the change, with what is needed to do it right.
 """
 
@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from pydantic import ValidationError
@@ -34,8 +34,8 @@ UNTRACKED = frozenset({"id", "createdAt", "editedAt", "editedBy", "revision"})
 # What a refusal means for whoever sent the change, by its code.
 ADVICE = {
     "stale": "Somebody changed this since you read it. Read the record again, decide anew, and send the change "
-             "with the present value as `old`. Don't just repeat it.",
-    "needs_anton": "Only Anton decides this. Ask, and use --anton-asked (antonAsked) only if the answer was yes.",
+             "with the present value as `old`, or the present revision as `seen`. Don't just repeat it.",
+    "needs_owner": "Only the owner decides this. Ask, and use --owner-asked (ownerAsked) only if the answer was yes.",
     "not_found": "Check the id or the path; the record named here doesn't exist.",
     "deleted": "The record named here is deleted. Undelete it first, or leave it.",
     "exists": "It is there already. Update it instead of creating it.",
@@ -136,21 +136,26 @@ def _is_agent(author: str) -> bool:
 
 
 def _agent_rule(op: dict, before: dict | None, author: str) -> str | None:
-    """What an agent may not do unless Anton asked for it (D9). Returns the reason, or None."""
+    """What an agent may not do unless the owner asked for it (D9). Returns the reason, or None."""
     if not _is_agent(author):
         return None
     collection, kind, fields = op["collection"], op["op"], op.get("fields") or {}
     if collection == "conflicts":
-        return "an agent doesn't answer or change Anton's questions unless Anton asked for it"
+        return "an agent doesn't answer or change the owner's questions unless the owner asked for it"
     if collection == "visits":
-        return "an agent doesn't add, change or remove visits unless Anton asked for it"
+        return "an agent doesn't add, change or remove visits unless the owner asked for it"
     if kind == "delete":
-        return "an agent doesn't delete anything unless Anton asked for it"
+        return "an agent doesn't delete anything unless the owner asked for it"
     if collection == "places":
+        was, state = (before or {}).get("state"), fields.get("state")
+        if kind == "create" and state != "proposed":
+            return "an agent proposes places (state: proposed) and doesn't add them unless the owner asked for it"
         if "rating" in fields and fields["rating"] != (before or {}).get("rating"):
-            return "an agent doesn't set ratings unless Anton asked for it"
-        if fields.get("state") == "rejected" and (before or {}).get("state") != "rejected":
-            return "an agent doesn't reject places unless Anton asked for it"
+            return "an agent doesn't set ratings unless the owner asked for it"
+        if kind == "update" and "state" in fields and state != was:
+            if state == "rejected":
+                return "an agent doesn't reject places unless the owner asked for it"
+            return "an agent doesn't accept, restore or withdraw places unless the owner asked for it"
     return None
 
 
@@ -278,6 +283,24 @@ class _Change:
             if q["other"].get("by") == self.author and q["other"].get("value") == old:
                 self._question(q, deleted=True)
 
+    def changed_since(self, collection: str, id: str, field: str, new: Any, seen: int) -> tuple[bool, Any]:
+        """Whether a field has another value than it had at revision `seen`, and the present value. A change that
+        was undone since doesn't count. Of `facts` only the ones that this change touches matter."""
+        t = self.touched.get((collection, id))
+        present = ((t["before"] if t else self.read(collection, id)) or {}).get(field)
+        row = self.conn.execute(
+            "SELECT f.before FROM change_fields f JOIN changes c ON c.seq = f.change_seq WHERE f.collection = ? "
+            "AND f.record_id = ? AND f.field = ? AND c.revision > ? ORDER BY c.seq, f.rowid LIMIT 1",
+            (collection, id, field, seen)).fetchone()
+        if row is None:
+            return False, present
+        was = json.loads(row["before"])
+        if field == "facts":
+            was, now_, new = was or {}, present or {}, new or {}
+            touched = [k for k in {*now_, *new} if now_.get(k) != new.get(k)]
+            return any(was.get(k) != now_.get(k) for k in touched), present
+        return merge.norm(collection, field, was) != merge.norm(collection, field, present), present
+
     def changed_by_others(self, collection: str, id: str, seen: int) -> bool:
         """Whether somebody else changed the record, or something that belongs to it, after revision `seen`.
         This device's own earlier changes don't count, and neither does the order."""
@@ -303,7 +326,7 @@ class _Change:
         return after
 
 
-def _do_op(ch: _Change, i: int, op: dict, anton_asked: bool, exempt_agent: bool) -> None:
+def _do_op(ch: _Change, i: int, op: dict, owner_asked: bool, exempt_agent: bool) -> None:
     if not isinstance(op, dict):
         raise Refused("an operation is an object", i)
     kind, collection = op.get("op"), op.get("collection")
@@ -337,10 +360,10 @@ def _do_op(ch: _Change, i: int, op: dict, anton_asked: bool, exempt_agent: bool)
         if before is None:
             raise Refused("no such record", i, op, "not_found")
 
-    if not anton_asked and not exempt_agent:
+    if not owner_asked and not exempt_agent:
         reason = _agent_rule(op, before, ch.author)
         if reason:
-            raise Refused(reason, i, op, "needs_anton", rule=reason)
+            raise Refused(reason, i, op, "needs_owner", rule=reason)
     if collection == "conflicts" and kind == "update" and not ch.internal:
         raise Refused("a question is answered by changing the record and deleting the question", i, op)
 
@@ -375,6 +398,18 @@ def _strict_op(ch: _Change, i: int, op: dict, before: dict | None) -> None:
                 raise Refused(f"{f} has changed since it was read (now {present!r})", i, op, "stale", field=f,
                               present=present, changedBy=who.get("by"), changedAt=who.get("at"),
                               revision=before["revision"])
+        seen = op.get("seen")
+        if seen is not None:
+            if not isinstance(seen, int) or seen >= ch.revision:
+                raise Refused(f"seen names revision {seen}, and the newest is {ch.revision - 1}; it may be from before "
+                              "a restore, so read again", i, op, field="seen")
+            for f, v in fields.items():
+                changed, present = ch.changed_since(collection, id, f, v, seen)
+                if changed:
+                    who = ch.side(collection, id, f)
+                    raise Refused(f"{f} has changed since revision {seen} (now {present!r})", i, op, "stale", field=f,
+                                  present=present, changedBy=who.get("by"), changedAt=who.get("at"),
+                                  revision=before["revision"])
         rec = dict(before)
         for f, v in fields.items():
             _put(rec, f, v)
@@ -476,10 +511,11 @@ def _new_refs(t: dict, collection: str) -> list[tuple[str, str, str]]:
 
 
 def _in_itself(conn: sqlite3.Connection, collection: str, rec: dict) -> bool:
+    """Whether it is part of a loop. What only stands below one is fine: some other record closed that loop."""
     seen, cur = {rec["id"]}, rec
     while cur is not None and cur.get("parentId"):
         if cur["parentId"] in seen:
-            return True
+            return cur["parentId"] == rec["id"]
         seen.add(cur["parentId"])
         cur = get(conn, collection, cur["parentId"])
     return False
@@ -583,20 +619,22 @@ def _kind(t: dict) -> str:
 
 
 def apply(conn: sqlite3.Connection, ops: Iterable[dict], author: str, message: str | None = None,
-          dry_run: bool = False, anton_asked: bool = False, change_id: str | None = None,
+          dry_run: bool = False, owner_asked: bool = False, change_id: str | None = None,
           undoes: str | None = None, exempt_agent: bool = False, ask: bool = False,
-          made_at: str | None = None) -> dict:
+          made_at: str | None = None, within: Callable[[dict], None] | None = None) -> dict:
     """Apply a list of operations as one change. Raises Refused, with nothing written, if any is invalid.
 
     Operations:
       {"op": "create", "collection": c, "id": optional, "fields": {...}}
-      {"op": "update", "collection": c, "id": id, "fields": {f: new or None}, "old": {f: expected}}  (old optional)
+      {"op": "update", "collection": c, "id": id, "fields": {f: new or None}, "old": {f: expected}, "seen": revision}
+          (`old` and `seen` are optional; with `seen`, a field that has another value than at that revision refuses)
       {"op": "delete", "collection": c, "id": id, "seen": revision}  (seen optional)
       {"op": "undelete", "collection": c, "id": id}
 
     With `ask`, for changes from devices, what was changed on both sides becomes a question instead of a
     refusal: the status is then `partly`, and `conflicts` names the questions. A field without an `old` value
     is asked about whenever it differs. `made_at` is when the device made the change, by its own clock.
+    `within` is called with the result before the transaction ends, to store something together with the change.
     """
     ops = [dict(o) if isinstance(o, dict) else o for o in ops]
     if not author:
@@ -615,7 +653,7 @@ def apply(conn: sqlite3.Connection, ops: Iterable[dict], author: str, message: s
         ch = _Change(conn, author, at, revision, cid, ask=ask, made_at=made_at, internal=undoes is not None)
         index_of: dict[tuple[str, str], int] = {}
         for i, op in enumerate(ops):
-            _do_op(ch, i, op, anton_asked, exempt_agent)
+            _do_op(ch, i, op, owner_asked, exempt_agent)
             index_of[(op["collection"], op["id"])] = i
         if ask:
             _settle_whole(ch)
@@ -630,7 +668,7 @@ def apply(conn: sqlite3.Connection, ops: Iterable[dict], author: str, message: s
             raise Refused("nothing would change", code="nothing_to_change")
         result = {"id": cid, "status": "dry-run" if dry_run else "partly" if ch.questions else "applied", "at": at,
                   "author": author, "message": message, "revision": revision if out_records else revision - 1,
-                  "undoes": undoes, "antonAsked": anton_asked, "records": out_records}
+                  "undoes": undoes, "ownerAsked": owner_asked, "records": out_records}
         if ask:
             result["conflicts"] = ch.questions
         if made_at:
@@ -642,9 +680,9 @@ def apply(conn: sqlite3.Connection, ops: Iterable[dict], author: str, message: s
         # is lost and it comes again after others have moved on, it must not raise a question.
         conn.execute("UPDATE dataset SET revision = ?", (result["revision"],))
         cur = conn.execute(
-            "INSERT INTO changes (id, at, author, message, revision, undoes, anton_asked, result) "
+            "INSERT INTO changes (id, at, author, message, revision, undoes, owner_asked, result) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (cid, at, author, message, result["revision"], undoes, int(anton_asked),
+            (cid, at, author, message, result["revision"], undoes, int(owner_asked),
              json.dumps(result, ensure_ascii=False)))
         seq = cur.lastrowid
         conn.executemany(
@@ -653,6 +691,8 @@ def apply(conn: sqlite3.Connection, ops: Iterable[dict], author: str, message: s
             [(seq, r["collection"], r["id"], f, json.dumps(v["before"], ensure_ascii=False),
               json.dumps(v["after"], ensure_ascii=False))
              for r in out_records for f, v in r["fields"].items()])
+        if within:
+            within(result)
         conn.execute("COMMIT")
         return result
     except BaseException:
@@ -672,7 +712,7 @@ def find_change(conn: sqlite3.Connection, ref: str) -> sqlite3.Row | None:
     return row
 
 
-def undo(conn: sqlite3.Connection, ref: str, author: str, dry_run: bool = False, anton_asked: bool = False,
+def undo(conn: sqlite3.Connection, ref: str, author: str, dry_run: bool = False, owner_asked: bool = False,
          message: str | None = None) -> dict:
     """Undo a change with a new change that puts back the values from before. A field that has changed again
     since is left alone and reported under `skipped`."""
@@ -716,10 +756,12 @@ def undo(conn: sqlite3.Connection, ref: str, author: str, dry_run: bool = False,
     if not ops:
         raise Refused("nothing to undo: " + (", ".join(_skip_text(s) for s in skipped) or "no changes left"),
                       code="nothing_to_change", skipped=skipped)
-    # An agent may undo what an agent did without Anton's say, since that can't reach what is his alone.
-    exempt = _is_agent(row["author"]) and not row["anton_asked"]
+    # An agent may undo what an agent did without the owner's say, since that can't reach what is the owner's alone.
+    exempt = _is_agent(row["author"]) and not row["owner_asked"]
+    from . import importing  # it uses this module
+    memory = (lambda r: importing.undone(conn, original, r)) if row["author"].startswith("import:") else None
     result = apply(conn, ops, author, message or f"undo {row['id']}", dry_run=dry_run,
-                   anton_asked=anton_asked, undoes=row["id"], exempt_agent=exempt)
+                   owner_asked=owner_asked, undoes=row["id"], exempt_agent=exempt, within=memory)
     result["skipped"] = skipped
     return result
 

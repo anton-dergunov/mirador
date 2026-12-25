@@ -1,3 +1,6 @@
+import json
+import sqlite3
+
 import pytest
 
 from mirador import db
@@ -166,12 +169,14 @@ def test_nothing_to_change_is_refused(conn, norland):
     {"op": "update", "collection": "places", "id": "harbourcastle00", "fields": {"state": "rejected"}},
     {"op": "delete", "collection": "places", "id": "tinmuseum000000"},
     {"op": "create", "collection": "visits", "fields": {"placeId": "harbourcastle00"}},
-    {"op": "create", "collection": "places", "fields": {"name": "x", "rating": 4}},
+    {"op": "create", "collection": "places", "fields": {"name": "x", "rating": 4, "state": "proposed"}},
+    {"op": "create", "collection": "places", "fields": {"name": "x"}},
+    {"op": "update", "collection": "places", "id": "harbourcastle00", "fields": {"state": "proposed"}},
 ])
-def test_an_agent_is_refused_what_is_antons(conn, norland, op):
-    with pytest.raises(Refused, match="unless Anton asked"):
+def test_an_agent_is_refused_what_is_the_owners(conn, norland, op):
+    with pytest.raises(Refused, match="unless the owner asked"):
         apply(conn, [op], author="agent")
-    apply(conn, [op], author="agent", anton_asked=True)
+    apply(conn, [op], author="agent", owner_asked=True)
 
 
 def test_an_agent_may_propose_and_fill_in(conn, norland):
@@ -185,9 +190,55 @@ def test_an_agent_may_propose_and_fill_in(conn, norland):
 
 def test_the_rule_is_recorded(conn, norland):
     r = apply(conn, [{"op": "update", "collection": "places", "id": norland["castle"], "fields": {"rating": 4}}],
-              author="agent", anton_asked=True, message="Anton: four stars")
-    assert changes(conn, limit=1)[0]["antonAsked"] is True
-    assert r["antonAsked"] is True
+              author="agent", owner_asked=True, message="The owner said four stars")
+    assert changes(conn, limit=1)[0]["ownerAsked"] is True
+    assert r["ownerAsked"] is True
+
+
+def test_an_agent_cant_accept_what_it_proposed(conn, norland):
+    mill = {"op": "create", "collection": "places", "id": "oldmill00000000",
+            "fields": {"name": "Old Mill", "state": "proposed"}}
+    apply(conn, [mill], author="agent")
+    accept = {"op": "update", "collection": "places", "id": "oldmill00000000", "fields": {"state": None}}
+    with pytest.raises(Refused, match="doesn't accept"):
+        apply(conn, [accept], author="agent")
+    apply(conn, [accept], author="device:ipad")
+
+
+# --- what was seen ---------------------------------------------------------------------------------------------
+
+
+def seen(conn, id, revision, **fields):
+    return apply(conn, [{"op": "update", "collection": "places", "id": id, "fields": fields, "seen": revision}], "agent")
+
+
+def test_a_field_changed_since_it_was_seen_is_refused(conn, norland):
+    then = 1
+    apply(conn, [{"op": "update", "collection": "places", "id": norland["lakes"], "fields": {"note": "By train."}}],
+          author="device:ipad")
+    with pytest.raises(Refused) as e:
+        seen(conn, norland["lakes"], then, note="By boat.")
+    assert e.value.code == "stale" and e.value.details["changedBy"] == "device:ipad"
+    seen(conn, norland["lakes"], then, summary="Three lakes.")  # another field doesn't matter
+    seen(conn, norland["lakes"], 2, note="By boat.")
+
+
+def test_a_change_undone_since_doesnt_count(conn, norland):
+    r = seen(conn, norland["lakes"], 1, note="By boat.")
+    undo(conn, r["id"], author="agent")
+    seen(conn, norland["lakes"], 1, note="By bus.")
+
+
+def test_only_the_touched_facts_count(conn, norland):
+    seen(conn, norland["museum"], 1, facts={"price": {"text": "8 EUR"}})
+    seen(conn, norland["museum"], 1, facts={"price": {"text": "8 EUR"}, "opening": {"text": "daily"}})
+    with pytest.raises(Refused, match="has changed since"):
+        seen(conn, norland["museum"], 1, facts={"price": {"text": "9 EUR"}, "opening": {"text": "daily"}})
+
+
+def test_a_revision_that_isnt_there_is_refused(conn, norland):
+    with pytest.raises(Refused, match="the newest is 1"):
+        seen(conn, norland["lakes"], 7, note="x")
 
 
 # --- undo and history ------------------------------------------------------------------------------------------
@@ -250,10 +301,10 @@ def test_an_agent_may_undo_its_own_create(conn, norland):
     assert place(conn, r["records"][0]["id"])["deleted"]
 
 
-def test_an_agent_may_not_undo_antons_rating(conn, norland):
+def test_an_agent_may_not_undo_the_owners_rating(conn, norland):
     r = apply(conn, [{"op": "update", "collection": "places", "id": norland["castle"], "fields": {"rating": 3}}],
               author="device:ipad")
-    with pytest.raises(Refused, match="unless Anton asked"):
+    with pytest.raises(Refused, match="unless the owner asked"):
         undo(conn, r["id"], author="agent")
 
 
@@ -269,3 +320,28 @@ def test_history_of_a_place(conn, norland):
     assert ratings[1]["message"] == "less than I thought"
     linked = [e for e in h if e.get("id") == "link00000000000"]
     assert linked and linked[0]["field"] == "placeId"
+
+
+def test_a_database_of_the_first_version_moves_on(tmp_path):
+    """Its changes are copied by position, because a column had another name. What was done before can be undone."""
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path, isolation_level=None)
+    for stmt in db._statements(db.MIGRATIONS[0].replace("owner_asked", "asked_before")):
+        old.execute(stmt)
+    old.execute("PRAGMA user_version = 1")
+    result = {"id": "c1", "records": [{"op": "update", "collection": "places", "id": "tinmuseum000000",
+                                       "fields": {"note": {"before": None, "after": "Go."}}}]}
+    old.execute("INSERT INTO dataset VALUES (1, 'd', 1, 1, 'then')")
+    old.execute("INSERT INTO records VALUES ('places', 'tinmuseum000000', 1, 0, ?)",
+                (json.dumps({"id": "tinmuseum000000", "name": "The Tin Museum", "note": "Go."}),))
+    old.execute("INSERT INTO changes VALUES (1, 'c1', 'then', 'agent', NULL, 1, NULL, 1, ?)", (json.dumps(result),))
+    old.execute("INSERT INTO change_fields VALUES (1, 'places', 'tinmuseum000000', 'note', 'null', '\"Go.\"')")
+    old.close()
+
+    conn = db.connect(path)
+    assert conn.execute("SELECT owner_asked FROM changes").fetchone()[0] == 1
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    undo(conn, "c1", author="device:ipad")
+    assert "note" not in place(conn, "tinmuseum000000")
+    assert len(changes(conn)) == 2
+    conn.close()

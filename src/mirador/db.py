@@ -33,7 +33,7 @@ MIGRATIONS = [
         message TEXT,
         revision INTEGER NOT NULL,
         undoes TEXT,
-        anton_asked INTEGER NOT NULL DEFAULT 0,
+        owner_asked INTEGER NOT NULL DEFAULT 0,
         result TEXT NOT NULL
     );
 
@@ -85,6 +85,36 @@ MIGRATIONS = [
         value TEXT
     );
     """,
+    # `changes` is copied by position, because one of its columns had another name at first. `imports` remembers
+    # where an imported record came from, and the values it was last given.
+    """
+    CREATE TABLE changes_renamed (
+        seq INTEGER PRIMARY KEY,
+        id TEXT NOT NULL UNIQUE,
+        at TEXT NOT NULL,
+        author TEXT NOT NULL,
+        message TEXT,
+        revision INTEGER NOT NULL,
+        undoes TEXT,
+        owner_asked INTEGER NOT NULL DEFAULT 0,
+        result TEXT NOT NULL
+    );
+    INSERT INTO changes_renamed SELECT * FROM changes;
+    DROP TABLE changes;
+    ALTER TABLE changes_renamed RENAME TO changes;
+
+    CREATE TABLE imports (
+        source TEXT NOT NULL,
+        key TEXT NOT NULL,
+        collection TEXT NOT NULL,
+        record_id TEXT NOT NULL,
+        came_from TEXT NOT NULL,
+        version TEXT,
+        fields TEXT NOT NULL,
+        PRIMARY KEY (source, key)
+    );
+    CREATE UNIQUE INDEX imports_record ON imports (collection, record_id);
+    """,
 ]
 
 
@@ -104,9 +134,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path), isolation_level=None, check_same_thread=False, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode = WAL")
-    conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 30000")
     migrate(conn)
+    conn.execute("PRAGMA foreign_keys = ON")  # after migrating, which may replace a table that others point to
     return conn
 
 

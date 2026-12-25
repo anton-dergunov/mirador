@@ -64,7 +64,7 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D29. Mirador runs beside Anton's other apps on the same server, in the way Watchlist does:** its own compose project and container, a free port on `127.0.0.1`, a root helper allowed through sudo that acts on Mirador alone, and its own Tailscale Service for HTTPS. Moving to another server keeps the hostname, so installed apps keep working.
 
-**D30. Changes made through the command line count as an agent's by default.** Agents are its main users, and Anton edits in the app. So `apply()` refuses ratings, visits, rejecting and deleting from it unless `--anton-asked` is given, which is recorded with the change. Scripts say `--author import`. An agent may undo what an agent did without that flag.
+**D30. Changes made through the command line count as an agent's by default.** Agents are its main users, and Anton edits in the app. So `apply()` refuses ratings, visits, rejecting and deleting from it unless `--owner-asked` is given, which is recorded with the change. Scripts say `--author import`. An agent may undo what an agent did without that flag.
 
 **D31. Only the app asks; agents and scripts are refused** (session 05, refines D20). Questions to Anton come only from edits made on the devices. An agent or script that sends an outdated `old` value can read again at once, so its change is refused, with a code that says what happened and how to react.
 
@@ -99,6 +99,16 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 **D46. Whether a list is grouped can be switched on the list itself** (refines D38). The number in Settings decides until then. The choice stays on the device, like rows and tiles: a phone may want it otherwise, and a question about it after a sync would be a nuisance.
 
 **D47. Nothing is rejected by hand for now.** Anton doesn't need "Not for me" on a place; deleting is enough, and can be undone. The state, its list and Restore stay, for proposals of agents and discovery (08, 16).
+
+**D48. An agent only proposes, and the server holds it to that** (session 08, tightens D9 and D30). Without `--owner-asked` it can create a place only as a proposal, and can't accept one. Before, it could add straight to the collection, and only a guide told it not to.
+
+**D49. A change can name the revision it was decided on** (session 08, refines D31). `seen 412` in a plan, or `--seen 412`: if one of its fields has another value since then, the whole change is refused. Sending only the values read at the moment of writing would have protected a fraction of a second, while a plan may wait for hours.
+
+**D50. No personal name in the code** (Anton, 2026-12-24). It will be public, so the option is `--owner-asked`, the refusal is `needs_owner`, and a test keeps the name out of code, options and messages. The docs and plans still say Anton.
+
+**D51. The UK's areas** (Anton, 2026-12-24): the headings of the notes, with "London & Nearby" split into London and Around London at about the M25. The list is in `private/import/uk/README.md`. A split by region throughout was the alternative. The 38 categories are used as they are; changing them has to wait for their page (19).
+
+**D52. Pictures are shown from session 08 on**, as they came with the import, in their original size. Choosing, uploading in the app, smaller sizes and keeping all of them offline stay in session 10.
 
 ## Proposed, not settled
 

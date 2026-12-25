@@ -1,14 +1,14 @@
 // One place: what I think first, facts after. An area shows the same parts under "About". Each part can turn into its field.
-import { Pencil, RotateCcw, Search, Trash2 } from "lucide-react";
+import { Check, Pencil, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { siGooglemaps } from "simple-icons";      // CC0 1.0
 import { replica } from "../app";
 import { flag } from "../core/continents";
 import { count, date, duration, googleMaps, googleSearch, host, km, monthSpan } from "../core/format";
 import type { Library } from "../core/library";
-import { go } from "../core/nav";
+import { back, go } from "../core/nav";
 import type { Link, Place, Trip } from "../model.gen";
-import { editRecord, insideCount, removePlace } from "../sync/edits";
+import { accept, editRecord, insideCount, removePlace, skip } from "../sync/edits";
 import { Asks } from "./asks";
 import { Box, useDraft } from "./fields/draft";
 import { AlsoInField, CategoriesField, CountryField, DurationField, FactField, factNames, LinkField, LocationField, NumberField, PageField, put, SeasonField } from "./fields/place";
@@ -18,7 +18,7 @@ import { Visits } from "./fields/visits";
 import { CategoryIcon } from "./icons";
 import { Fold } from "./lists";
 import { Links } from "./links";
-import { Pic, RatingMark, Stars, Text, unformatted, useAction } from "./pieces";
+import { Hero, Pic, RatingMark, Stars, Text, unformatted, useAction } from "./pieces";
 
 type Open = (p: Place) => void;
 interface One { lib: Library; place: Place }
@@ -111,10 +111,19 @@ function ReasonField({ place, close }: { place: Place; close: () => void }) {
   const draft = useDraft(place.stateReason ?? "", (now, was) => put(place, "stateReason", now.trim() || null, was || null));
   return <Box label="Why it was rejected" draft={draft} close={close}><Lines label="Why it was rejected" value={draft.value} set={draft.set} focus /></Box>;
 }
-export function Rejected({ place }: { place: Place }) {
+/** Something an agent suggested. Deciding leads back to the list, to the next one. */
+export function Proposal({ lib, place }: One) {
+  const { busy, run, problem } = useAction(); if (place.state !== "proposed") return null;
+  const inside = lib.proposed(place).length, above = lib.path(place).filter((p) => p.state).map((p) => p.name);
+  const decide = async (work: () => Promise<unknown>) => { if (await run(work)) back({ view: "proposed" }); };
+  return <section className="rejected-note"><p><b>Proposed.</b> {place.stateReason}</p>
+    {above.length > 0 && <p className="quiet small">Accepting it also adds {above.join(", ")}.</p>}{inside > 0 && <p className="quiet small">{inside} more {inside === 1 ? "is" : "are"} proposed inside it. Skipping it skips {inside === 1 ? "that one" : "them"} too.</p>}{problem}
+    <div className="actions"><button className="btn main" disabled={busy} onClick={() => void decide(() => accept(replica, lib, place))}><Check size={17} />Accept</button><button className="btn" disabled={busy} onClick={() => void decide(() => skip(replica, lib, place))}><X size={17} />Skip</button></div></section>;
+}
+export function Rejected({ lib, place }: One) {
   const { busy, run, problem } = useAction(), { open, opened } = usePage(); if (place.state !== "rejected") return null;
   return <section className="rejected-note"><p><b>Rejected.</b> {!opened.includes("own:why") && place.stateReason}</p><Part id="own:why" label="reason" empty field={(close) => <ReasonField place={place} close={close} />} />{problem}
-    <div className="actions"><button className="btn" disabled={busy} onClick={() => run(() => editRecord(replica, "places", place.id, { state: null, stateReason: null }, `${place.name}, restored`))}><RotateCcw size={17} />Restore</button>{!opened.includes("own:why") && <button className="plain" onClick={() => open("own:why")}>{place.stateReason ? "Change the reason" : "Add a reason"}</button>}</div></section>;
+    <div className="actions"><button className="btn" disabled={busy} onClick={() => run(() => accept(replica, lib, place, "restored"))}><RotateCcw size={17} />Restore</button>{!opened.includes("own:why") && <button className="plain" onClick={() => open("own:why")}>{place.stateReason ? "Change the reason" : "Add a reason"}</button>}</div></section>;
 }
 
 /** The parts that a place and an area have in common. A country can't be ticked off as visited; a park that holds places can. */
@@ -148,7 +157,7 @@ function NamesField({ place, close }: { place: Place; close: () => void }) {
 }
 
 export function PlacePage({ lib, place, open }: One & { open: Open }) {
-  return <Editable id={place.id} key={place.id}><article className="page place"><Title lib={lib} place={place} /><Kinds lib={lib} place={place} />
-    <div className="place-body"><Rejected place={place} /><Asks lib={lib} place={place} /><Body lib={lib} place={place} links={lib.linksOf(place.id)} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} /><Ending lib={lib} place={place} /></div></article></Editable>;
+  return <Editable id={place.id} key={place.id}><article className="page place"><Hero lib={lib} place={place} /><Title lib={lib} place={place} /><Kinds lib={lib} place={place} />
+    <div className="place-body"><Proposal lib={lib} place={place} /><Rejected lib={lib} place={place} /><Asks lib={lib} place={place} /><Body lib={lib} place={place} links={lib.linksOf(place.id)} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} /><Ending lib={lib} place={place} /></div></article></Editable>;
 }
 export const areaLine = (lib: Library, p: Place) => { const n = lib.below(p.id).length, v = lib.visitedBelow(p); return `${count(n)}${v ? `, ${v} visited` : ""}`; };

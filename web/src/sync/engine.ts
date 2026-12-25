@@ -3,7 +3,7 @@ import type { Replica } from "./replica";
 import { Server, ServerError } from "./server";
 import type { Restored } from "./types";
 
-/** `offline` is any reason why the server can't be reached; the last three wait for Anton. */
+/** `offline` is any reason why the server can't be reached; the last three wait for the owner. */
 export type State = "idle" | "syncing" | "offline" | "signedOut" | "outdated" | "replaced";
 export interface Status { state: State; message?: string }
 

@@ -26,7 +26,7 @@ export interface Meta {
   token?: string; device?: string;
   /** The server's dataset, and up to which of its revisions this device has everything. */
   datasetId?: string; cursor: number; schemaVersion?: number; lastSync?: string;
-  /** The server's data was replaced: nothing is exchanged until Anton has decided. */
+  /** The server's data was replaced: nothing is exchanged until the owner has decided. */
   replaced?: { datasetId: string; restored?: Restored | null };
 }
 export type Grouped = Record<string, Rec[]>;

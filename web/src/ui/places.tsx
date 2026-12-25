@@ -1,5 +1,5 @@
 // The lists: all countries, what is in one area, what a search found, what is on, and the trips.
-import { CalendarDays, CircleSlash, Plus } from "lucide-react";
+import { CalendarDays, CircleSlash, Lightbulb, Plus } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { continentOf } from "../core/continents";
 import { allOpen, allShut } from "../core/fold";
@@ -12,7 +12,8 @@ import { Asks } from "./asks";
 import { FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
 import { Links } from "./links";
 import { Editable, usePage } from "./fields/part";
-import { AreaAbout, areaLine, Ending, Kinds, Title, TripRow } from "./place";
+import { AreaAbout, areaLine, Ending, Kinds, Proposal, Title, TripRow } from "./place";
+import { Hero } from "./pieces";
 import { inTurn, Row, size, Tree, type Node } from "./tree";
 
 const pathLine = (lib: Library, p: Place) => lib.path(p).map((x) => x.name).join(" › ");
@@ -44,19 +45,24 @@ export function PlacesPage({ lib, area, list, found, open, last }: Props) {
   if (!area) {
     const top = lib.top(), parts = top.map((c) => ({ ...c, list: c.places.flatMap((p) => list.filter((n) => n.kind !== "group" && n.place === p)) })).filter((c) => c.list.length), named = top.length > 1 || (!!top[0] && continentOf(top[0].places[0].countryCode) !== "Elsewhere");
     return <div className="page"><h1 className="unseen">Places</h1><div className="find">{top.length > 0 && <SearchField />}<Add /></div>
-      {found ? <Results lib={lib} found={found} open={open} last={last} /> : <>{above}{note}
+      {found ? <Results lib={lib} found={found} open={open} last={last} /> : <><Proposals lib={lib} />{above}{note}
         {parts.map((c) => <section className="continent" key={c.name}>{named && <h4>{c.name}</h4>}<Tree {...tree} list={c.list} /></section>)}
         {!top.length && <p className="quiet">No places yet.</p>}<TurnedDown lib={lib} /></>}</div>;
   }
   const trips = lib.tripsOf(area);
-  return <Editable id={area.id} key={area.id}><div className="page"><Title lib={lib} place={area} /><AreaKinds lib={lib} area={area} /><p className="under">{areaLine(lib, area)}</p>
-    <Asks lib={lib} place={area} />
+  return <Editable id={area.id} key={area.id}><div className="page"><Hero lib={lib} place={area} /><Title lib={lib} place={area} /><AreaKinds lib={lib} area={area} /><p className="under">{areaLine(lib, area)}</p>
+    <Proposal lib={lib} place={area} /><Asks lib={lib} place={area} />
     {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section>}
-    <AreaAbout lib={lib} area={area} />{above}{note}<Tree {...tree} list={list} within={area.id} />
+    <AreaAbout lib={lib} area={area} /><Proposals lib={lib} area={area} />{above}{note}<Tree {...tree} list={list} within={area.id} />
     {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Ending lib={lib} place={area} /></div></Editable>;
 }
 /** That a country is a country needn't be said, unless it is to be changed. */
 function AreaKinds({ lib, area }: { lib: Library; area: Place }) { const { on, opened } = usePage(); return !lib.isArea(area) || on || opened.includes("categories") ? <Kinds lib={lib} place={area} /> : null; }
+
+/** What agents suggested waits in a list of its own, with a quiet line to it only when there is something in it. */
+function Proposals({ lib, area }: { lib: Library; area?: Place }) { const n = lib.proposed(area).length; return n ? <button className="quiet-btn proposals" onClick={() => go({ view: "proposed", area: area?.id })}><Lightbulb size={17} />Proposed ({n})</button> : null; }
+export const ProposedPage = ({ lib, area, list, open, last }: { lib: Library; area?: Place; list: Place[]; open: (p: Place) => void; last?: string }) => <div className="page"><h1>Proposed{area && ` in ${area.name}`}</h1><p className="under">Suggested, and not in the collection yet. Open one to accept or skip it.</p>
+  <FilterNote lib={lib} shown={list.length} /><div className="rows found">{list.map((p) => <Row key={p.id} lib={lib} place={p} open={open} last={last} line={[pathLine(lib, p), p.stateReason].filter(Boolean).join(" · ")} />)}</div>{!list.length && <p className="quiet">Nothing is proposed here.</p>}</div>;
 
 /** What was rejected has its own list, and a quiet line to it only when there is something in it. */
 function TurnedDown({ lib }: { lib: Library }) { const n = lib.rejected().length; return n ? <button className="quiet-btn turned-down" onClick={() => go({ view: "rejected" })}><CircleSlash size={17} />Rejected ({n})</button> : null; }

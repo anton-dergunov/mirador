@@ -92,8 +92,10 @@ export class Library {
     for (let x = this.parent(p); x && !out.includes(x); x = this.parent(x)) out.unshift(x);
     return out;
   }
-  /** What Anton turned down. It is kept, and shown only in its own list. */
+  /** What the owner turned down. It is kept, and shown only in its own list. */
   rejected = () => [...this.places.values()].filter((p) => p.state === "rejected").sort((a, b) => a.name.localeCompare(b.name));
+  /** What an agent suggested and nobody has decided yet, in an area or anywhere. */
+  proposed = (area?: Place) => [...this.places.values()].filter((p) => p.state === "proposed" && (!area || this.path(p).includes(area))).sort((a, b) => a.name.localeCompare(b.name));
   category = (p: Place) => (p.categoryIds?.[0] ? this.categories.get(p.categoryIds[0]) : undefined);
   isArea = (p: Place) => !!this.category(p)?.builtIn;
   /** Opens as a list: every built-in area, and anything else that holds places. */

@@ -26,7 +26,7 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 05 | Installable app and sync | The app installs on every device, holds all the data and works offline; two versions of the same thing lead to a question: [how it works](../docs/architecture.md#sync), [how it looks](../docs/design.md#settings-sync-and-questions). Checked by Anton on two devices, also without the server and after a restore | ✅ 2026-12-24 |
 | 06 | Browsing | Areas, foldable lists, grouping, the place page, search and filters: [how it works](../docs/design.md) | ✅ 2026-12-24 |
 | 07 | Editing | Everything can be edited in place, with undo, and the pages were tidied after Anton's first feedback: [how it works](../docs/design.md#editing). Quick adding and the categories moved to 19 | ✅ 2026-12-24 |
-| 08 | [Agent access and the UK import](08-agent-access-and-uk-import.md) | Agents can propose and apply changes; real data in the app | ⏭ |
+| 08 | [Agent access and the UK import](08-agent-access-and-uk-import.md) | Agents can propose and apply changes ([the guide](../docs/agent-places.md)), pictures are shown; then real data in the app | ⏭ Agent access is built, the UK import is next |
 | 19 | [Finding and locating places](19-finding-and-locating-places.md) | Adding by search, a location by name or on the map, lists in my own order, the categories | |
 | 09 | [Map](09-map.md) | Your places on the map, nearby, downloaded areas | |
 | 10 | [Pictures](10-pictures.md) | Choosing from candidates, and uploading your own | |

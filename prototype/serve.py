@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["starlette", "uvicorn"]
 # ///
-"""Serves the mockups, the private sample content and the map files, and collects Anton's notes.
+"""Serves the mockups, the private sample content and the map files, and collects the owner's notes.
 
   uv run prototype/serve.py      # http://127.0.0.1:8792, this machine only; Tailscale puts HTTPS in front
 """

@@ -1,5 +1,6 @@
 import json
 import shutil
+import sqlite3
 import subprocess
 import threading
 from datetime import datetime
@@ -88,6 +89,29 @@ def test_restore(conn, norland, tmp_path):
     # The database it replaced is kept, with the change.
     saved = db.connect(d / out["savedAs"])
     assert get(saved, "places", norland["lakes"])["note"] == "changed after the snapshot"
+
+
+def test_restore_of_a_snapshot_from_before_a_migration(conn, norland, tmp_path):
+    """It is migrated when the server starts, and the devices stay signed in."""
+    path, d = tmp_path / "mirador.db", tmp_path / "s"
+    d.mkdir()
+    old = sqlite3.connect(d / "mirador-20260101T000000Z-manual-s1.db", isolation_level=None)
+    for stmt in db._statements(db.MIGRATIONS[0].replace("owner_asked", "asked_before")):
+        old.execute(stmt)
+    old.execute("PRAGMA user_version = 1")
+    old.execute("INSERT INTO dataset VALUES (1, 'd', 0, 1, 'then')")
+    old.close()
+    token = auth.pair(conn, auth.add_device(conn, "Phone")["code"])["token"]
+    conn.close()
+
+    snapshots.restore(path, d, "mirador-20260101T000000Z-manual-s1.db")
+    restored = db.connect(path)
+    assert restored.execute("PRAGMA user_version").fetchone()[0] == len(db.MIGRATIONS)
+    assert restored.execute("SELECT count(*) FROM records").fetchone()[0] == 0
+    assert auth.authenticate(restored, token)["name"] == "Phone"
+    assert apply(restored, [{"op": "create", "collection": "places", "fields": {"name": "Osterland"}}],
+                 author="import")["revision"] == 1
+    restored.close()
 
 
 def test_restore_refuses_what_isnt_a_snapshot(conn, tmp_path):

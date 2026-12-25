@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { afterAll, beforeAll, describe, expect, onTestFinished, test } from "vitest";
 import { Library } from "../src/core/library";
 import type { Place } from "../src/model.gen";
-import { addPlace, editRecord, onlyVisited, removePlace, setVisited } from "../src/sync/edits";
+import { accept, addPlace, editRecord, onlyVisited, removePlace, setVisited, skip } from "../src/sync/edits";
 import { answer, atPath, isText } from "../src/sync/questions";
 import { missing } from "../src/sync/restore";
 import { undo, undoOps } from "../src/sync/undo";
@@ -24,6 +24,16 @@ const note = (d: Device, id: string, text: string) => editRecord(d.replica, "pla
 const sorted = (g: Grouped) => Object.fromEntries(Object.entries(g).filter(([, l]) => l.length).sort().map(([k, l]) => [k, l.toSorted((a, b) => (a.id < b.id ? -1 : 1))]));
 
 describe("two devices", () => {
+  test("a proposal is decided once, and one of two decisions leads to a question", async () => {
+    const a = await device("a0"), b = await device("b0");
+    const area = await addPlace(a.replica, { name: "Reed Isle", state: "proposed" }), id = await addPlace(a.replica, { name: "Reed Cafe", parentId: area, state: "proposed", stateReason: "Two articles" });
+    await a.sync(); await b.sync(); a.net = "off";
+    await accept(a.replica, lib(a), place(a, id)); await skip(b.replica, lib(b), place(b, area)); await b.sync();
+    expect([place(a, area), place(a, id)].map((p) => p.state ?? null)).toEqual([null, null]); expect(place(b, id).state).toBe("rejected");
+    a.net = "on"; await a.sync(); await b.sync();
+    for (const d of [a, b]) { expect(place(d, id).state).toBe("rejected"); expect(lib(d).questionsOn(id).map((q) => q.field)).toEqual(["state"]); expect(place(d, id).stateReason ?? null).toBeNull(); }
+  });
+
   test("an edit made offline survives closing the app, and arrives later", async () => {
     const a = await device("a1"), b = await device("b1");
     a.net = "off";

@@ -9,6 +9,7 @@ dependencies = [
     "pydantic>=2.9",
     "httpx>=0.27",
     "qrcode>=8.0",
+    "pillow>=13.0.0",
 ]
 
 [dependency-groups]

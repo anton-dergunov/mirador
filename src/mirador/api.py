@@ -11,12 +11,13 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from . import apply as changes_mod
-from . import auth, db, jobs, snapshots, sync
+from . import auth, db, files, importing, jobs, snapshots, sync
 from .apply import Refused
 from .config import Settings
 from .models import SCHEMA_VERSION, TYPES
@@ -36,16 +37,31 @@ class ChangeIn(BaseModel):
     ops: list[dict[str, Any]]
     message: str | None = None
     dryRun: bool = False
-    antonAsked: bool = False
+    ownerAsked: bool = False
     id: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
     author: str | None = None  # only for command-line tokens: agent, import
 
 
 class UndoIn(BaseModel):
     dryRun: bool = False
-    antonAsked: bool = False
+    ownerAsked: bool = False
     message: str | None = None
     author: str | None = None
+
+
+class ImportedIn(BaseModel):
+    key: str = Field(min_length=1, max_length=300)
+    collection: str
+    fields: dict[str, Any]
+    from_: list[str] = Field([], alias="from")
+
+
+class ImportIn(BaseModel):
+    source: str = Field(pattern=r"^[A-Za-z0-9._-]{1,40}$")
+    version: str | None = None  # of the source, such as the commit of the notes
+    records: list[ImportedIn]
+    message: str | None = None
+    dryRun: bool = False
 
 
 class PairIn(BaseModel):
@@ -203,7 +219,7 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
         author = author_of(d, body.author)
         with lock:
             return changes_mod.apply(conn, body.ops, author, body.message, dry_run=body.dryRun,
-                                     anton_asked=body.antonAsked, change_id=body.id)
+                                     owner_asked=body.ownerAsked, change_id=body.id)
 
     @app.post("/api/sync")
     def post_sync(d: Device, body: dict[str, Any]):
@@ -216,8 +232,49 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     def post_undo(d: Device, ref: str, body: UndoIn):
         author = author_of(d, body.author)
         with lock:
-            return changes_mod.undo(conn, ref, author, dry_run=body.dryRun, anton_asked=body.antonAsked,
+            return changes_mod.undo(conn, ref, author, dry_run=body.dryRun, owner_asked=body.ownerAsked,
                                     message=body.message)
+
+    @app.post("/api/imports")
+    def post_import(d: Device, body: ImportIn):
+        if d["kind"] != "cli":
+            raise HTTPException(403, "only the command line imports")
+        with lock:
+            return importing.run(conn, body.source, [r.model_dump(by_alias=True) for r in body.records], body.version,
+                                 body.message, dry_run=body.dryRun)
+
+    # --- pictures ------------------------------------------------------------------------------------------
+
+    @app.get("/api/files")
+    def list_files(_: Device):
+        return files.held(settings.files)
+
+    @app.put("/api/files/{checksum}")
+    async def put_file(_: Device, checksum: str, request: Request):
+        data = bytearray()
+        async for part in request.stream():
+            data += part
+            if len(data) > files.MAX_BYTES:
+                raise HTTPException(413, f"a picture has at most {files.MAX_BYTES // 1024 // 1024} MB")
+
+        def store() -> dict:
+            with lock:
+                return files.store(conn, settings.files, checksum, bytes(data))
+        try:
+            return await run_in_threadpool(store)
+        except files.FileError as e:
+            raise HTTPException(400, str(e)) from None
+
+    @app.get("/api/files/{checksum}")
+    def get_file(_: Device, checksum: str):
+        with lock:
+            f = files.about(conn, settings.files, checksum)
+        if f is None:
+            raise HTTPException(404, "no such picture")
+        # The name says what is in it, so it is never asked for again. It is compressed already.
+        return FileResponse(settings.files / checksum, media_type=f["type"], headers={
+            "Cache-Control": "private, max-age=31536000, immutable", "Content-Encoding": "identity",
+            "Content-Security-Policy": "default-src 'none'", "X-Content-Type-Options": "nosniff"})
 
     # --- snapshots, backup, devices ------------------------------------------------------------------------
 

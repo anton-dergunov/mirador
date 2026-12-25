@@ -15,6 +15,8 @@ Covers: R32, R35, R47. Read: `fetch_place_images.py`, described in [../docs/refe
 - [ ] Keep the source with each picture, in the record only: the app shows no credits.
 - [ ] One characteristic picture for each country, chosen on purpose and never borrowed from a place in it.
 
+Built in session 08: storing and serving originals (`files.py`), `bin/mirador upload`, the picture in lists, tiles and on the page, and a cache of those seen once. The page doesn't know a picture's size before it has loaded, so the text below it moves once; send width and height, which the server has, with the smaller sizes.
+
 Pictures that came with the import are already chosen and are not offered for review.
 
 ## Known from session 03

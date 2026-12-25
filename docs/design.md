@@ -19,6 +19,7 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 | A country or area | Its name; the trips that go there, or to anything in it; "About", folded; then its areas, and its places, grouped by category when there are many. The area's links about a category stand above that category's places, in line with them, and are edited there |
 | A place | Picture; name; main category, then "also …", and five small stars; visits, with Google Maps and a web search as icons at the end of the line; my note; description; then what folds: links (open), practical details, longer texts; its address, if it has one; trips; my places nearby (folded). Whether links, details and nearby are open stays the same from place to place |
 | What's on | Every place with a programme, by area: the link opens the programme, the name opens the place. A quiet line on Places and in an area leads there, only where there is such a place |
+| Proposed | What agents suggested, with the reason, and its places on the map. A quiet line on Places and in an area leads there, only when something waits. Opening one offers Accept and Skip, and then leads back to the list |
 | Trips | Planned (by date), Ideas (no date), then past trips by year. Each is one line: name and date. Until trips have their page (session 13), a tapped trip is marked and the map shows its places |
 | A trip | Its alternatives as a choice at the top, then the foldable outline. The map shows the chosen alternative |
 
@@ -33,6 +34,7 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 - **Visited** is one tap, and one tap takes it back, but only while the visit says nothing more. A visit with a date, a note or a trip is never removed that way.
 - **The header** holds Places, Trips, Filter, Map, and Settings. On the phone, Filter and Map are only icons. Forms, questions and Settings have no map.
 - **The number above which lists are grouped** is in Settings, and is the same on every device.
+- **A picture** on top of a page is never larger than it is, because many of the old ones are small. On a narrow screen its height is the same with and without the map, so that nothing moves when editing starts. Without one, or while it can't be loaded, a list shows the icon of the category.
 - **Pictures show no credits.** This is a private collection. The source stays in the record. The map keeps its small OpenStreetMap credit.
 - **Walks and trails are places.** They stand in every country they belong to, and the type filter finds them.
 

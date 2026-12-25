@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -35,7 +36,10 @@ export async function ask(server, path, token, body) {
 /** Puts the invented places on the server. */
 export async function fill(server) {
   const { token } = await ask(server, "/api/pair", null, { code: server.code("laptop", "cli") }), order = ["categories", "places", "trips", "tripItems", "visits", "links", "pages"];
-  await ask(server, "/api/changes", token, { ops: order.flatMap((c) => sample[c].map(({ id, ...fields }) => ({ op: "create", collection: c, id, fields }))), message: "Invented sample", antonAsked: true });
+  await ask(server, "/api/changes", token, { ops: order.flatMap((c) => sample[c].map(({ id, ...fields }) => ({ op: "create", collection: c, id, fields }))), message: "Invented sample", ownerAsked: true });
+  const picture = readFileSync(join(import.meta.dirname, "../public/icon-512.png")), file = createHash("sha256").update(picture).digest("hex"), castle = sample.places.find((p) => p.name === "Harbour Castle").id;
+  const r = await fetch(`${server.url}/api/files/${file}`, { method: "PUT", headers: { Authorization: `Bearer ${token}` }, body: picture }); if (!r.ok) throw new Error(`the picture: ${await r.text()}`);
+  await ask(server, "/api/changes", token, { ops: [{ op: "create", collection: "pictures", fields: { placeId: castle, file } }], message: "Its picture" });
   return token;
 }
 

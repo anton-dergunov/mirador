@@ -30,7 +30,7 @@ How Mirador is built. Designed on 2026-12-23 in session 02. The server, its comm
 | Map | MapLibre, PMTiles, `maplibre-contour` | D6, D11 |
 | Record types | defined once, in pydantic. The TypeScript types are generated from its JSON Schema | Acervo keeps two definitions by hand and needs tests to hold them together |
 
-Layout: `src/mirador/` for the server and the command line (`models.py`, `db.py`, `apply.py`, `merge.py`, `sync.py`, `api.py`, `auth.py`, `snapshots.py`, `backup.py`, `jobs.py`, `cli.py`, `admin.py`), `web/` for the app (below; `web/src/model.gen.ts` is written by `scripts/gen-types`, and a test fails when it is stale), `deploy/` with its [README](../deploy/README.md), `tests/` with invented records. Python packages are managed with uv.
+Layout: `src/mirador/` for the server and the command line (`models.py`, `db.py`, `apply.py`, `merge.py`, `sync.py`, `api.py`, `auth.py`, `snapshots.py`, `backup.py`, `jobs.py`, `files.py`, `importing.py`, `plan.py`, `cli.py`, `admin.py`), `web/` for the app (below; `web/src/model.gen.ts` is written by `scripts/gen-types`, and a test fails when it is stale), `deploy/` with its [README](../deploy/README.md), `tests/` with invented records. Python packages are managed with uv.
 
 ## Storage on the server
 
@@ -42,11 +42,11 @@ One SQLite file. The records are in one generic table; the rest is only on the s
 | `changes` | every change: id, time, author, message, revision, and which change it undoes |
 | `change_fields` | per change: collection, record, field, value before, value after |
 | `dataset` | the dataset's id, the revision counter, the schema version |
-| `files` | checksum, type, size, dimensions |
+| `files` | checksum, type, size, dimensions of each picture |
 | `devices` | name, kind (`app` or `cli`), the token's hash, last seen, revoked |
 | `pairing_codes` | a code's hash, its device, when it expires |
 | `meta` | the last backup's outcome, the day of the last daily snapshot, what a restore came from |
-| `imports` | which file, line and vault commit a record came from, and the values last imported. Added in session 08 |
+| `imports` | which note, lines and vault commit a record came from, and the values the notes had last time |
 
 **Why one generic table, and not one per collection as in Acervo:** the model will keep growing optional fields. This way a new field needs no database migration, and sync, history, undo and export are written once for all collections. What it costs: SQLite doesn't check the fields, so the pydantic models do, on every write. Queries inside JSON are slower, which doesn't matter: the samples' 892 records are 166 KB, the whole collection will be a few MB, and the screens don't query the server.
 
@@ -63,13 +63,15 @@ One SQLite file. The records are in one generic table; the rest is only on the s
 
 This differs from Watchlist on purpose. It stores versions of the whole catalogue, which suits reorganizing 12,000 videos. Here a single place's history matters, and the data is small.
 
-**Who may write what:** the author is part of every change (`device:…`, `agent`, `import`). For `agent`, `apply` refuses ratings, visits, rejecting and deleting, unless the call says that Anton asked for it (D9), which is recorded with the change. A rule in the code holds better than one in a guide. An agent may undo what an agent did without asking.
+**Who may write what:** the author is part of every change (`device:…`, `agent`, `import`). For `agent`, `apply` refuses adding a place other than as a proposal, accepting or rejecting one, ratings, visits and deleting, unless the call says that the owner asked for it (D9, D48), which is recorded with the change. A rule in the code holds better than one in a guide. An agent may undo what an agent did without asking.
 
-**Operations** are `create`, `update` (new values; `null` removes a field; optionally the `old` values expected), `delete` (optionally the revision `seen`) and `undelete`. The server sets `revision`, `createdAt`, `editedAt` and `editedBy`; a change can't. Records are stored without empty fields. A change sent again with the same id returns its first result. Deleting a place that still holds others is refused unless the same change moves or deletes them.
+**Operations** are `create`, `update` (new values; `null` removes a field; optionally the `old` values expected, or the revision `seen`), `delete` (optionally the revision `seen`) and `undelete`. The server sets `revision`, `createdAt`, `editedAt` and `editedBy`; a change can't. Records are stored without empty fields. A change sent again with the same id returns its first result. Deleting a place that still holds others is refused unless the same change moves or deletes them.
 
 **Two ways to treat an outdated `old` value.** A change from an app device is merged, and a real conflict becomes a question (below). A change from anybody else is refused, because an agent or a script can read again at once (D31).
 
-**Every refusal has a code** beside its sentence, with the details and what to do, so that an agent knows how to react. `stale` (HTTP 409, exit code 3) says the field, its present value, and who changed it when: read again and decide anew, never just repeat. The others (HTTP 422, exit code 1) are `needs_anton`, `not_found`, `deleted`, `exists`, `still_holds`, `loop`, `invalid` and `nothing_to_change`. The list with the advice is `ADVICE` in `apply.py`.
+**`seen` in an update** names the revision that the change was decided on. The update is refused if one of its fields has another value now than it had then; other fields don't matter, a change that was undone since doesn't count, and of `facts` only those that it touches. So hours may pass between reading and writing.
+
+**Every refusal has a code** beside its sentence, with the details and what to do, so that an agent knows how to react. `stale` (HTTP 409, exit code 3) says the field, its present value, and who changed it when: read again and decide anew, never just repeat. The others (HTTP 422, exit code 1) are `needs_owner`, `not_found`, `deleted`, `exists`, `still_holds`, `loop`, `invalid` and `nothing_to_change`. The list with the advice is `ADVICE` in `apply.py`.
 
 ## Sync
 
@@ -128,7 +130,8 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 
 ## Files
 
-- **Pictures and GPX files** are stored by their checksum, so the same file is stored once and never changes. A record names the file; the file travels separately, and may arrive later.
+- **Pictures and GPX files** are stored by their checksum, so the same file is stored once and never changes. A record names the file; the file travels separately, and may arrive later. Pictures work since session 08: `PUT` and `GET /api/files/CHECKSUM` (JPEG, PNG, WebP, GIF, up to 40 MB). The bytes are kept as they came. GPX files come in session 12.
+- **For now the app loads the original**, and keeps each picture that was seen once. The two points below are session 10.
 - **Pictures:** the server keeps the full size and makes smaller ones. Each device downloads the size that suits its screen for all pictures, so that they are there offline (R35). The full size is fetched when wanted.
 - **A picture added offline** waits on the device with its record.
 - **Map areas** aren't records and don't sync. The server offers a list of areas with sizes, and each device chooses. Files, pieces of 4 MB and checksums work as in the [offline map test](references.md#learned-from-the-offline-map-test).
@@ -166,17 +169,28 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 
 ## Command line and agents
 
-`bin/mirador` talks to the API, so a change made there appears in the app at once: `serve`, `deploy`, `status`, `logs`, `list`, `show`, `add`, `edit`, `delete`, `apply` (a JSON list of operations), `undo`, `history`, `changes`, `export`, `snapshot`, `backup`, `restore`, `device`. `bin/mirador --help` lists them. Places are named by path (`Norland/Lower Lakes/Old Mill`), by a unique name, or by id; a name may contain `/`. Every write takes `--dry-run` and `-m MESSAGE`.
+`bin/mirador` talks to the API, so a change made there appears in the app at once: `serve`, `deploy`, `status`, `logs`, `list`, `show`, `add`, `edit`, `delete`, `apply` (a plan file, or a JSON list of operations), `upload`, `import`, `undo`, `history`, `changes`, `export`, `snapshot`, `backup`, `restore`, `device`. `bin/mirador --help` lists them. Places are named by path (`Norland/Lower Lakes/Old Mill`), by a unique name, or by id; a name may contain `/`. Every write takes `--dry-run` and `-m MESSAGE`.
 
-**Its changes are authored `agent`** (D30), because agents are its main users; `--anton-asked` lifts the agent rule and `--author import` is for scripts.
+**Its changes are authored `agent`** (D30), because agents are its main users; `--owner-asked` lifts the agent rule and `--author import` is for scripts.
+
+**Plan files** are text files with a command per line and a place's fields below it, after Watchlist's `server/plan.py`: written by an agent, readable by the owner, tried with `--dry-run`, applied as one change and undone as one. The command line turns them into operations (`plan.py`), so the server knows nothing about them. How to write them is in [agent-places.md](agent-places.md).
+
+**Imports** can be run again (`importing.py`, `POST /api/imports`). `bin/mirador import FILE` sends everything a source has, as records with a key made from note and name, and uploads the pictures that the server lacks. An id follows from its key. The server compares three values of each field: what the notes said last time, what they say now, and what the record holds.
+
+| Since the last import | What happens |
+|---|---|
+| nothing changed in the notes | nothing, whatever the record says now |
+| the notes changed, the record didn't | the record is updated |
+| both changed | the record stays, and the difference is listed once |
+| the record was deleted here | it stays deleted; what is new inside a deleted area goes one level up |
+| the import was undone | it comes in again |
+| it is gone from the notes | the record stays, and is listed |
+
+The memory of the last import isn't part of the Git copy. After a rebuild from Git, an import only fills in what is empty and lists every other difference.
 
 ## Signing in
 
 The server is reachable only on the private network, through its own Tailscale Service. On top of that, each device has a token (D27): `bin/mirador device add iPad` prints a code of six letters and digits, valid for 10 minutes and usable once; the app asks for it and keeps the token. The token comes back in a cookie too, for pictures. `/health` and `/api/pair` are the only open addresses; wrong codes are limited to 20 in ten minutes. The command line signs itself in on first use: it asks the root helper for a code (`deploy-mirador pair`) and keeps the token in `.mirador-token`. A restore keeps the devices signed in.
-
-**Plan files** are text files with one command per line, after Watchlist's `server/plan.py`: written by an agent, readable by Anton, tried with `--dry-run`, applied as one change and undone as one. Places are named by path (`Norland/Lower Lakes/Old Mill`) or id.
-
-**Imports** remember the values they wrote. When a note is imported again, a field changes only if it still has the imported value. What Anton edited in the app since then stays, and is listed.
 
 ## Backups
 
@@ -202,4 +216,4 @@ Restoring is one command, `bin/mirador restore NAME`: it saves the present datab
 
 ## Left to later sessions
 
-- Proposed changes to existing places, as opposed to new ones: a stored plan that isn't applied yet. Sessions 08 and 11.
+- Proposed changes to existing places, as opposed to new ones: a stored plan that isn't applied yet. Session 11.

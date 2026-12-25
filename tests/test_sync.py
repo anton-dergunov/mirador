@@ -154,7 +154,7 @@ def test_only_app_devices_sync(app):
 
 def test_an_outdated_edit_through_the_api_is_a_409(app):
     c = paired(app, "laptop", kind="cli")
-    c.post("/api/changes", json={"ops": [create(LAKES, name="Lower Lakes", note="now")]})
+    c.post("/api/changes", json={"ops": [create(LAKES, name="Lower Lakes", note="now")], "author": "import"})
     r = c.post("/api/changes", json={"ops": [{"op": "update", "collection": "places", "id": LAKES,
                                               "fields": {"note": "x"}, "old": {"note": "before"}}]})
     assert r.status_code == 409 and r.json()["code"] == "stale" and r.json()["details"]["present"] == "now"

@@ -29,6 +29,12 @@ export async function addPlace(replica: Replica, fields: Partial<Place> & { name
   return id;
 }
 
+const states = (places: Place[], state: Place["state"] | null): Op[] => places.map((p) => ({ op: "update", collection: "places", id: p.id, fields: changed(p as unknown as Rec, { state, stateReason: null }) }));
+/** Takes a proposed or rejected place into the collection, with the areas above it: inside a hidden area nobody would find it. */
+export const accept = (replica: Replica, lib: Library, p: Place, word = "accepted") => replica.commit(`${p.name}: ${word}`, states([...lib.path(p), p].filter((x) => x.state), null));
+/** Skips a proposal, and with an area what is proposed inside it. It is kept as rejected, so that it isn't proposed again. */
+export const skip = (replica: Replica, lib: Library, p: Place) => replica.commit(`${p.name}: skipped`, states([p, ...lib.proposed(p)], "rejected"));
+
 /** A record that belongs to a place, such as a link: made, or taken away. The message names the place. */
 export async function addRecord(replica: Replica, collection: Name, fields: Record<string, unknown>, message: string) {
   const id = newId(); await replica.commit(message, [{ op: "create", collection, id, fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined)) }]);

@@ -66,14 +66,15 @@ def test_the_author_comes_from_the_token(app):
 
 def test_the_command_line_writes_as_agent(app):
     c = paired(app, "laptop", kind="cli")
-    r = c.post("/api/changes", json={"ops": [{"op": "create", "collection": "places", "fields": {"name": "Norland"}}]})
+    r = c.post("/api/changes", json={"ops": [{"op": "create", "collection": "places",
+                                              "fields": {"name": "Norland", "state": "proposed"}}]})
     assert r.json()["author"] == "agent"
     pid = r.json()["records"][0]["id"]
     r = c.post("/api/changes", json={"ops": [{"op": "update", "collection": "places", "id": pid,
                                               "fields": {"rating": 5}}]})
-    assert r.status_code == 422 and "unless Anton asked" in r.json()["reason"]
+    assert r.status_code == 422 and "unless the owner asked" in r.json()["reason"]
     r = c.post("/api/changes", json={"ops": [{"op": "update", "collection": "places", "id": pid,
-                                              "fields": {"rating": 5}}], "antonAsked": True})
+                                              "fields": {"rating": 5}}], "ownerAsked": True})
     assert r.status_code == 200
     r = c.post("/api/changes", json={"ops": [{"op": "create", "collection": "places", "fields": {"name": "x"}}],
                                      "author": "import:uk"})

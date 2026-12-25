@@ -7,22 +7,28 @@
   mirador show PATH|ID [--json]
   mirador add place NAME [--in PATH] [--category NAME]... [field=value]...
   mirador add COLLECTION field=value...        a link, visit, trip, …: mirador add links placeId=… url=…
-  mirador edit PATH|ID field=value...          value: text, JSON (5, [..], {..}, null) or @file
+  mirador edit PATH|ID [--seen REVISION] field=value...
+                                               value: text, JSON (5, [..], {..}, null) or @file
   mirador delete PATH|ID [--children up]
-  mirador apply FILE|-                         a JSON list of operations, as one change
+  mirador apply FILE|-                         a plan file (docs/agent-places.md), or a JSON list of operations
+  mirador upload FILE...                       pictures; prints the checksum that a record names as its file
+  mirador import FILE [--dry-run]              everything a source has, again and again (docs/architecture.md)
   mirador undo CHANGE                          a change's id or revision number
   mirador history PATH|ID | changes [-n N]
   mirador export [-o FILE]
   mirador snapshot | snapshots | backup | restore NAME | restore --git DIR
   mirador device add NAME [--cli] | device list | device revoke NAME
 
-Every write takes --dry-run, -m MESSAGE and --anton-asked. Changes made here are authored "agent", since
-agents are the command line's main users: an agent never sets ratings or visits, rejects or deletes, unless
-Anton asked for it (--anton-asked). Scripts may say --author import.
+Every write takes --dry-run, -m MESSAGE and --owner-asked. Changes made here are authored "agent", since
+agents are the command line's main users: an agent proposes places, and never adds, accepts, rejects, rates,
+visits or deletes, unless the owner asked for it (--owner-asked). Scripts may say --author import.
 
 A refused change names a code and what to do: stale (exit code 3: somebody changed it since you read it, so
-read again and decide anew), needs_anton, not_found, deleted, exists, still_holds, loop, invalid,
+read again and decide anew), needs_owner, not_found, deleted, exists, still_holds, loop, invalid,
 nothing_to_change (exit code 1). Nothing of a refused change is written.
+
+list and show print the revision they read. Given back as --seen, or as the plan's first line, it refuses an
+edit of a field that somebody has changed since then.
 
 Places are named by path, "Norland/Lower Lakes/Old Mill", by a unique name, or by id.
 Settings: .mirador-deploy beside the README (see .mirador-deploy.example); MIRADOR_* variables win.
@@ -31,6 +37,7 @@ Settings: .mirador-deploy beside the README (see .mirador-deploy.example); MIRAD
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -61,6 +68,7 @@ class RefusedChange(Fail):
 
     def __init__(self, body: dict):
         self.code = 3 if body["code"] == "stale" else 1
+        self.body = body
         lines = [f"refused [{body['code']}]: {body['message']}"]
         lines += [f"  {k}: {json.dumps(v, ensure_ascii=False)}" for k, v in (body.get("details") or {}).items()]
         super().__init__("\n".join([*lines, f"  what to do: {body['advice']}"]))
@@ -309,12 +317,13 @@ def parse_fields(pairs: list[str], collection: str = "places") -> dict:
     return out
 
 
-def show_result(r: dict) -> None:
+def show_result(r: dict, ix: Index | None = None) -> None:
     verb = {"applied": "Applied", "dry-run": "Dry run, nothing written"}.get(r["status"], r["status"])
     tail = f" as revision {r['revision']}" if r["status"] == "applied" else ""
     print(f"{verb}{tail}: change {r['id']} by {r['author']}" + (f" ({r['message']})" if r.get("message") else ""))
     for rec in r["records"]:
-        print(f"  {rec['op']} {rec['collection']}/{rec['id']}")
+        place = ix.places.get(rec["id"]) if ix and rec["collection"] == "places" else None
+        print(f"  {rec['op']} {rec['collection']}/{rec['id']}" + (f"  {ix.path(place)}" if place else ""))
         for f, v in rec["fields"].items():
             print(f"    {f}: {json.dumps(v['before'], ensure_ascii=False)} -> {json.dumps(v['after'], ensure_ascii=False)}")
     for s in r.get("skipped") or []:
@@ -324,12 +333,12 @@ def show_result(r: dict) -> None:
         print("  (this change had been applied before; nothing new was written)")
 
 
-def write(api: Api, a, ops: list[dict], message: str | None = None) -> dict:
-    body = {"ops": ops, "message": a.message or message, "dryRun": a.dry_run, "antonAsked": a.anton_asked}
+def write(api: Api, a, ops: list[dict], message: str | None = None, ix: Index | None = None) -> dict:
+    body = {"ops": ops, "message": a.message or message, "dryRun": a.dry_run, "ownerAsked": a.owner_asked}
     if a.author:
         body["author"] = a.author
     r = api.post("/api/changes", body)
-    show_result(r)
+    show_result(r, ix)
     return r
 
 
@@ -471,6 +480,7 @@ def cmd_list(cfg, a):
         state = "proposed" if a.proposed else "rejected"
         for p in sorted((p for p in ix.places.values() if p.get("state") == state), key=ix.path):
             print(f"{ix.path(p)}  {p['id']}" + (f"  ({p['stateReason']})" if p.get("stateReason") else ""))
+        print(f"(revision {ix.revision})")
         return
     parent = ix.find(a.path)["id"] if a.path else None
     if a.path:
@@ -485,6 +495,7 @@ def cmd_list(cfg, a):
                 show(c["id"], depth + 1)
 
     show(parent, 1 if a.path else 0)
+    print(f"(revision {ix.revision})")
 
 
 def cmd_show(cfg, a):
@@ -514,6 +525,7 @@ def cmd_show(cfg, a):
             print(f"  {label}: {desc}  {r['id']}" + (f"  ({r['note']})" if r.get("note") else ""))
     for c in ix.children.get(p["id"], []):
         print(f"  inside: {ix.line(c)}")
+    print(f"(revision {ix.revision})")
 
 
 def cmd_add(cfg, a):
@@ -543,15 +555,16 @@ def _target(api: Api, a) -> tuple[str, str]:
 
 def cmd_edit(cfg, a):
     api = Api(cfg)
-    coll, rid = _target(api, a)
+    ix = Index(api, deleted=True) if a.collection == "places" else None
+    coll, now = a.collection, ix.find(a.ref) if ix else api.get(f"/api/records/{a.collection}/{a.ref}")
     fields = parse_fields(a.fields, coll)
-    if coll == "places" and ("parentId" in fields or "categoryIds" in fields):
-        ix = Index(api)
+    if ix:
         if isinstance(fields.get("parentId"), str) and not ID.match(fields["parentId"]):
             fields["parentId"] = ix.find(fields["parentId"])["id"]
         if isinstance(fields.get("categoryIds"), list):
             fields["categoryIds"] = [ix.category(c) for c in fields["categoryIds"]]
-    write(api, a, [{"op": "update", "collection": coll, "id": rid, "fields": fields}])
+    op = {"op": "update", "collection": coll, "id": now["id"], "fields": fields, "old": {f: now.get(f) for f in fields}}
+    write(api, a, [{**op, "seen": a.seen} if a.seen is not None else op], ix=ix)
 
 
 def cmd_delete(cfg, a):
@@ -569,15 +582,79 @@ def cmd_delete(cfg, a):
 
 def cmd_apply(cfg, a):
     text = sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8")
-    ops = json.loads(text)
+    api = Api(cfg)
+    try:
+        ops = json.loads(text)
+    except ValueError:
+        return _apply_plan(api, a, text)
     if isinstance(ops, dict):
-        ops = ops.get("ops", [])
-    write(Api(cfg), a, ops)
+        ops = ops.get("ops", [ops])
+    write(api, a, ops)
+
+
+def _apply_plan(api: Api, a, text: str) -> None:
+    from . import plan
+    ix = Index(api)
+    try:
+        built = plan.build(text, ix)
+    except plan.PlanError as e:
+        raise Fail(f"the plan can't be used, and nothing was written:\n{e}") from None
+    try:
+        write(api, a, built.ops, ix=ix)
+    except RefusedChange as e:
+        i = e.body.get("index")
+        if i is not None:
+            e.args = (f"line {built.lines[i]} of the plan, {e}",)
+        raise
+
+
+def _upload(api: Api, path: Path, checksum: str | None = None) -> str:
+    data = path.read_bytes()
+    found = hashlib.sha256(data).hexdigest()
+    if checksum and checksum != found:
+        raise Fail(f"{path} isn't the file that is expected ({checksum[:12]}…)")
+    api.call("PUT", f"/api/files/{found}", content=data)
+    return found
+
+
+def cmd_upload(cfg, a):
+    api = Api(cfg)
+    for f in a.files:
+        print(f"{_upload(api, Path(f).expanduser())}  {f}")
+
+
+def cmd_import(cfg, a):
+    """FILE is JSON: source, version, records [{key, collection, from, fields}], files {checksum: path beside FILE}."""
+    api, file = Api(cfg), Path(a.file)
+    body = json.loads(file.read_text(encoding="utf-8"))
+    pictures = body.pop("files", {})
+    for r in body["records"]:
+        if r["collection"] == "pictures" and r["fields"].get("file") not in pictures:
+            raise Fail(f"{r['key']}: `files` doesn't say where its picture is")
+    lacking = sorted(set(pictures) - set(api.get("/api/files")))
+    if not a.dry_run:
+        for c in lacking:
+            _upload(api, file.parent / pictures[c], c)
+    r = api.post("/api/imports", {**body, "message": a.message or body.get("message"), "dryRun": a.dry_run})
+    done = {"applied": "Imported", "unchanged": "Nothing new"}.get(r["status"], "Dry run, nothing written")
+    change = f", revision {r['change']['revision']}, change {r['change']['id']}" if r["status"] == "applied" else ""
+    print(f"{done}{change}: {r['created']} new, {r['updated']} updated, {r['revived']} back after an undo, "
+          f"{r['unchanged']} unchanged; {len(lacking)} pictures {'to upload' if a.dry_run else 'uploaded'}")
+    as_text = lambda v: json.dumps(v, ensure_ascii=False)
+    for title, items, line in (
+            ("Changed here and in the notes, kept as it is here", r["kept"],
+             lambda x: f"{x['field']}: here {as_text(x['here'])}, in the notes {as_text(x['notes'])}"),
+            ("Not brought in", r["leftOut"], lambda x: x["why"]),
+            ("No longer in the notes, kept here", r["gone"], lambda x: "")):
+        if items:
+            print(f"\n{title} ({len(items)}):")
+            for x in items:
+                print(f"  {x['key']}  {x['id']}  {line(x)}".rstrip() + (f"  [{', '.join(x['from'])}]" if x["from"] else ""))
 
 
 def cmd_undo(cfg, a):
     api = Api(cfg)
-    body = {"dryRun": a.dry_run, "antonAsked": a.anton_asked, "message": a.message}
+    body = {"dryRun": a.dry_run, "ownerAsked": a.owner_asked, "message": a.message}
     if a.author:
         body["author"] = a.author
     show_result(api.post(f"/api/changes/{a.change}/undo", body))
@@ -687,7 +764,7 @@ def parser() -> argparse.ArgumentParser:
     def writes(p):
         p.add_argument("--dry-run", action="store_true", help="show what would change, write nothing")
         p.add_argument("-m", "--message", help="why, kept with the change")
-        p.add_argument("--anton-asked", action="store_true", help="Anton asked for this (lifts the agent rule)")
+        p.add_argument("--owner-asked", action="store_true", help="the owner asked for this (lifts the agent rule)")
         p.add_argument("--author", help="agent (default), agent:NAME, import or import:NAME")
         return p
 
@@ -718,12 +795,19 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("ref")
     p.add_argument("fields", nargs="+")
     p.add_argument("--collection", default="places")
+    p.add_argument("--seen", type=int, metavar="REVISION", help="refuse if one of these fields changed since then")
     p = writes(sub.add_parser("delete"))
     p.add_argument("ref")
     p.add_argument("--collection", default="places")
     p.add_argument("--children", choices=["up"], help="move what is inside one level up")
     p = writes(sub.add_parser("apply"))
     p.add_argument("file")
+    p = sub.add_parser("upload", help="store pictures")
+    p.add_argument("files", nargs="+")
+    p = sub.add_parser("import", help="bring in the records of a source, also when it has changed")
+    p.add_argument("file")
+    p.add_argument("--dry-run", action="store_true", help="show what would change, write nothing")
+    p.add_argument("-m", "--message", help="why, kept with the change")
     p = writes(sub.add_parser("undo"))
     p.add_argument("change")
     p = sub.add_parser("history")

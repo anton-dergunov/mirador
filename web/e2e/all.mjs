@@ -9,6 +9,6 @@ const run = (...args) => new Promise((done) => {
   let out = ""; const p = spawn("node", args); p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
   p.on("exit", (code) => { console.log(`== ${args.join(" ")}: ${code === 0 ? "passed" : "FAILED"}\n${out}`); done(code === 0); });
 });
-const engines = ["chromium", "webkit"], parts = [...["light", "dark", "contrast"].map((t) => ["e2e/look.mjs", t]), ...engines.flatMap((e) => [["e2e/browse.mjs", e], ["e2e/app.mjs", e], ...["words", "details", "around"].map((p) => ["e2e/edit.mjs", e, p])])], passed = [];
+const engines = ["chromium", "webkit"], parts = [...["light", "dark", "contrast"].map((t) => ["e2e/look.mjs", t]), ...engines.flatMap((e) => [["e2e/browse.mjs", e], ["e2e/app.mjs", e], ...["words", "details", "around", "proposed"].map((p) => ["e2e/edit.mjs", e, p])])], passed = [];
 await Promise.all([1, 2].map(async () => { for (let next; (next = parts.shift()); ) passed.push(await run(...next)); }));
 process.exit(passed.every(Boolean) ? 0 : 1);

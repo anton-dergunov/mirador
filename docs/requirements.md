@@ -5,7 +5,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 - **Numbers are stable.** A new requirement takes the next free number, wherever it stands on the page.
 - *(proposed)* marks an idea that came from the agent, not from me. It can be dropped freely.
 - *(later)* and *(low priority)* mean exactly that. They are wanted or welcome, and never bans. What is really ruled out is under [Ruled out](#ruled-out).
-- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), and editing in place (session 07). Mark a row ✅ or ◐ after its text when that changes.
+- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), and plan files, proposals, pictures and repeatable imports (session 08, whose UK import is still to come). Mark a row ✅ or ◐ after its text when that changes.
 
 ## Purpose
 
@@ -103,7 +103,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 
 | # | Requirement | Sessions |
 |---|---|---|
-| R58 | A coding agent can read and change everything through an API and a command line: search, propose places, show a dry run, apply, undo. I see the result in the app at once ◐ | 04, 08 |
+| R58 | A coding agent can read and change everything through an API and a command line: search, propose places, show a dry run, apply, undo. I see the result in the app at once ✅ | 04, 08 |
 | R59 | Discovery starts from my own finds (Instagram, articles) and from sessions with a coding agent that proposes places | 08, 19 |
 | R60 | Discovery inside the app: choose an area, see the interesting places there and how close they are, read a little about each, and accept or skip. Good at unusual places, not only the popular ones | 16 |
 | R61 | It finds articles that list places through a web search API, and a small model (Gemini Flash-Lite or similar, or one on the device) extracts the places from them. The article is kept as a reference | 16 |

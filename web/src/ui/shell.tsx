@@ -17,7 +17,7 @@ import { edit, useEdited, useFields } from "./fields/part";
 import { MoveSheet } from "./fields/place";
 import { FilterButton, useFilter, useSearch, useWide } from "./lists";
 import { PlacePage } from "./place";
-import { Add, PlacesPage, ProgrammesPage, RejectedPage, TripsPage, type Found } from "./places";
+import { Add, PlacesPage, ProgrammesPage, ProposedPage, RejectedPage, TripsPage, type Found } from "./places";
 import { QuestionPage } from "./question";
 import { SettingsPage } from "./settings";
 import { SignIn } from "./signin";
@@ -59,14 +59,15 @@ const nothing: Place[] = [];
 export function Shell() {
   const lib = useLibrary(), w = useWhere(), { area, place, trip, gone } = here(lib, w), { view } = w, tab = tabOf(w), key = write(w);
   const status = useStatus(), waiting = useWaiting().length, ready = useUpdateReady(), prefs = usePrefs(), look = useLook(), wide = useWide(), filter = useFilter(), text = useDeferredValue(useSearch().trim());
-  const browsing = tab === "trips" || view === "home" || view === "programmes", listing = browsing && tab === "places" && view === "home", searching = listing && !area && !place && !!text;
+  const browsing = tab === "trips" || view === "home" || view === "programmes" || view === "proposed", listing = browsing && tab === "places" && view === "home", searching = listing && !area && !place && !!text;
   useEffect(() => { const name = (place ?? area ?? trip)?.name; document.title = name ? `${name} · Mirador` : "Mirador"; }, [place, area, trip]);
 
   const list = useMemo(() => (listing ? nodes(lib, area?.id, filter) : []), [lib, listing, area, filter]);
   const found = useMemo((): Found | undefined => (searching ? { text, hits: lib.search(text).filter((h) => !isFiltering(filter) || lib.matches(h.place, filter)), trips: lib.searchTrips(text) } : undefined), [lib, searching, text, filter]);
   const programmes = useMemo(() => (view === "programmes" ? lib.programmes(area).map((g) => ({ ...g, places: g.places.filter((x) => lib.matches(x.place, filter)) })).filter((g) => g.places.length) : []), [lib, view, area, filter]);
+  const proposed = useMemo(() => (view === "proposed" ? lib.proposed(area).filter((p) => lib.matches(p, filter)) : nothing), [lib, view, area, filter]);
   // The places of the present page, for the map.
-  const shown = useMemo(() => (found ? found.hits.map((h) => h.place) : tab === "trips" ? (trip ? lib.placesIn(trip.id) : nothing) : view === "programmes" ? programmes.flatMap((g) => g.places.map((x) => x.place)) : inTurn(list)), [lib, found, tab, trip, view, programmes, list]);
+  const shown = useMemo(() => (found ? found.hits.map((h) => h.place) : tab === "trips" ? (trip ? lib.placesIn(trip.id) : nothing) : view === "programmes" ? programmes.flatMap((g) => g.places.map((x) => x.place)) : view === "proposed" ? proposed : inTurn(list)), [lib, found, tab, trip, view, programmes, proposed, list]);
   const onMap = useMemo(() => { const all = shown.filter((p) => !lib.isArea(p)), own = place ?? area; return own && !lib.isArea(own) && !all.includes(own) ? [...all, own] : all; }, [lib, shown, place, area]);
   /** The first page shows countries, and the trips where they go, each as one disc. */
   const spots = useMemo((): Spot[] | undefined => {
@@ -87,11 +88,12 @@ export function Shell() {
   const select = (id: string) => { if (tab === "trips" && !trip) return go({ view: "trips", trip: id }); const p = lib.places.get(id); if (p) open(p); };
 
   const above = area && !place ? lib.parent(area) : area;
-  const up: Partial<Where> = place?.state === "rejected" ? { view: "rejected" } : view === "add" ? { area: w.area, place: w.place } : view === "programmes" ? { area: w.area } : view === "home" && above ? { area: above.id } : {};
-  const top = tab === "trips" || (view === "home" && !w.area && !w.place), path = view !== "home" && view !== "programmes" ? [] : place ? lib.path(place) : area ? (view === "programmes" ? [...lib.path(area), area] : lib.path(area)) : [];
+  const up: Partial<Where> = place?.state === "rejected" ? { view: "rejected" } : (place ?? area)?.state === "proposed" && view === "home" ? { view: "proposed" } : view === "add" ? { area: w.area, place: w.place } : view === "programmes" || view === "proposed" ? { area: w.area } : view === "home" && above ? { area: above.id } : {};
+  const top = tab === "trips" || (view === "home" && !w.area && !w.place), path = view !== "home" && view !== "programmes" && view !== "proposed" ? [] : place ? lib.path(place) : area ? (view === "programmes" || view === "proposed" ? [...lib.path(area), area] : lib.path(area)) : [];
   const page = view === "settings" ? <SettingsPage lib={lib} /> : view === "question" ? <QuestionPage lib={lib} id={w.question ?? ""} key={w.question} />
     : tab === "trips" ? <TripsPage lib={lib} chosen={trip} /> : gone ? <div className="page"><p className="quiet">This place isn't there any more.</p></div>
     : view === "add" ? <AddPage lib={lib} area={area} from={place} key={key} /> : view === "rejected" ? <RejectedPage lib={lib} open={open} last={lastOpened} />
+    : view === "proposed" ? <ProposedPage lib={lib} area={area} list={proposed} open={open} last={lastOpened} />
     : view === "programmes" ? <ProgrammesPage lib={lib} area={area} list={programmes} open={open} last={lastOpened} />
     : place ? <PlacePage lib={lib} place={place} open={open} /> : <PlacesPage lib={lib} area={area} list={list} found={found} open={open} last={lastOpened} />;
 

@@ -1,0 +1,91 @@
+# Working with the places: a guide for agents
+
+How a coding agent reads and changes the collection through `bin/mirador`. Read it before proposing places, filling in details, or any other change to the records. What the fields mean is in [data-model.md](data-model.md); how it works inside is in [architecture.md](architecture.md#command-line-and-agents).
+
+Every command goes through the server, so the app on every device shows a change within a minute.
+
+## Rules
+
+1. **The selection is the owner's.** Propose places; never add, accept, reject, merge away or delete one. The server refuses it (`needs_owner`).
+2. **Never set a rating or a visit.** Not from a text that says "worth it", not from stars in an article, not from a place standing in a past trip.
+3. **Don't write in `note`.** It holds the owner's own words. What you found goes into `summary`, facts, locations and links.
+4. **`--owner-asked` means that the owner said yes to exactly this.** It is recorded with the change. When in doubt, ask.
+5. **Keep it short.** One or two lines of summary. Don't pad a thin entry: a name alone is fine, and a missing rating only means "not rated yet".
+6. **Say why** a place is proposed (`because`), and where a fact is from (`source`).
+
+## Reading
+
+```sh
+bin/mirador list                              # the top level
+bin/mirador list "Norland" --tree             # everything below an area, with ids
+bin/mirador list --proposed                   # what waits for a decision; --rejected: what was turned down
+bin/mirador show "Norland/Harbour Castle"     # one place, with links, visits and what is inside
+bin/mirador export -o /tmp/mirador.json       # everything as JSON, for a script
+bin/mirador history "Harbour Castle"          # who changed what
+```
+
+Look at the rejected places before proposing: they aren't wanted again. `list` and `show` end with the revision they read, such as `(revision 412)`. Keep it for the next step.
+
+## Changing: plan files
+
+A plan is a text file that can be read before it is applied. It is one change: applied whole or not at all, and undone with one command.
+
+```
+# Mills around the Lower Lakes, from the article on example.org
+seen 412
+
+propose "Norland/Lower Lakes/Old Mill" [Museums & galleries | Landmarks & views]
+    because: the only one in the article that still works
+    summary: Working mill of 1780, with a cafe.
+    at: 60.1, 5.2 (OpenStreetMap)
+    link: https://example.org/mill Old Mill (official)
+    link: https://example.org/article Ten mills by the water (article)
+    fact opening: Tue to Sun, 10 to 17
+    source opening: https://example.org/mill
+
+edit "Norland/Harbour Castle"
+    season: 5-9; the garden is best in June
+
+move "Norland/The Tin Museum" "Norland/Capital & Nearby"
+```
+
+```sh
+bin/mirador apply mills.txt --dry-run                  # what would change, nothing written
+bin/mirador apply mills.txt -m "Mills by the lakes"    # prints the change's id
+bin/mirador undo CHANGE
+```
+
+- **Paths** stand in double quotes. A unique name or an id works as well. A line can use what a line above it made, so propose a new area first, then the places in it.
+- **`[…]`** holds the categories, the main one first, with `|` between them. They have to exist.
+- **`edit`** changes only the fields given. A field with nothing after the colon is cleared. A fact or a link is added to those that are there.
+- **A text goes on** in lines that are indented deeper than its field.
+- **A place that seems to be there already** is refused: the same name in the same country, or less than 150 m away, whether in the collection, proposed or rejected. If it really is another one, say so with `distinct: why`.
+- **All fields** are listed at the top of [plan.py](../src/mirador/plan.py). For anything else, such as a page or a trip, write an operation as JSON on a line of its own.
+- **One subject per plan**, so that each can be undone alone.
+
+For a single field, `bin/mirador edit "Harbour Castle" "summary=Sea fort of 1540." --seen 412` does the same.
+
+## When somebody else edits meanwhile
+
+`seen` says which revision the plan was written against. If one of the fields it changes has another value now, the whole plan is refused as `stale`, and nothing is overwritten. Other fields, and other facts of the same place, don't matter. Without `seen`, only edits made in the very moment of applying are noticed, so always give it.
+
+After a refusal, read again and decide anew. Never just raise the number.
+
+| Code | What to do |
+|---|---|
+| `stale` (exit code 3) | read the place again; the field, its present value and who changed it are in the message |
+| `needs_owner` | ask; use `--owner-asked` only after a yes |
+| `not_found`, `deleted`, `exists` | check the path or id; the record is gone, deleted, or there already |
+| `still_holds`, `loop` | move what is inside first; nothing can be inside itself |
+| `invalid` | correct the value named in the message |
+| `nothing_to_change` | it is so already |
+
+A refusal of a plan names its line.
+
+## What happens to proposals
+
+They wait in the app under "Proposed", and are in no list, count or search until then. **Accept** takes a place into the collection, with proposed areas above it. **Skip** keeps it as rejected, so that it isn't proposed again. Changes to places that are there already can't be proposed yet: make them only where the owner asked for them, or where a fact was missing.
+
+## Pictures
+
+`bin/mirador upload FILE` stores a picture and prints its checksum. A `pictures` record with that checksum as `file` and a `placeId` shows it on the place. Pictures already in the collection were chosen by the owner: never replace one without asking.
