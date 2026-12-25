@@ -1,26 +1,54 @@
-// The map under the pins. For now it comes from OpenFreeMap, straight to the device; session 09 adds Protomaps
-// as the default, with a switch (D42), and maps stored on the device. Without internet the pins lie on a plain ground: that is normal, and never an error.
+// The map under the pins: Protomaps or OpenFreeMap, straight from the internet to the device (D24, D42). The chosen one is
+// asked first and the other steps in when it doesn't answer. Without internet the pins lie on a plain ground: that is
+// normal, and never an error. Maps stored on the device come in session 21.
 import type { StyleSpecification } from "maplibre-gl";
 import type { Theme } from "../core/prefs";
+import type { Service } from "../core/online-map";
+import { OPENFREEMAP, ofmStyles, openfreemapStyle } from "./styles/openfreemap";
+import { PROTOMAPS, protomapsStyle } from "./styles/protomaps";
 
 export type Look = Exclude<Theme, "auto">;
-const SERVICE = "https://tiles.openfreemap.org/styles/", styles: Record<Look, string> = { light: "liberty", dark: "dark", contrast: "positron" };
 const ground: Record<Look, string> = { light: "#e9e5db", dark: "#23262b", contrast: "#ffffff" };
-const known = new Map<Look, StyleSpecification>();
+const WAIT = 8000;
+/** A service's style once it has answered, by service, look and key. */
+const known = new Map<string, StyleSpecification>();
 
 /** No `glyphs`: names are then drawn with the device's own fonts, so they are there without internet too. */
 export const plainGround = (look: Look): StyleSpecification => ({ version: 8, projection: { type: "globe" }, sources: {}, layers: [{ id: "ground", type: "background", paint: { "background-color": ground[look] } }] });
 
-/** The service's style, or nothing when it doesn't answer in time. */
-export async function base(look: Look): Promise<StyleSpecification | undefined> {
-  if (known.has(look)) return known.get(look);
+/** The vector source under the pins, whose tiles tell whether the service still answers. */
+export const baseSource: Record<Service, string> = { openfreemap: "openmaptiles", protomaps: "protomaps" };
+
+/** A probe has to reach the service itself; a style may come from the browser's cache. */
+const get = (url: string, probe = false) => fetch(url, { signal: AbortSignal.timeout(WAIT), credentials: "omit", ...(probe ? { cache: "no-store" as const } : {}) });
+
+/** One service's map, or nothing when it doesn't answer in time or can't be used. */
+export async function base(look: Look, service: Service, key?: string): Promise<StyleSpecification | undefined> {
+  if (service === "protomaps" && !key) return undefined;
+  const id = `${service}|${look}|${key ?? ""}`;
+  if (known.has(id)) return known.get(id);
   try {
-    const r = await fetch(SERVICE + styles[look], { signal: AbortSignal.timeout(8000), credentials: "omit" });
-    if (!r.ok) return undefined;
-    const { glyphs: _, ...style } = (await r.json()) as StyleSpecification;
-    // Its own signs for shops and stops would compete with the pins.
-    const quiet = { ...style, projection: { type: "globe" as const }, layers: style.layers.filter((l) => !("source-layer" in l && l["source-layer"] === "poi")) };
-    known.set(look, quiet);
-    return quiet;
+    let style: StyleSpecification;
+    if (service === "protomaps") {
+      // Its style is part of the app; asking for the description of its tiles shows whether the service answers.
+      if (!(await get(`${PROTOMAPS}.json?key=${encodeURIComponent(key!)}`, true)).ok) return undefined;
+      style = protomapsStyle(look, key!);
+    } else {
+      const r = await get(OPENFREEMAP + ofmStyles[look]);
+      if (!r.ok) return undefined;
+      style = openfreemapStyle(look, (await r.json()) as StyleSpecification);
+    }
+    known.set(id, style);
+    return style;
   } catch { return undefined; }
+}
+
+export const other = (s: Service): Service => (s === "protomaps" ? "openfreemap" : "protomaps");
+
+/** The chosen service's map, or the other's when the chosen one doesn't answer. */
+export async function chooseBase(look: Look, chosen: Service, key?: string): Promise<{ style: StyleSpecification; used: Service } | undefined> {
+  for (const used of [chosen, other(chosen)]) {
+    const style = await base(look, used, key);
+    if (style) return { style, used };
+  }
 }

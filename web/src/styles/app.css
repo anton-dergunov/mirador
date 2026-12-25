@@ -40,3 +40,14 @@
 .also-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .page > .asks { margin-top: 14px; } .page > .fold + .list-tools { margin-top: 8px; }
 .programmes { margin-top: 20px; } .programmes h4 { margin-bottom: 4px; } .programme-of + .programme-of { border-top: 1px solid var(--rule); } .programme-of { padding: 4px 0 8px; } .programme-of .links { padding-left: 61px; } .programme-of .links li + li { margin-top: 6px; }
 .trips-here h4, .part-of h4 { margin-bottom: 6px; }
+/* Over the map: "Only what is on the map" (D60). The map's own buttons are on the right. */
+.map-side .on-map { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); font: 15px var(--ui); }
+.map-side .on-map[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.link-btn { display: inline; padding: 0; color: var(--link); text-decoration: underline; text-underline-offset: 2px; font: inherit; }
+.all-near { margin-top: 4px; }
+[data-theme="dark"] .maplibregl-ctrl-group { background: var(--surface); } [data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+[data-theme="contrast"] .map-side .on-map { box-shadow: none; border: 2px solid #000; }
+
+/* The map's own buttons (my position, the compass) at the size of the app's other round buttons, for a finger. */
+.map-side .maplibregl-ctrl-group { border-radius: 22px; box-shadow: var(--shadow); } .map-side .maplibregl-ctrl-group button { width: 42px; height: 42px; } .map-side .maplibregl-ctrl-group button + button { border-top-color: var(--rule); }
+.map-side .maplibregl-ctrl-top-right { top: 4px; right: 4px; }

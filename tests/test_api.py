@@ -138,3 +138,22 @@ def test_status_and_manual_snapshot(app):
     s = c.get("/api/status").json()
     assert s["lastSnapshot"]["name"] == snap["name"] and s["schemaVersion"] == 1
     assert c.post("/api/backup").status_code == 409
+
+
+def test_the_map_key_is_for_signed_in_devices(tmp_path):
+    s = Settings(data=tmp_path / "data", files=tmp_path / "files", snapshots=tmp_path / "snapshots",
+                 backup_work=tmp_path / "backup", jobs=False, protomaps_key="invented-key-123")
+    app = create_app(s)
+    assert TestClient(app).get("/api/map").status_code == 401
+    assert paired(app, "iPad").get("/api/map").json() == {"protomapsKey": "invented-key-123"}
+
+
+def test_without_a_key_the_map_has_only_openfreemap(app):
+    assert paired(app, "iPad").get("/api/map").json() == {"protomapsKey": None}
+
+
+def test_the_content_policy_lets_the_map_services_in():
+    from mirador.api import CSP
+    connect = next(p for p in CSP.split(";") if p.strip().startswith("connect-src")).split()
+    assert {"'self'", "https://tiles.openfreemap.org", "https://api.protomaps.com", "https://tiles.mapterhorn.com"} == set(connect[1:])
+    assert "script-src" not in CSP and "'unsafe-eval'" not in CSP

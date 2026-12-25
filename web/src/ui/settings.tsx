@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { engine, replica, useStatus, useWaiting } from "../app";
 import { count } from "../core/format";
 import type { Library } from "../core/library";
+import { serviceName, useOnlineMap, type Service } from "../core/online-map";
 import { setPref, usePrefs, type Marks, type Theme } from "../core/prefs";
 import { checkForUpdate, update, useUpdateReady } from "../pwa";
 import { setSetting } from "../sync/edits";
@@ -40,6 +41,18 @@ function Replaced({ lib }: { lib: Library }) {
 const numbers: [number, string][] = [[10, "10"], [20, "20"], [30, "30"], [50, "50"], [0, "Never"]];
 const themes: [Theme, string][] = [["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"], ["contrast", "E-ink"]];
 const marking: [Marks, string][] = [["tint", "Tint"], ["line", "Outline"]];
+
+/** Which online map, and whether it may turn (R75). Stored maps come in session 21. */
+function MapSettings() {
+  const { service, northUp } = usePrefs(), { key, standIn } = useOnlineMap(), chosen: Service = service === "protomaps" && !key ? "openfreemap" : service;
+  const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return <Section title="Map"><h4>Online map</h4><p className="quiet">Straight from the internet. When the chosen one doesn't answer, the other steps in by itself.</p>
+    <div className="seg" role="group" aria-label="Online map">{(["openfreemap", "protomaps"] as Service[]).map((id) => <button key={id} aria-pressed={chosen === id} disabled={id === "protomaps" && !key} onClick={() => setPref("service", id)}>{serviceName[id]}</button>)}</div>
+    {!key && <p className="quiet small">Protomaps needs a key on the server, and is offered once this device has synced with it.</p>}
+    {standIn && standIn.chosen === chosen && <p className="small">{serviceName[standIn.chosen]} didn't answer at {time(standIn.at)}, so {serviceName[standIn.used]} is shown. It is tried again when the app comes back to the front.</p>}
+    <h4>Turning</h4><p className="quiet">With north up, two fingers only zoom, and never turn or tilt the map.</p>
+    <div className="seg" role="group" aria-label="Turning">{([[true, "North up"], [false, "Free"]] as const).map(([up, name]) => <button key={name} aria-pressed={northUp === up} onClick={() => setPref("northUp", up)}>{name}</button>)}</div></Section>;
+}
 export function SettingsPage({ lib }: { lib: Library }) {
   const status = useStatus(), waiting = useWaiting(0), ready = useUpdateReady(), { theme, marks } = usePrefs(), refused = replica.refused(), { busy, run, problem } = useAction(), { meta } = replica;
   const state = { idle: `In step with the server${meta.lastSync ? `, ${when(meta.lastSync)}` : ""}.`, syncing: "Syncing…", offline: `The server can't be reached. Everything works, and changes are sent when it is back.${meta.lastSync ? ` Last synced ${when(meta.lastSync)}.` : ""}`,
@@ -55,6 +68,7 @@ export function SettingsPage({ lib }: { lib: Library }) {
     <Section title="Sync"><p>{state}</p>
       {waiting.length > 0 && <><h4>Waiting to be sent ({waiting.length})</h4><ul className="changes">{waiting.slice(-50).reverse().map((c) => <li key={c.id}>{c.message}<small>{when(c.at)}</small></li>)}</ul></>}
       {["idle", "syncing", "offline"].includes(status.state) && <div className="actions"><button className="btn" disabled={status.state === "syncing"} onClick={() => void engine.syncNow()}>Sync now</button></div>}</Section>
+    <MapSettings />
     <Section title="Look"><div className="seg" role="group" aria-label="Look">{themes.map(([id, name]) => <button key={id} aria-pressed={theme === id} onClick={() => setPref("theme", id)}>{name}</button>)}</div></Section>
     <Section title="Edit marks"><p className="quiet">How the parts that can be changed are marked while editing. Two ways to compare; one of them will go.{theme === "contrast" && " E-ink always has the outline."}</p>
       <div className="seg" role="group" aria-label="Edit marks">{marking.map(([id, name]) => <button key={id} aria-pressed={marks === id} onClick={() => setPref("marks", id)}>{name}</button>)}</div></Section>

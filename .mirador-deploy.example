@@ -22,5 +22,8 @@ MIRADOR_TZ=
 # Deploy copies the token into the server's mirador.env (mode 600); it never goes into git or logs.
 MIRADOR_BACKUP_REPO=
 MIRADOR_BACKUP_TOKEN_FILE=
+# Protomaps' free key for the online map: a local KEY=value file holding MIRADOR_PROTOMAPS_KEY. A relative path is
+# from the repository. Deploy copies it into mirador.env; the server hands it to signed-in devices. Empty = OpenFreeMap only.
+MIRADOR_PROTOMAPS_KEY_FILE=
 # The name this computer signs in with, for the command line.
 MIRADOR_DEVICE_NAME=laptop

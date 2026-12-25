@@ -6,22 +6,34 @@ import type { FeatureCollection, Point } from "geojson";
 import { useEffect, useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Library } from "../core/library";
+import { standIn, type Service } from "../core/online-map";
+import { tellPosition } from "../core/position";
 import type { Place } from "../model.gen";
 import { CategoryIcon, groupColour } from "../ui/icons";
-import { base, plainGround, type Look } from "./base";
+import { base, baseSource, chooseBase, other, plainGround, type Look } from "./base";
 
 maplibregl.setWorkerUrl(workerUrl);
 
 /** Something drawn as a plain disc with a number: a country, or a trip. */
 export interface Spot { id: string; name: string; at: [number, number]; n: number }
+/** West, south, east and north. */
+export type Bounds = [number, number, number, number];
 interface Props {
   lib: Library; places: Place[]; spots?: Spot[]; selected?: string; names?: boolean; look: Look;
+  /** The online map chosen in Settings, and Protomaps' key. North stays up unless `northUp` is off (R75). */
+  service: Service; mapKey?: string; northUp: boolean;
+  /** My position, when a page is about it (near me). */
+  me?: [number, number];
   /** The map moves to show all the places again when this changes. */
   frame: string;
   /** The map's part of the screen. When it changes, the places are shown again, unless the map was moved by hand. */
   size?: string;
   onSelect?: (id: string) => void;
+  /** What is in view after the map was moved by hand; undefined when it shows the page's places again by itself. */
+  onMoved?: (b: Bounds | undefined) => void;
 }
+/** After this many failed tiles, and this long without a good one, the other service steps in. */
+const MISSES = 4, PATIENCE = 10_000;
 const PAD = { top: 40, right: 40, bottom: 40, left: 40 }, FONT = ["IBM Plex Sans", "Noto Sans Medium"];
 
 /** One marker as an image: a disc in the group's colour, the category's icon, and a tick when visited. */
@@ -41,8 +53,10 @@ async function drawMarker(id: string, lib: Library, theme: Look): Promise<ImageD
 const blank = () => ({ width: 1, height: 1, data: new Uint8Array(4) });
 
 export default function MapView(props: Props) {
-  const { lib, places, spots, selected, names, look: theme, frame, size } = props;
+  const { lib, places, spots, selected, names, look: theme, frame, size, service, mapKey, northUp, me } = props;
   const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props), byHand = useRef(false);
+  /** The service under the pins now, if any; and the compass, there only while the map may turn. */
+  const used = useRef<Service>(undefined), compass = useRef<maplibregl.NavigationControl>(undefined), refetch = useRef<() => Promise<void>>(undefined);
   latest.current = props;
   const still = theme === "contrast";
 
@@ -56,6 +70,7 @@ export default function MapView(props: Props) {
         size: on ? 0.7 : r === 5 ? 0.6 : r === 3 ? 0.46 : r && r < 3 ? 0.4 : 0.52, rank: on ? -9 : -(r ?? 4) } }];
     }),
   });
+  const mine = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: latest.current.me ? [{ type: "Feature", geometry: { type: "Point", coordinates: latest.current.me }, properties: {} }] : [] });
   const lands = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: (latest.current.spots ?? []).map(({ id, name, at, n }) => (
     { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { id, name, n: n || "", r: 13 + Math.min(11, Math.sqrt(n) * 1.2) } })) });
 
@@ -65,6 +80,7 @@ export default function MapView(props: Props) {
     const ink = dark ? "#f0f2f5" : "#22272e", halo = dark ? "#14171b" : "#ffffff", main = still ? "#000000" : dark ? "#8fb7c9" : "#2c5a6e";
     const label = { "text-font": FONT, "text-size": 12.5, "text-anchor": "top" as const, "text-offset": [0, 1.35] as [number, number], "text-max-width": 9 };
     Object.assign(s.sources, {
+      me: { type: "geojson", data: mine() },
       lands: { type: "geojson", data: lands() },
       places: { type: "geojson", data: points(), cluster: true, clusterRadius: 34, clusterMaxZoom: 13 },
     });
@@ -76,18 +92,20 @@ export default function MapView(props: Props) {
       { id: "many-n", type: "symbol", source: "places", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": FONT, "text-size": 14, "text-allow-overlap": true }, paint: { "text-color": main } },
       { id: "one", type: "symbol", source: "places", filter: ["!", ["has", "point_count"]], layout: { "icon-image": ["get", "image"], "icon-size": ["get", "size"], "icon-allow-overlap": true, "symbol-sort-key": ["get", "rank"] } },
       { id: "one-name", type: "symbol", source: "places", minzoom: latest.current.names ? 0 : 12, filter: ["!", ["has", "point_count"]], layout: { ...label, "text-field": ["get", "name"], "symbol-sort-key": ["get", "rank"] }, paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.6 } },
+      { id: "me", type: "circle", source: "me", paint: { "circle-color": still ? "#000000" : "#1c7ed6", "circle-radius": 7, "circle-stroke-width": 3, "circle-stroke-color": halo } },
     );
     return s;
   };
 
   const show = (moving: boolean) => {
-    const m = map.current; if (!m) return; byHand.current = false;
+    const m = map.current; if (!m) return; if (byHand.current) latest.current.onMoved?.(undefined); byHand.current = false;
     const { selected, places, spots: discs, lib } = latest.current;
     const chosen = selected ? lib.places.get(selected) : undefined, at = chosen && lib.at(chosen);
     const opts = { duration: moving && !still ? 700 : 0, essential: true };
     if (at) return void m.easeTo({ center: at, zoom: Math.max(m.getZoom(), chosen && lib.holds(chosen) ? 8 : 12.5), padding: PAD, ...opts });
     if (discs && (discs.length > 8 || !discs.length)) return void m.easeTo({ center: [12, 28], zoom: m.getContainer().clientWidth < 600 ? 1.1 : 2, padding: PAD, ...opts });
     let spots = discs ? discs.map((d) => d.at) : places.flatMap((p) => { const a = lib.at(p); return a ? [a] : []; });
+    if (latest.current.me && !discs) spots = [latest.current.me, ...spots];
     if (!spots.length) return;
     if (spots.length > 8) {          // One place far from the others shouldn't shrink the map to nothing.
       const mid = (k: 0 | 1) => spots.map((s) => s[k]).sort((a, b) => a - b)[spots.length >> 1]; const c = [mid(0), mid(1)];
@@ -98,20 +116,61 @@ export default function MapView(props: Props) {
     m.fitBounds(b, { padding: PAD, maxZoom: discs ? 6 : 14, ...opts });
   };
 
+  /** Turning and tilting by touch, mouse and keys only when north needn't stay up; the compass then turns it back. */
+  const lock = (m: maplibregl.Map) => {
+    const up = latest.current.northUp;
+    for (const h of [m.dragRotate, m.touchPitch]) if (up) h.disable(); else h.enable();
+    if (up) { m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation(); } else { m.touchZoomRotate.enableRotation(); m.keyboard.enableRotation(); }
+    if (up && (m.getBearing() || m.getPitch())) m.easeTo({ bearing: 0, pitch: 0, duration: still ? 0 : 300 });
+    if (up && compass.current) { m.removeControl(compass.current); compass.current = undefined; }
+    if (!up && !compass.current) m.addControl(compass.current = new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }), "top-right");
+  };
+
   useEffect(() => {
     let m: maplibregl.Map;
     // A device that can't draw a map still shows the text.
     try { m = map.current = new maplibregl.Map({ container: box.current!, style: over(plainGround(theme)), center: [12, 28], zoom: 1.2, maxZoom: 18, attributionControl: { compact: true }, fadeDuration: still ? 0 : 200 }); } catch (e) { console.warn("map:", e); return; }
+    used.current = undefined; compass.current = undefined; lock(m);
     // The pins are there at once. The map comes under them when it arrives, or when the internet is back.
-    let there = false; const fetchBase = async () => { if (there) return; const under = await base(theme); if (!under || there || map.current !== m) return; there = true; m.setStyle(over(under), { diff: false }); };
+    let asking: Service | undefined;
+    const fetchBase = async () => {
+      const chosen = latest.current.service; if (used.current === chosen || asking === chosen) return;
+      asking = chosen; const got = await chooseBase(theme, chosen, latest.current.mapKey).finally(() => { asking = undefined; });
+      if (!got || map.current !== m || used.current === got.used || (used.current && got.used !== chosen)) return;
+      used.current = got.used; misses = 0; lastGood = Date.now();
+      m.setStyle(over(got.style), { diff: false });
+      standIn(got.used === chosen ? undefined : { chosen, used: got.used, at: new Date().toISOString() });
+    };
+    // A service that stops answering while in use: the other one steps in, quietly. The chosen one is tried again later.
+    let misses = 0, lastGood = Date.now();
+    m.on("sourcedata", (e) => { if (used.current && e.sourceId === baseSource[used.current] && e.tile) { misses = 0; lastGood = Date.now(); } });
+    m.on("error", (e) => {
+      const from = used.current; if (!from || (e as { sourceId?: string }).sourceId !== baseSource[from] || !navigator.onLine) return;
+      if (++misses < MISSES || Date.now() - lastGood < PATIENCE) return;
+      misses = 0;
+      void base(theme, other(from), latest.current.mapKey).then((style) => {
+        if (!style || map.current !== m || used.current !== from) return;
+        used.current = other(from); lastGood = Date.now(); m.setStyle(over(style), { diff: false });
+        const chosen = latest.current.service; standIn(used.current === chosen ? undefined : { chosen, used: used.current, at: new Date().toISOString() });
+      });
+    });
+    refetch.current = fetchBase;
     void fetchBase(); addEventListener("online", fetchBase); document.addEventListener("visibilitychange", fetchBase);
     (globalThis as { mapNow?: maplibregl.Map }).mapNow = m;
+    // My position, only after a tap on the button. Its own button shows when it can't be found; the map never shows an error.
+    const locate = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true, timeout: 20_000, maximumAge: 10_000 }, trackUserLocation: true, showAccuracyCircle: true, fitBoundsOptions: { maxZoom: 15, duration: still ? 0 : 700 } });
+    m.addControl(locate, "top-right");
+    locate.on("geolocate", (p) => { byHand.current = true; tellPosition(p.coords); });
+    locate.on("error", (e) => console.info("position:", e.message));
     m.setMissingStyleImageResolver(async (id) => {
       const img = id.startsWith("m|") ? await drawMarker(id, latest.current.lib, theme) : blank();
       if (img && map.current === m && !m.hasImage(id)) m.addImage(id, img);
     });
-    m.on("error", ({ error }) => { if ((error as { status?: number })?.status !== 404) console.warn("map:", error?.message ?? error); });
+    // Missing tiles are normal: outside the map's data, and over the sea for heights.
+    m.on("error", (e) => { const { error } = e, from = (e as { sourceId?: string }).sourceId; if ((error as { status?: number })?.status !== 404 && from !== "heights" && from !== "contours" && !/\b404\b/.test(String(error?.message))) console.warn("map:", error?.message ?? error); });
     m.on("movestart", (e) => { if (e.originalEvent) byHand.current = true; });
+    // A wheel's zoom starts without the wheel, and only its end tells that a person moved the map.
+    m.on("moveend", (e) => { if (e.originalEvent) byHand.current = true; if (!byHand.current) return; const b = m.getBounds(); latest.current.onMoved?.([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]); });
     m.on("click", (e) => {
       const near: [maplibregl.PointLike, maplibregl.PointLike] = [[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]];
       const [hit] = m.queryRenderedFeatures(near, { layers: ["one", "many", "land", "one-name", "land-name"].filter((l) => m.getLayer(l)) });
@@ -129,10 +188,13 @@ export default function MapView(props: Props) {
 
   const update = () => {
     const m = map.current; if (!m?.getSource("places")) return;
-    (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands());
+    (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands()); (m.getSource("me") as maplibregl.GeoJSONSource).setData(mine());
     m.setLayerZoomRange("one-name", latest.current.names ? 0 : 12, 24);
   };
-  useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("styledata", update); }, [lib, places, spots, selected, names]);
+  useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("styledata", update); }, [lib, places, spots, selected, names, me]);
+  useEffect(() => { if (map.current) lock(map.current); }, [northUp]);
+  // Another service chosen, or the key arrived: the chosen one is asked again.
+  useEffect(() => { if (refetch.current && used.current !== service) { used.current = undefined; void refetch.current(); } }, [service, mapKey]);
   // Not only when the map is idle: new places make it load again, and it would then stay where it was.
   useEffect(() => { show(true); }, [frame, selected]);
   useEffect(() => { if (!byHand.current && map.current) { map.current.resize(); show(true); } }, [size]);

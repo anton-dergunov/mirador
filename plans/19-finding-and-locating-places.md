@@ -33,6 +33,7 @@ Anton's wish: numbers help nobody. They stay possible, as the last resort, and a
 - [ ] **Pick it on the map:** a right click with the mouse, a long press on the tablet and the phone, or a pin to drop and then drag. On the phone the map has to come back while picking, because it makes room for fields.
 - [ ] Paste a link from Google Maps (works now, except for short links), my position (works now), or type numbers (works now).
 - [ ] A button that says what it does, where it is needed: a place without a location says so on the map, and "Set the location" belongs there.
+- [ ] **Add a place from the map** (moved from 09): a long press or right click on an empty spot offers "Add a place here", with the reverse lookup for name and area. Uses the same picking as above.
 
 ## Working out area and category
 

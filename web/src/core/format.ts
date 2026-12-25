@@ -82,4 +82,6 @@ export const km = (n: number) => (n < 1 ? `${Math.round(n * 100) * 10} m` : n < 
 export const count = (n: number, one = "place", many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 export const googleMaps = (at: [number, number]) => `https://www.google.com/maps/search/?api=1&query=${at[1]}%2C${at[0]}`;
+/** Directions there, from wherever the phone is; Google chooses how to travel. */
+export const googleDirections = (at: [number, number]) => `https://www.google.com/maps/dir/?api=1&destination=${at[1]}%2C${at[0]}`;
 export const googleSearch = (words: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(words)}`;

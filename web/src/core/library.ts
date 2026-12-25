@@ -174,11 +174,15 @@ export class Library {
   /** Its own picture. An area never borrows one from what is in it: that made it unclear which of the two was meant. */
   cover = (p: Place): Picture | undefined => this.picturesOf(p)[0];
   at = (p: Place): [number, number] | undefined => { const l = p.locations?.find((x) => x.lat != null); return l && [l.lon!, l.lat!]; };
+  /** My places nearest to a point, with their distance: in the collection, not areas, and fitting the filter if there is one. */
+  nearTo(at: [number, number], { filter, count = 50, exclude }: { filter?: Filter; count?: number; exclude?: string } = {}): { place: Place; km: number }[] {
+    const on = !!filter && isFiltering(filter);
+    return [...this.places.values()].filter((x) => x.id !== exclude && !x.state && !this.isArea(x) && this.at(x) && (!on || this.matches(x, filter)))
+      .map((place) => ({ place, km: distance(at, this.at(place)!) })).sort((a, b) => a.km - b.km).slice(0, count);
+  }
   near(p: Place, count = 6): { place: Place; km: number }[] {
     const here = this.at(p);
-    if (!here) return none;
-    return [...this.places.values()].filter((x) => x !== p && !x.state && !this.isArea(x) && this.at(x))
-      .map((place) => ({ place, km: distance(here, this.at(place)!) })).filter((x) => x.km < 60).sort((a, b) => a.km - b.km).slice(0, count);
+    return here ? this.nearTo(here, { count, exclude: p.id }).filter((x) => x.km < 60) : none;
   }
   questionsOn = (id: string) => this.questions.filter((q) => q.recordId === id);
 

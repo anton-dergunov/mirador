@@ -12,7 +12,7 @@ export class TestServer {
   readonly root = mkdtempSync(join(tmpdir(), "mirador-test-"));
   private process?: ChildProcess;
   url = "";
-  env: Record<string, string | undefined> = { ...process.env, MIRADOR_ROOT: this.root, MIRADOR_JOBS: "off", PYTHONPATH: join(repo, "src"), MIRADOR_WEB: join(repo, "web/dist"), MIRADOR_BACKUP_REPO: "" };
+  env: Record<string, string | undefined> = { ...process.env, MIRADOR_ROOT: this.root, MIRADOR_JOBS: "off", PYTHONPATH: join(repo, "src"), MIRADOR_WEB: join(repo, "web/dist"), MIRADOR_BACKUP_REPO: "", MIRADOR_PROTOMAPS_KEY: "" };
 
   async start(port?: number) {
     mkdirSync(join(this.root, "data"), { recursive: true });

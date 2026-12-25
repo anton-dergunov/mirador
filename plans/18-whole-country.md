@@ -1,6 +1,6 @@
 # Plan 18: show the whole country
 
-Logged on 2026-12-24 from Anton's feedback on the mockup. Not a session of its own yet: session 09 picks it up, or it becomes one if it turns out to be larger.
+Logged on 2026-12-24 from Anton's feedback on the mockup. A session of its own since 2026-12-25 (D56): it was too much to add to 09.
 
 ## What Anton wants
 

@@ -2,6 +2,7 @@
 import { ArrowDown, ArrowUp, Check, LocateFixed, Trash2, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { replica } from "../../app";
+import { myPosition } from "../../core/position";
 import { date, parseDate } from "../../core/format";
 import type { Library } from "../../core/library";
 import { parseSpot } from "../../core/spot";
@@ -83,11 +84,6 @@ export function PageField({ lib, place, close, page }: FieldProps & { page?: Pag
 }
 
 // ---- where it is
-/** My position, asked for only after a tap. */
-export const myPosition = () => new Promise<{ lat: number; lon: number }>((done, fail) => {
-  if (!navigator.geolocation) return fail(new Error("This device doesn't tell its position."));
-  navigator.geolocation.getCurrentPosition(({ coords: c }) => done({ lat: +c.latitude.toFixed(6), lon: +c.longitude.toFixed(6) }), (e) => fail(new Error(e.code === 1 ? "Mirador may not see the position. It can be allowed in the device's settings." : "The position wasn't found. Outside, or with Wi-Fi on, it may work.")), { enableHighAccuracy: true, timeout: 20_000, maximumAge: 10_000 });
-});
 const shown = (l?: Location) => (l?.lat != null && l.lon != null ? `${l.lat}, ${l.lon}` : "");
 export function LocationField({ place, close, index }: FieldProps & { index?: number }) {
   const all = place.locations ?? [], present = index === undefined ? undefined : all[index], { busy, run, problem } = useAction(), kept = useRef({ all, index: index ?? all.length });

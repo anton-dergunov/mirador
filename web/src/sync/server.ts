@@ -26,6 +26,7 @@ export class Server {
 
   pair = (code: string) => this.ask<{ token: string; device: { name: string } }>("/api/pair", 20_000, undefined, { code });
   everything = (token: string) => this.ask<Everything>("/api/records", 120_000, token);
+  mapSettings = (token: string) => this.ask<{ protomapsKey: string | null }>("/api/map", 10_000, token);
   async sync(token: string, sent: Sent): Promise<Reply> {
     const changes = sent.changes.map(({ id, at, message, ops }) => ({ id, at, message, ops }));
     const reply = await this.ask<Reply>("/api/sync", sent.datasetId ? 25_000 : 120_000, token, { schemaVersion: SCHEMA_VERSION, datasetId: sent.datasetId ?? null, cursor: sent.cursor, changes });

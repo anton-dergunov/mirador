@@ -116,6 +116,20 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D55. The UK was imported without waiting for a review** (Anton, 2026-12-25), so that the next sessions have real data. An import can be undone and run again, and the review list is there to be read afterwards. For the other countries it is asked again (14).
 
+**D56. The map before finding places, and in two sessions** (Anton, 2026-12-25). Session 09 goes before 19 and builds the online map; downloads and the map without internet move to a new session, [21](../plans/21-offline-map.md), because one session couldn't hold both. Adding a place from the map waits for 19, which builds picking a location on the map.
+
+**D57. Map areas are chosen in two ways** (Anton, 2026-12-25, settles P2): on one of my areas, as "Keep this map on the device", whose box is its places plus a margin; and as a box drawn on the map, for anywhere else. Official regions would need borders shipped with the app, and a country is often too large (2.5 GB for the UK).
+
+**D58. Downloaded areas hold the data of the default online map** (Anton, 2026-12-25): OpenFreeMap's weekly world file if its colour map stays the default, Protomaps' daily one if that one wins, so that offline looks the same as online. Decided once both maps have been compared side by side.
+
+**D59. The server keeps cut areas, not the whole world** (Anton, 2026-12-25). It cuts an area when a device first asks for it, reading only the parts it needs from the public file. The whole world file (100 to 140 GB) stays an idea for later.
+
+**D60. The list can follow the map** (Anton, 2026-12-25). After the map is moved by hand, a button "Only what is on the map" appears. Pressed, the list shows only the places in view and follows the map, until it is pressed again or another page opens. A list that always follows would lose the area's own list; one that never does leaves the map only for looking.
+
+**D61. The Protomaps key is kept with the server's settings** (session 09). Anton keeps it in a private file, which deploy reads like the backup token; the server hands it to signed-in devices, and each device keeps it, so that the map works with internet and without the server (R77). It is never in the repository. A key for maps in a web app always reaches the browser: Protomaps limits it to named sites instead of keeping it secret.
+
+**D62. North stays up by default** (session 09, R75). Turning the map by accident while zooming is what R75 is about; the setting can turn it off.
+
 ## Proposed, not settled
 
-**P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). Settled in session 09.
+**P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

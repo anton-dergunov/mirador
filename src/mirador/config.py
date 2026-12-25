@@ -16,6 +16,7 @@ class Settings:
     backup_repo: str | None = None  # https URL of the private repository; empty = no Git backup
     backup_token: str | None = None
     backup_at: str = "03:30"  # server time
+    protomaps_key: str | None = None  # for the online map; handed to signed-in devices (D61)
     daily_at: str = "03:00"
     jobs: bool = True  # snapshots at start and daily, and the nightly backup
     version: str = "dev"
@@ -37,6 +38,7 @@ class Settings:
             backup_repo=env.get("MIRADOR_BACKUP_REPO") or None,
             backup_token=env.get("MIRADOR_BACKUP_TOKEN") or None,
             backup_at=env.get("MIRADOR_BACKUP_AT") or "03:30",
+            protomaps_key=env.get("MIRADOR_PROTOMAPS_KEY") or None,
             daily_at=env.get("MIRADOR_DAILY_AT") or "03:00",
             jobs=(env.get("MIRADOR_JOBS") or "on") != "off",
             version=env.get("MIRADOR_VERSION") or "dev",

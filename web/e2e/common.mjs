@@ -20,10 +20,16 @@ export function deadline(seconds, where) {
 }
 /** Drawing the map needs the graphics chip; without it Chromium computes every picture slowly. */
 export const launch = (browser) => (browser === "chromium" ? { args: ["--use-angle=metal", "--enable-gpu"] } : {});
-/** The map service, played by the test: a sea, and nothing else. Tests never ask the real one. */
+/** The map services, played by the test: OpenFreeMap gives a sea and nothing else, Protomaps empty tiles, Mapterhorn no heights.
+ *  Tests never ask the real ones. `asked` lists what OpenFreeMap was asked; a service named in `asked.down` doesn't answer. */
 export async function mapService(context, asked = []) {
   const style = { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "sea", type: "background", paint: { "background-color": "#b9ccd3" } }] };
-  await context.route("https://tiles.openfreemap.org/**", (r) => { asked.push(r.request().url()); return r.fulfill({ json: style, headers: { "Access-Control-Allow-Origin": "*" } }); });
+  const cors = { "Access-Control-Allow-Origin": "*" }; asked.down = new Set();
+  await context.route("https://tiles.openfreemap.org/**", (r) => { asked.push(r.request().url()); return asked.down.has("openfreemap") ? r.fulfill({ status: 503, headers: cors }) : r.fulfill({ json: style, headers: cors }); });
+  await context.route("https://api.protomaps.com/**", (r) => asked.down.has("protomaps") ? r.fulfill({ status: 503, headers: cors })
+    : r.request().url().includes(".json") ? r.fulfill({ json: { tilejson: "3.0.0", tiles: ["https://api.protomaps.com/tiles/v4/{z}/{x}/{y}.mvt"], maxzoom: 15 }, headers: cors })
+    : r.fulfill({ body: Buffer.alloc(0), contentType: "application/x-protobuf", headers: cors }));
+  await context.route("https://tiles.mapterhorn.com/**", (r) => r.fulfill({ status: 404, headers: cors }));
   return asked;
 }
 export const sample = JSON.parse(readFileSync(join(import.meta.dirname, "../test/sample.json"), "utf8"));

@@ -21,7 +21,7 @@ const reply = await call("/api/sync", phone, { schemaVersion: SCHEMA_VERSION, da
 const questions = Object.fromEntries(reply.records.conflicts.map((q) => [q.kind === "delete" ? "delete" : q.field, q.id]));
 check("three questions", Object.keys(questions).sort().join() === "delete,note,parentId", JSON.stringify(reply.results.map((r) => r.status)));
 
-const screens = { home: "#/", country: `#/area/${id("Norland")}`, grouped: `#/area/${id("Capital & Nearby")}`, place: `#/place/${castle}`, programmes: "#/programmes", add: `#/add/area/${lakes}`, rejected: "#/rejected", trips: "#/trips", note: `#/question/${questions.note}`, delete: `#/question/${questions.delete}`, area: `#/question/${questions.parentId}`, settings: "#/settings" };
+const screens = { home: "#/", country: `#/area/${id("Norland")}`, grouped: `#/area/${id("Capital & Nearby")}`, place: `#/place/${castle}`, programmes: "#/programmes", near: `#/near/place/${castle}`, add: `#/add/area/${lakes}`, rejected: "#/rejected", trips: "#/trips", note: `#/question/${questions.note}`, delete: `#/question/${questions.delete}`, area: `#/question/${questions.parentId}`, settings: "#/settings" };
 const engine = process.env.BROWSER ?? "chromium", browser = await playwright[engine].launch(launch(engine)), bad = [], taken = {};
 async function look(name, theme, code) {
   const [width, height] = devices[name], context = await browser.newContext({ viewport: { width, height }, hasTouch: true, serviceWorkers: "block" }); await mapService(context); const page = await context.newPage(); let where = "";

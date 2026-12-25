@@ -53,7 +53,8 @@ REPO = Path(__file__).resolve().parents[2]
 PROFILE = REPO / ".mirador-deploy"
 TOKENS = REPO / ".mirador-token"
 KEYS = ("MIRADOR_TARGET", "MIRADOR_ROOT", "MIRADOR_PORT", "MIRADOR_URL", "MIRADOR_UID", "MIRADOR_GID",
-        "MIRADOR_HELPER", "MIRADOR_TZ", "MIRADOR_BACKUP_REPO", "MIRADOR_BACKUP_TOKEN_FILE", "MIRADOR_DEVICE_NAME")
+        "MIRADOR_HELPER", "MIRADOR_TZ", "MIRADOR_BACKUP_REPO", "MIRADOR_BACKUP_TOKEN_FILE", "MIRADOR_PROTOMAPS_KEY_FILE",
+        "MIRADOR_DEVICE_NAME")
 DEFAULTS = {"MIRADOR_TARGET": "local", "MIRADOR_PORT": "8765", "MIRADOR_HELPER": "sudo -n /usr/local/sbin/deploy-mirador",
             "MIRADOR_DEVICE_NAME": "laptop"}
 ID = re.compile(r"^[a-z0-9]{15}$")
@@ -133,6 +134,8 @@ def _helper(cfg, args: str, **kw):
 def _local_env(cfg) -> dict:
     env = dict(os.environ)
     env.setdefault("MIRADOR_ROOT", str(REPO / "var"))
+    if "MIRADOR_PROTOMAPS_KEY" not in env and (key := _protomaps_key(cfg)):
+        env["MIRADOR_PROTOMAPS_KEY"] = key
     return env
 
 
@@ -379,21 +382,31 @@ def _local_tz() -> str:
     return target.split("zoneinfo/", 1)[1] if "zoneinfo/" in target else ""
 
 
-def _backup_token(cfg) -> str:
-    path = cfg.get("MIRADOR_BACKUP_TOKEN_FILE")
+def _secret(cfg, name: str, shape: str) -> str:
+    """One secret from the local KEY=value file that {name}_FILE names; empty when that isn't set. Never printed."""
+    path = cfg.get(f"{name}_FILE")
     if not path:
         return ""
     f = Path(path).expanduser()
+    f = f if f.is_absolute() else REPO / f
     if not f.is_file():
-        die(f"MIRADOR_BACKUP_TOKEN_FILE: no file at {f}")
+        die(f"{name}_FILE: no file at {f}")
     for line in f.read_text(encoding="utf-8").splitlines():
         k, sep, v = line.strip().partition("=")
-        if sep and k.strip().removeprefix("export ").strip() == "MIRADOR_BACKUP_TOKEN":
+        if sep and k.strip().removeprefix("export ").strip() == name:
             v = v.strip().strip('"').strip("'")
-            if not re.match(r"^[A-Za-z0-9_]{20,255}$", v):
-                die(f"MIRADOR_BACKUP_TOKEN in {f} doesn't look like a token")
+            if not re.match(shape, v):
+                die(f"{name} in {f} doesn't look like a key")
             return v
-    die(f"no MIRADOR_BACKUP_TOKEN line in {f}")
+    die(f"no {name} line in {f}")
+
+
+def _backup_token(cfg) -> str:
+    return _secret(cfg, "MIRADOR_BACKUP_TOKEN", r"^[A-Za-z0-9_]{20,255}$")
+
+
+def _protomaps_key(cfg) -> str:
+    return _secret(cfg, "MIRADOR_PROTOMAPS_KEY", r"^[A-Za-z0-9_-]{8,128}$")
 
 
 def _need_server(cfg):
@@ -418,7 +431,8 @@ def cmd_deploy(cfg, a):
     env = {"MIRADOR_HOST_ROOT": root, "MIRADOR_PORT": cfg["MIRADOR_PORT"], "MIRADOR_UID": cfg["MIRADOR_UID"],
            "MIRADOR_GID": cfg["MIRADOR_GID"], "MIRADOR_VERSION": version,
            "TZ": cfg.get("MIRADOR_TZ") or _local_tz(),
-           "MIRADOR_BACKUP_REPO": cfg.get("MIRADOR_BACKUP_REPO") or "", "MIRADOR_BACKUP_TOKEN": _backup_token(cfg)}
+           "MIRADOR_BACKUP_REPO": cfg.get("MIRADOR_BACKUP_REPO") or "", "MIRADOR_BACKUP_TOKEN": _backup_token(cfg),
+           "MIRADOR_PROTOMAPS_KEY": _protomaps_key(cfg)}
     for k, v in env.items():
         if "\n" in v or "'" in v:
             die(f"{k} must be one line without quotes")
@@ -426,6 +440,8 @@ def cmd_deploy(cfg, a):
     _ssh(cfg, f"umask 077 && cat > {shlex.quote(root + '/mirador.env')}", input=body, text=True)
     if not env["MIRADOR_BACKUP_REPO"]:
         print("Git backup: no repository set (MIRADOR_BACKUP_REPO); snapshots only.")
+    if not env["MIRADOR_PROTOMAPS_KEY"]:
+        print("Map: no Protomaps key (MIRADOR_PROTOMAPS_KEY_FILE); only OpenFreeMap is offered.")
     print("Code shipped; rebuilding the container…")
     _helper(cfg, "up")
     for _ in range(60):

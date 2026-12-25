@@ -26,9 +26,11 @@ log = logging.getLogger("mirador")
 COOKIE = "mirador"
 CLI_AUTHOR = re.compile(r"^(agent|import)(:[A-Za-z0-9._-]{1,40})?$")
 PAIR_FAILURES_PER_10_MIN = 20
-# The app is all from here, and only the map's own data comes from OpenFreeMap (D36). Scripts can't be smuggled in
-# through a note, and nothing can be sent anywhere else. Styles may be added at run time, as the text editor does.
-CSP = ("default-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+# The app is all from here, and only the map's own data comes from outside: OpenFreeMap or Protomaps, and heights from
+# Mapterhorn (D42). Scripts can't be smuggled in through a note, and nothing can be sent anywhere else. Styles may be
+# added at run time, as the text editor does. Height lines are drawn by a worker that their library builds in memory.
+MAP_SERVICES = ("https://tiles.openfreemap.org", "https://api.protomaps.com", "https://tiles.mapterhorn.com")
+CSP = (f"default-src 'self'; connect-src 'self' {' '.join(MAP_SERVICES)}; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
        "object-src 'none'; base-uri 'none'; form-action 'self'; "
        "frame-ancestors 'none'")
 
@@ -162,6 +164,11 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
                 "lastSnapshot": snaps[0] if snaps else None, "snapshots": len(snaps),
                 "backup": json.loads(backup) if backup else None,
                 "backupRepository": bool(settings.backup_repo), "restoredFrom": restored}
+
+    @app.get("/api/map")
+    def map_settings(_: Device):
+        """What a device needs for the online map. The key reaches the browser anyway; Protomaps ties it to the app's address."""
+        return {"protomapsKey": settings.protomaps_key}
 
     @app.get("/api/records")
     def get_records(_: Device, collection: str | None = None, since: int = 0, deleted: bool = True):

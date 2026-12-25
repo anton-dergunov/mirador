@@ -90,6 +90,14 @@ Looked at on 2026-12-24, for R76. For a town that is empty in the mockup, OpenFr
 - **Holes between areas of different detail:** MapLibre has an experimental option for vector sources, `sparse`, that fills a missing tile from the nearest coarser one instead of leaving it empty. Read in the source of version 6.23, not tried.
 - Heights: [Mapterhorn](https://mapterhorn.com) also serves single tiles that a web app may request.
 
+**Learned while building it** (session 09, 2026-12-25):
+- **Protomaps' hosted tiles** are at `api.protomaps.com/tiles/v4/{z}/{x}/{y}.mvt?key=…`, up to zoom 15; `v4.json?key=…` describes them and serves as a cheap check that the service answers. The key also answered from `localhost`, which helps development.
+- **Mapterhorn's tiles** (`tiles.mapterhorn.com/{z}/{x}/{y}.webp`, terrarium, 512 px) answer any web app and are cached for a week. They go to zoom 14 at least; the app asks up to 12, as the offline map test did. Over the sea there are none (404), so the height source is `sparse`.
+- **OpenFreeMap's `liberty`** includes Natural Earth's shaded relief up to zoom 6, which is part of why it looks good from afar. Its schema doesn't tell pavements from other footways, so in a city the walking paths are denser than with Protomaps.
+- **`maplibre-contour` builds its worker from a `blob:` address**, which a strict content policy has to allow (`worker-src 'self' blob:`).
+- **In MapLibre 6.23 a wheel zoom starts without its original event**; only the end of the move has it. To know that a person moved the map, look at both.
+- **Playwright can't intercept requests in WebKit from a page that a service worker controls**: they reach the real services. Tests that play the map services block the service worker.
+
 ## What to reuse from Anton's other projects
 
 Paths are from `~/projects`. What was taken from each, and what was left behind, is in [architecture.md](architecture.md#what-came-from-the-other-projects).

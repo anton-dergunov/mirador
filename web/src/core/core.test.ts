@@ -119,3 +119,22 @@ describe("what is typed", () => {
   it("takes the place of a Google link, not the middle of the screen, and its name", () => expect(parseSpot("https://www.google.com/maps/place/Harbour+Castle/@1.5,2.5,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d60.1!4d5.2!16s")).toEqual({ lat: 60.1, lon: 5.2, name: "Harbour Castle" }));
   it("doesn't take anything else for a spot", () => { for (const t of ["Harbour Castle", "91, 5", "https://example.org/a", "12", ""]) expect(parseSpot(t)).toBeUndefined(); });
 });
+
+describe("near", () => {
+  const castle = named("Harbour Castle"), at = lib.at(castle)!;
+  it("puts the nearest first, leaves out areas and proposals, and keeps to the filter", () => {
+    const all = lib.nearTo(at, { exclude: castle.id });
+    expect(all.length).toBeGreaterThan(2);
+    expect(all.map((x) => x.km)).toEqual([...all.map((x) => x.km)].sort((a, b) => a - b));
+    expect(all.some((x) => x.place === castle || lib.isArea(x.place) || x.place.state)).toBe(false);
+    const filter: Filter = { visited: "yes" };
+    expect(lib.nearTo(at, { filter }).every((x) => lib.visited(x.place))).toBe(true);
+    expect(lib.nearTo(at, { count: 2 })).toHaveLength(2);
+  });
+  it("still gives a place's neighbours within 60 km", () => expect(lib.near(castle).every((x) => x.km < 60 && x.place !== castle)).toBe(true));
+  it("has its own address, from me or from a place", () => {
+    expect(parse("#/near")).toEqual({ view: "near" });
+    expect(write({ view: "near", place: castle.id })).toBe(`#/near/place/${castle.id}`);
+    expect(parse(`#/near/place/${castle.id}`)).toEqual({ view: "near", place: castle.id });
+  });
+});

@@ -1,5 +1,5 @@
 // The lists: all countries, what is in one area, what a search found, what is on, and the trips.
-import { CalendarDays, CircleSlash, Lightbulb, Plus } from "lucide-react";
+import { CalendarDays, CircleSlash, Lightbulb, LocateFixed, Plus } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { continentOf } from "../core/continents";
 import { allOpen, allShut } from "../core/fold";
@@ -16,7 +16,7 @@ import { AreaAbout, areaLine, Ending, Kinds, Proposal, Title, TripRow } from "./
 import { Hero } from "./pieces";
 import { inTurn, Row, size, Tree, type Node } from "./tree";
 
-const pathLine = (lib: Library, p: Place) => lib.path(p).map((x) => x.name).join(" › ");
+export const pathLine = (lib: Library, p: Place) => lib.path(p).map((x) => x.name).join(" › ");
 /** Adding starts in the area that is open. From a place it starts in the area of that place. */
 export const Add = ({ area, place }: { area?: Place; place?: Place }) => <button className="round" aria-label="Add a place" title="Add a place" onClick={() => go({ view: "add", area: place ? place.parentId ?? undefined : area?.id, place: place?.id })}><Plus size={22} /></button>;
 /** Shown only where there is a programme to look at. */
@@ -44,7 +44,7 @@ export function PlacesPage({ lib, area, list, found, open, last }: Props) {
   const above = list.length > 0 && <ListTools folds={foldable ? f.folds : undefined} setAll={f.setAll} grouping={grouping}><WhatsOn lib={lib} area={area} /></ListTools>, note = <FilterNote lib={lib} shown={inTurn(list).length || size(list)} />;
   if (!area) {
     const top = lib.top(), parts = top.map((c) => ({ ...c, list: c.places.flatMap((p) => list.filter((n) => n.kind !== "group" && n.place === p)) })).filter((c) => c.list.length), named = top.length > 1 || (!!top[0] && continentOf(top[0].places[0].countryCode) !== "Elsewhere");
-    return <div className="page"><h1 className="unseen">Places</h1><div className="find">{top.length > 0 && <SearchField />}<Add /></div>
+    return <div className="page"><h1 className="unseen">Places</h1><div className="find">{top.length > 0 && <SearchField />}{top.length > 0 && <button className="round" aria-label="Near me" title="My places near me" onClick={() => go({ view: "near" })}><LocateFixed size={21} /></button>}<Add /></div>
       {found ? <Results lib={lib} found={found} open={open} last={last} /> : <><Proposals lib={lib} />{above}{note}
         {parts.map((c) => <section className="continent" key={c.name}>{named && <h4>{c.name}</h4>}<Tree {...tree} list={c.list} /></section>)}
         {!top.length && <p className="quiet">No places yet.</p>}<TurnedDown lib={lib} /></>}</div>;
@@ -56,6 +56,11 @@ export function PlacesPage({ lib, area, list, found, open, last }: Props) {
     <AreaAbout lib={lib} area={area} /><Proposals lib={lib} area={area} />{above}{note}<Tree {...tree} list={list} within={area.id} />
     {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Ending lib={lib} place={area} /></div></Editable>;
 }
+/** The places of a list that are in view, once the map was moved by hand and "Only what is on the map" pressed (D60). */
+export const InViewPage = ({ lib, list, open, last }: { lib: Library; list: Place[]; open: (p: Place) => void; last?: string }) => <div className="page in-view"><h1>On the map</h1>
+  <p className="under">{list.length ? `${count(list.length)} in view. The list follows the map.` : "Nothing of this list is in view. Move the map, or show all again."}</p>
+  <div className="rows found">{list.map((p) => <Row key={p.id} lib={lib} place={p} open={open} last={last} line={pathLine(lib, p) || lib.category(p)?.name} />)}</div></div>;
+
 /** That a country is a country needn't be said, unless it is to be changed. */
 function AreaKinds({ lib, area }: { lib: Library; area: Place }) { const { on, opened } = usePage(); return !lib.isArea(area) || on || opened.includes("categories") ? <Kinds lib={lib} place={area} /> : null; }
 

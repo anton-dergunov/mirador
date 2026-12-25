@@ -27,8 +27,10 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 06 | Browsing | Areas, foldable lists, grouping, the place page, search and filters: [how it works](../docs/design.md) | ✅ 2026-12-24 |
 | 07 | Editing | Everything can be edited in place, with undo, and the pages were tidied after Anton's first feedback: [how it works](../docs/design.md#editing). Quick adding and the categories moved to 19 | ✅ 2026-12-24 |
 | 08 | Agent access and the UK import | Agents can propose and apply changes ([the guide](../docs/agent-places.md)), pictures are shown, and the UK's places are in the app: [how an import works](../docs/architecture.md#command-line-and-agents) | ✅ 2026-12-25 |
-| 19 | [Finding and locating places](19-finding-and-locating-places.md) | Adding by search, a location by name or on the map, lists in my own order, the categories | ⏭ |
-| 09 | [Map](09-map.md) | Your places on the map, nearby, downloaded areas | |
+| 09 | The online map | OpenFreeMap and Protomaps with a switch and a fallback, hills and paths for walking, my position, near me, north kept up, and a list that can follow the map: [how it works](../docs/design.md), [the technical side](../docs/architecture.md#the-app). Which map is the default waits for Anton's comparison | ✅ 2026-12-25 |
+| 19 | [Finding and locating places](19-finding-and-locating-places.md) | Adding by search, a location by name or on the map, lists in my own order, the categories. Also adding a place from the map (moved from 09) | ⏭ |
+| 21 | [The map offline](21-offline-map.md) | Downloaded areas, and the map without internet or server, never with grey holes | |
+| 18 | [The whole country](18-whole-country.md) | Opening a country shows all of it on the map, perhaps highlighted | |
 | 10 | [Pictures](10-pictures.md) | Choosing from candidates, and uploading your own | |
 | 11 | [Filling in details](11-filling-in-details.md) | Proposals shown in the lists, with a switch; location, links and practical facts looked up; pasted links | |
 | 20 | [Proposed changes](20-proposed-changes.md) | An agent's change to a place waits until it is accepted. Only if use shows the need | |
@@ -42,11 +44,12 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 
 - The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 13, 19
 - Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone → 12
-- How map areas are chosen → 09. The online map is decided: Protomaps and OpenFreeMap, with a switch (D42)
-- How to show a whole country on the map: [18-whole-country.md](18-whole-country.md) → 09
+- Which online map is the default, OpenFreeMap or Protomaps? Anton compares them after 09; the answer also decides the data of the downloaded areas (D58) → 21
+- How to show a whole country on the map: [18-whole-country.md](18-whole-country.md) → 18
 - What happens to the old notes once everything is moved and checked? Anton decides. → 14
 
 ## Later
 
 - A built-in chat with a model (R62).
 - A small native Android wrapper, if route recording needs it (D8).
+- The whole world map on the server (100 to 140 GB, updated now and then), so that every area is there without the internet. For now it keeps cut areas only (D59).

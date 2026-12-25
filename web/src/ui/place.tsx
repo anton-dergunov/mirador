@@ -1,10 +1,10 @@
 // One place: what I think first, facts after. An area shows the same parts under "About". Each part can turn into its field.
-import { Check, Pencil, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { Check, Navigation, Pencil, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { siGooglemaps } from "simple-icons";      // CC0 1.0
 import { replica } from "../app";
 import { flag } from "../core/continents";
-import { count, date, duration, googleMaps, googleSearch, host, km, monthSpan } from "../core/format";
+import { count, date, duration, googleDirections, googleMaps, googleSearch, host, km, monthSpan } from "../core/format";
 import type { Library } from "../core/library";
 import { back, go } from "../core/nav";
 import type { Link, Place, Trip } from "../model.gen";
@@ -52,6 +52,7 @@ function Glance({ lib, place }: One) {
 function Actions({ lib, place }: One) {
   const at = lib.at(place), above = lib.path(place).findLast((p) => lib.category(p)?.builtIn !== "group"), words = [place.name, above?.name].filter(Boolean).join(", ");
   return <div className="out"><a className="round lined" aria-label="Open in Google Maps" title="Open in Google Maps" href={at && !lib.isArea(place) ? googleMaps(at) : googleSearch(words)} target="_blank" rel="noreferrer"><svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={siGooglemaps.path} /></svg></a>
+    {at && !lib.isArea(place) && <a className="round lined" aria-label="Directions in Google Maps" title="Directions in Google Maps" href={googleDirections(at)} target="_blank" rel="noreferrer"><Navigation size={18} /></a>}
     <a className="round lined" aria-label="Search the web" title="Search the web" href={`https://www.google.com/search?q=${encodeURIComponent(words)}`} target="_blank" rel="noreferrer"><Search size={18} /></a></div>;
 }
 
@@ -88,7 +89,8 @@ function PartOf({ lib, place }: One) {
 }
 function Near({ lib, place, open }: One & { open: Open }) {
   const list = lib.near(place);
-  return list.length ? <Fold id="near" title="My places nearby" count={list.length}><ul className="near">{list.map(({ place: p, km: d }) => <li key={p.id}><button onClick={() => open(p)}><Pic lib={lib} place={p} /><span><b>{p.name}</b><small>{km(d)} <RatingMark rating={lib.rating(p)} size={12} /></small></span></button></li>)}</ul></Fold> : null;
+  return list.length ? <Fold id="near" title="My places nearby" count={list.length}><ul className="near">{list.map(({ place: p, km: d }) => <li key={p.id}><button onClick={() => open(p)}><Pic lib={lib} place={p} /><span><b>{p.name}</b><small>{km(d)} <RatingMark rating={lib.rating(p)} size={12} /></small></span></button></li>)}</ul>
+    <button className="quiet-btn all-near" onClick={() => go({ view: "near", place: place.id })}>All nearby, on the map</button></Fold> : null;
 }
 
 /** The links that stand here. Those about a category that the list shows as a group stand above that group, and are edited there. */

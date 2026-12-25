@@ -1,0 +1,38 @@
+// Protomaps' map in the look of the mockup (prototype/src/map/style.ts), from its hosted tiles. Its own signs for shops and
+// stops, and road shields, are left out: my places matter here.
+import { layers, namedFlavor } from "@protomaps/basemaps";
+import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
+import type { Look } from "../base";
+import { hills, pathPaint, sky } from "../hills";
+
+export const PROTOMAPS = "https://api.protomaps.com/tiles/v4";
+const LEFT_OUT = new Set(["pois", "roads_shields"]);
+/** Paths on their own. Pavements and crossings along streets stay pale, or they would bury a city's streets. */
+const paths = ["all", ["==", ["get", "kind"], "path"], ["!", ["in", ["get", "kind_detail"], ["literal", ["sidewalk", "crossing"]]]]];
+
+/** Names in the 'pgf:' fields are coded for one special font; the device's own fonts need the plain names. */
+export function plainNames<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(plainNames) as T;
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plainNames(v)])) as T;
+  return (typeof value === "string" && value.startsWith("pgf:") ? value.slice(4) : value) as T;
+}
+
+export function protomapsStyle(look: Look, key: string): StyleSpecification {
+  const flavor = namedFlavor(look === "dark" ? "dark" : look === "contrast" ? "white" : "light");
+  const all = (layers("protomaps", flavor, { lang: "en" }) as LayerSpecification[]).filter((l) => !LEFT_OUT.has(l.id)).map(plainNames)
+    .flatMap((l): LayerSpecification[] => l.id !== "roads_other" ? [l] : [l, {
+      id: "walking", type: "line", source: "protomaps", "source-layer": "roads", minzoom: 12, filter: ["all", ["!", ["has", "is_tunnel"]], paths],
+      layout: { "line-join": "round" }, paint: pathPaint(look, "kind_detail"),
+    } as unknown as LayerSpecification]);
+  const h = hills(look), isLabel = (l: LayerSpecification) => l.type === "symbol";
+  const ground = all.filter((l) => !isLabel(l)), road = ground.findIndex((l) => l.id.startsWith("roads_tunnels"));
+  return {
+    version: 8, projection: { type: "globe" }, ...(sky(look) ? { sky: sky(look) as StyleSpecification["sky"] } : {}),
+    sources: {
+      protomaps: { type: "vector", tiles: [`${PROTOMAPS}/{z}/{x}/{y}.mvt?key=${encodeURIComponent(key)}`], maxzoom: 15,
+        attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>' },
+      ...h.sources,
+    },
+    layers: [...ground.slice(0, road), ...h.under, ...ground.slice(road), ...all.filter(isLabel), ...h.labels],
+  };
+}

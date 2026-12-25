@@ -70,3 +70,15 @@ def test_local_means_this_machine(monkeypatch, tmp_path):
     monkeypatch.setenv("MIRADOR_TARGET", "local")
     monkeypatch.setenv("MIRADOR_PORT", "8797")
     assert cli.config()["MIRADOR_URL"] == "http://127.0.0.1:8797"
+
+
+def test_secrets_come_from_their_file_and_are_checked(tmp_path, capsys):
+    from mirador import cli
+    f = tmp_path / "keys.env"
+    f.write_text("# a comment\nexport MIRADOR_PROTOMAPS_KEY='abcDEF123456'\n")
+    assert cli._protomaps_key({"MIRADOR_PROTOMAPS_KEY_FILE": str(f)}) == "abcDEF123456"
+    assert cli._protomaps_key({}) == ""
+    f.write_text("MIRADOR_PROTOMAPS_KEY=has spaces in it\n")
+    with pytest.raises(SystemExit):
+        cli._protomaps_key({"MIRADOR_PROTOMAPS_KEY_FILE": str(f)})
+    assert "spaces" not in capsys.readouterr().err
