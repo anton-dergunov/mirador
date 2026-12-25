@@ -68,7 +68,7 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 ## The highlight of a country
 
-- **Is it too much, too little, or right?** On each device: light, dark, and e-ink on the Boox. The strengths are four numbers at the top of `web/src/map/MapView.tsx`.
+- **Is it too much, too little, or right?** On each device: light, dark, and e-ink on the Boox. Anton found the first line too strong, so it is fainter now. The strengths are a few numbers at the top of `web/src/map/MapView.tsx`.
 - **Is the room around the places enough** (15% on each side)?
 - **The colours on the first page:** do they stay on?
 

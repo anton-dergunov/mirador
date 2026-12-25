@@ -74,7 +74,7 @@ const PAD = { top: 40, right: 40, bottom: 40, left: 40 }, FONT = ["IBM Plex Sans
 const AROUND = 0.15;
 const roomy = (m: maplibregl.Map) => { const { clientWidth: w, clientHeight: h } = m.getContainer(), x = Math.max(PAD.left, w * AROUND), y = Math.max(PAD.top, h * AROUND); return { top: y, bottom: y, left: x, right: x }; };
 /** The highlight's layers, how strong each is, and how long it takes to appear. Without a strength a look doesn't have the layer. */
-const VEIL = { light: 0.5, dark: 0.5, contrast: 0 }, LIFT = { light: 0, dark: 0.11, contrast: 0 }, GLOW = { light: 0.32, dark: 0.35, contrast: 1 }, APPEARS = 900;
+const VEIL = { light: 0.5, dark: 0.5, contrast: 0 }, LIFT = { light: 0, dark: 0.11, contrast: 0 }, GLOW = { light: 0.24, dark: 0.26, contrast: 1 }, LINE = { light: 0.7, dark: 0.7, contrast: 1 }, APPEARS = 900;
 /** A country's border is coarse and is drawn from afar: closer, it would no longer lie on the map's own. A small country is seen
  *  whole only from near, so it keeps its light longer, and the smallest have no line, which would be plainly wrong. */
 const fading = (strength: number, from: number): maplibregl.ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], from, strength, from + 2, 0];
@@ -152,7 +152,7 @@ export default function MapView(props: Props) {
       { id: "lift", type: "fill", source: "veil", filter: ["==", ["get", "land"], 1], paint: { "fill-color": main, "fill-antialias": false, "fill-opacity": 0 } },
       { id: "veil", type: "fill", source: "veil", filter: ["==", ["get", "land"], 0], paint: { "fill-color": dark ? "#0c0e11" : "#f4efe4", "fill-antialias": false, "fill-opacity": 0 } },
       { id: "edge-glow", type: "line", source: "edge", layout: round, paint: still ? { "line-color": halo, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3, 8, 6], "line-opacity": 0 } : { "line-color": main, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 3, 5, 6, 8, 16], "line-blur": ["interpolate", ["linear"], ["zoom"], 2, 2, 5, 5, 8, 14], "line-opacity": 0 } },
-      { id: "edge", type: "line", source: "edge", layout: round, paint: { "line-color": main, "line-width": ["interpolate", ["linear"], ["zoom"], 2, still ? 1.4 : 0.8, 5, still ? 1.8 : 1.1, 8, still ? 2.8 : 2.2], "line-opacity": 0 } });
+      { id: "edge", type: "line", source: "edge", layout: round, paint: { "line-color": main, "line-width": ["interpolate", ["linear"], ["zoom"], 2, still ? 1.1 : 0.8, 5, still ? 1.4 : 1.1, 8, still ? 2.1 : 1.8], "line-opacity": 0 } });
     s.layers.push(
       { id: "box", type: "line", source: "boxes", paint: { "line-color": main, "line-width": ["case", ["==", ["get", "now"], 1], 3, 1.5], "line-opacity": ["case", ["==", ["get", "now"], 1], 1, 0.7] } },
       { id: "land", type: "circle", source: "lands", layout: { "circle-sort-key": ["get", "r"] }, paint: { "circle-color": main, "circle-radius": ["get", "r"], "circle-stroke-width": 2, "circle-stroke-color": halo } },
@@ -203,7 +203,7 @@ export default function MapView(props: Props) {
     const land = pins || box ? undefined : landOf(lib, area), codes = tint ? (countries ?? []) : [], now = !land ? codes.join() : "code" in land ? `land ${land.code}` : `area ${land.place.id} ${land.place.revision}`;
     if (lit.current === now) return; lit.current = now;
     const mine = tinted(codes); set("mine", mine.land); set("mine-edge", mine.edge);
-    const light = spotlight(land), size = land && "code" in land ? wholeAt(borders()?.frames[land.code] ?? [0, 0, 1, 1]) : 0, from = land && "place" in land ? OWN : Math.max(FAR, size + 1), strengths = [["veil", "fill-opacity", VEIL[theme]], ["lift", "fill-opacity", LIFT[theme]], ["edge-glow", "line-opacity", still && size > SMALLEST ? 0 : GLOW[theme]], ["edge", "line-opacity", size > SMALLEST ? 0 : 1]] as const;
+    const light = spotlight(land), size = land && "code" in land ? wholeAt(borders()?.frames[land.code] ?? [0, 0, 1, 1]) : 0, from = land && "place" in land ? OWN : Math.max(FAR, size + 1), strengths = [["veil", "fill-opacity", VEIL[theme]], ["lift", "fill-opacity", LIFT[theme]], ["edge-glow", "line-opacity", still && size > SMALLEST ? 0 : GLOW[theme]], ["edge", "line-opacity", size > SMALLEST ? 0 : LINE[theme]]] as const;
     const put = (on: boolean, duration: number) => { for (const [id, property, strength] of strengths) { m.setPaintProperty(id, `${property}-transition`, { duration, delay: 0 }); m.setPaintProperty(id, property, on ? fading(strength, from) : 0); } };
     put(false, 0); set("veil", light?.veil ?? nothing); set("edge", light?.edge ?? nothing);
     if (light) { if (still) put(true, 0); else requestAnimationFrame(() => { if (map.current === m && lit.current === now && m.getLayer("veil")) put(true, APPEARS); }); }

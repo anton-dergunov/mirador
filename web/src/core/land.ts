@@ -23,7 +23,11 @@ export function viewOf(lib: Library, area: Place | undefined, shown: Place[], fr
     const box = borderBox(x, frames); if (box) return { box }; const at = lib.at(x); if (at) return { at };
   }
 }
-/** The nearest area with a border, from the open one upwards. */
+/** The nearest area with a border, from the open one upwards. A town or a single spot without one has no highlight: the whole
+ *  country in light would say nothing about it. Regions and groups pass on to what they lie in. */
 export function landOf(lib: Library, area: Place | undefined): Land | undefined {
-  for (const x of area ? upwards(lib, area) : []) { if (x.border?.polygons.length) return { place: x }; if (x.countryCode) return { code: x.countryCode }; }
+  for (const x of area ? upwards(lib, area) : []) {
+    if (x.border?.polygons.length) return { place: x }; if (x.countryCode) return { code: x.countryCode };
+    const kind = lib.category(x)?.builtIn; if (kind === "city" || (!kind && lib.at(x))) return;
+  }
 }

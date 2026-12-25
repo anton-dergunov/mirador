@@ -57,4 +57,8 @@ describe("what the map shows of an area", () => {
     const { lib, at } = make(land, { ...town, border }, { id: "group", parentId: "land", categoryIds: ["cgroup"] }, { id: "street", parentId: "town" }, { id: "cruises" });
     expect(landOf(lib, at("street"))).toEqual({ place: at("town") }); expect(landOf(lib, at("group"))).toEqual({ code: "NO" }); expect(landOf(lib, at("cruises"))).toBeUndefined(); expect(landOf(lib, undefined)).toBeUndefined();
   });
+  it("highlights nothing for a town or a spot without a border, but the country for a group", () => {
+    const { lib, at } = make(land, town, { id: "street", parentId: "town" }, { id: "dockyard", parentId: "land", locations: spot(5, 60) }, { id: "fields", parentId: "land" }, { id: "group", parentId: "land", categoryIds: ["cgroup"], locations: spot(5, 60) });
+    for (const id of ["town", "street", "dockyard"]) expect(landOf(lib, at(id))).toBeUndefined(); for (const id of ["fields", "group"]) expect(landOf(lib, at(id))).toEqual({ code: "NO" });
+  });
 });
