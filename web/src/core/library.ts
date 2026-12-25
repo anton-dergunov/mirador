@@ -15,6 +15,8 @@ const live = <T extends { id: string; deleted?: boolean }>(list: T[]) => list.fi
 const inOrder = <T extends { position?: number; createdAt?: string | null; id: string; deleted?: boolean }>(list: T[]) =>
   live(list).sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || (a.createdAt ?? "9").localeCompare(b.createdAt ?? "9") || a.id.localeCompare(b.id));
 const none: never[] = [];
+/** Pixels on the longer side: a smaller picture looks lost on a page. */
+const SMALL = 400;
 /** Where a place stands in an area's list: each area that shows it has an order of its own. Without one it comes last. */
 export const positionIn = (p: Place, area: string) => (!p.alsoIn?.includes(area) || (p.parentId || "top") === area ? p.position : p.alsoPositions?.[area]) || undefined;
 
@@ -88,6 +90,8 @@ export class Library {
   record = (collection: string, id: string): Rec | undefined => (this.data[collection as Name] as unknown as Rec[] | undefined)?.find((r) => r.id === id);
 
   // ---- the tree
+  /** Its name with that of the area it is in, as one would type it into a search. A group of areas is only in this collection. */
+  named = (p: Place) => [p.name, this.path(p).findLast((x) => this.category(x)?.builtIn !== "group")?.name].filter(Boolean).join(", ");
   children = (id = "top"): Place[] => this.kids.get(id) ?? none;
   parent = (p: Place) => (p.parentId ? this.places.get(p.parentId) : undefined);
   path(p: Place): Place[] {
@@ -176,6 +180,12 @@ export class Library {
   routes = (p: Place): Route[] => this.routesOf.get(p.id) ?? none;
   /** Its own picture. An area never borrows one from what is in it: that made it unclear which of the two was meant. */
   cover = (p: Place): Picture | undefined => this.picturesOf(p)[0];
+  /** Whose picture is asked for: a country has one of its own, and so has every place, but not the regions and towns between. */
+  private pictured(area?: Place): Place[] { const lands = area ? [area] : this.children(); return [...new Set([...lands.filter((p) => p.countryCode || (area && !this.isArea(p))), ...this.below(area?.id ?? "top")])]; }
+  /** Those that have none yet, countries first. One that is to have none isn't asked for again. */
+  withoutPicture = (area?: Place): Place[] => this.pictured(area).filter((p) => !p.noPicture && !this.cover(p));
+  /** Those with a small one, unless it was looked at and kept. */
+  smallPictures = (size: (file: string) => [number, number] | undefined): Place[] => this.pictured().filter((p) => { const x = this.cover(p), s = x && !x.keepSmall && size(x.file); return !!s && Math.max(...s) < SMALL; });
   at = (p: Place): [number, number] | undefined => { const l = p.locations?.find((x) => x.lat != null); return l && [l.lon!, l.lat!]; };
   /** The middle of several places; one far from the others doesn't move it. */
   middle(places: Place[]): [number, number] | undefined {

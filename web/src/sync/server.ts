@@ -5,11 +5,21 @@ import type { Box } from "../offline/box";
 import type { Area, Listing, Sizes } from "../offline/keeper";
 import type { Grouped, Reply, Restored } from "./types";
 
+/** The size of a picture that devices show and keep, and the picture itself. */
+export const viewPath = (checksum: string) => `/api/files/${checksum}/view`, fullPath = (checksum: string) => `/api/files/${checksum}`;
+
 /** The server answered, but not with what was asked for. No answer at all is any other error. */
 export class ServerError extends Error {
   constructor(readonly status: number, message: string, readonly body: Record<string, unknown> = {}) { super(message); }
 }
 export interface Everything { datasetId: string; revision: number; restored?: Restored | null; records: Grouped }
+
+/** One that was found on the internet. `same`: it looks like the picture that the place has. */
+export interface FoundPicture { id: string; source: string; title: string; width: number; height: number; same: boolean }
+export interface PictureRound { found: FoundPicture[]; failed: string[]; more: boolean }
+export interface PictureAsk { text: string; links: { url: string; kind?: string | null }[]; at?: [number, number]; round: number; like?: string }
+/** A picture as the server stored it, and where it is from. */
+export interface TakenPicture { checksum: string; width: number; height: number; source?: string | null; credit?: string | null }
 
 export class Server {
   constructor(private root = "", private get: typeof fetch = (...a) => fetch(...a)) {}
@@ -37,6 +47,17 @@ export class Server {
   updateMap = (token: string, id: string) => this.ask<Area>(`/api/maps/${id}/update`, 20_000, token, {});
   removeMap = (token: string, id: string) => this.ask<unknown>(`/api/maps/${id}`, 20_000, token, undefined, "DELETE");
   mapFile = (name: string) => `${this.root}/api/maps/files/${name}`;
+  // Pictures. The server finds them, and fetches the one that is chosen; every device keeps the size it shows.
+  findPictures = (token: string, ask: PictureAsk) => this.ask<PictureRound>("/api/pictures/search", 30_000, token, ask);
+  takePicture = (token: string, which: { id: string } | { url: string }) => this.ask<TakenPicture>("/api/pictures/take", 60_000, token, which);
+  pictureSizes = (token: string) => this.ask<Record<string, [number, number]>>("/api/files?sizes=1", 30_000, token);
+  sendPicture = (token: string, checksum: string, data: ArrayBuffer) => this.raw(`/api/files/${checksum}`, 600_000, token, data);
+  viewPicture = (token: string, checksum: string) => this.raw(viewPath(checksum), 60_000, token);
+  private async raw(path: string, limit: number, token: string, body?: ArrayBuffer) {
+    const answer = await this.get(this.root + path, { method: body ? "PUT" : "GET", signal: AbortSignal.timeout(limit), headers: { Authorization: `Bearer ${token}` }, body });
+    if (!answer.ok) { const said = (await answer.json().catch(() => undefined)) as Record<string, unknown> | undefined; throw new ServerError(answer.status, String(said?.message ?? said?.detail ?? `the server answered ${answer.status}`), said); }
+    return answer;
+  }
   async sync(token: string, sent: Sent): Promise<Reply> {
     const changes = sent.changes.map(({ id, at, message, ops }) => ({ id, at, message, ops }));
     const reply = await this.ask<Reply>("/api/sync", sent.datasetId ? 25_000 : 120_000, token, { schemaVersion: SCHEMA_VERSION, datasetId: sent.datasetId ?? null, cursor: sent.cursor, changes });

@@ -1,6 +1,7 @@
 """Pictures, stored by their checksum: the same picture is stored once, and never changes (docs/architecture.md).
 
-The bytes are kept exactly as they came. Pillow only says what kind of picture it is, and how large.
+The bytes are kept exactly as they came. Pillow says what kind of picture it is, and how large as one sees it. Devices get
+the picture itself when it is small, and otherwise a copy that is made once (`view`).
 """
 
 from __future__ import annotations
@@ -10,20 +11,77 @@ import io
 import os
 import re
 import sqlite3
+import threading
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from .db import new_id, now
 
 CHECKSUM = re.compile(r"^[0-9a-f]{64}$")
-TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp", "GIF": "image/gif"}
+TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp", "GIF": "image/gif",
+         "AVIF": "image/avif"}
 NOT_A_PICTURE = (OSError, ValueError, SyntaxError, Image.DecompressionBombError)  # what Pillow says about one
 MAX_BYTES = 40 * 1024 * 1024
+VIEW = 800  # pixels on the longer side of what devices keep, and of what is taken from the internet (D82)
+MAX_PIXELS = 50_000_000  # of a picture that has to be unpacked whole: the server has little memory
+EVERYWHERE = {"image/jpeg", "image/png", "image/webp", "image/gif"}  # what every browser shows
+_converting = threading.Lock()  # one at a time, for the same reason
 
 
 class FileError(Exception):
     """A file that isn't stored, and why."""
+
+
+def measured(im: Image.Image) -> tuple[int, int]:
+    """Width and height as one sees them: phones store a picture lying on its side, and say how to turn it."""
+    w, h = im.size
+    return (h, w) if im.getexif().get(0x0112) in (5, 6, 7, 8) else (w, h)
+
+
+def shrink(data: bytes | Path, longest: int = VIEW, quality: int = 80) -> bytes:
+    """A WebP copy, turned the right way up, with at most `longest` pixels on its longer side. Never enlarged."""
+    with _converting:
+        try:
+            with Image.open(io.BytesIO(data) if isinstance(data, bytes) else data) as im:
+                if im.width * im.height > MAX_PIXELS and (im.format != "JPEG" or im.info.get("progressive")):
+                    raise FileError("the picture is too large")
+                im.draft(None, (longest * 2, longest * 2))  # a JPEG is unpacked at a fraction of its size
+                colours = im.info.get("icc_profile") if im.mode in ("RGB", "RGBA") else None
+                out = ImageOps.exif_transpose(im)
+                if out.mode not in ("RGB", "RGBA"):
+                    out = out.convert("RGBA" if out.has_transparency_data else "RGB")
+                out.thumbnail((longest, longest), Image.Resampling.LANCZOS)
+                buffer = io.BytesIO()
+                out.save(buffer, "WEBP", quality=quality, method=4, icc_profile=colours or b"")
+                return buffer.getvalue()
+        except NOT_A_PICTURE as e:
+            raise FileError("this isn't a picture that can be read") from e
+
+
+def view(directory: Path, about: dict) -> tuple[Path, str]:
+    """What a device shows and keeps: the file and its type. The copy is made when it is first asked for."""
+    original = directory / about["checksum"]
+    if about["type"] in EVERYWHERE and max(about["width"], about["height"]) <= VIEW:
+        return original, about["type"]
+    target = directory / "view" / f"{about['checksum']}.webp"
+    if not target.is_file():
+        try:
+            data = shrink(original)
+        except FileError:
+            return original, about["type"]
+        _write(target, data)
+    return target, "image/webp"
+
+
+def _write(target: Path, data: bytes) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    part = target.parent / f".{target.name}.{new_id(6)}.part"
+    try:
+        part.write_bytes(data)
+        os.replace(part, target)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def store(conn: sqlite3.Connection, directory: Path, checksum: str, data: bytes) -> dict:
@@ -32,20 +90,14 @@ def store(conn: sqlite3.Connection, directory: Path, checksum: str, data: bytes)
         raise FileError("the checksum isn't that of the file: it was changed or cut off on the way")
     try:
         with Image.open(io.BytesIO(data)) as im:
-            kind, (width, height) = TYPES.get(im.format or ""), im.size
+            kind, (width, height) = TYPES.get(im.format or ""), measured(im)
     except NOT_A_PICTURE:
         kind = None
     if kind is None:
-        raise FileError("only JPEG, PNG, WebP and GIF pictures are stored")
+        raise FileError("only JPEG, PNG, WebP, AVIF and GIF pictures are stored")
     target = directory / checksum
     if not target.is_file():
-        directory.mkdir(parents=True, exist_ok=True)
-        part = directory / f".{checksum}.{new_id(6)}.part"
-        try:
-            part.write_bytes(data)
-            os.replace(part, target)
-        finally:
-            part.unlink(missing_ok=True)
+        _write(target, data)
     conn.execute("INSERT OR IGNORE INTO files (checksum, type, size, width, height, added) VALUES (?, ?, ?, ?, ?, ?)",
                  (checksum, kind, len(data), width, height, now()))
     return about(conn, directory, checksum)
@@ -62,11 +114,19 @@ def about(conn: sqlite3.Connection, directory: Path, checksum: str) -> dict | No
     # The file is here and the database doesn't know it: an older database was restored.
     try:
         with Image.open(path) as im:
+            width, height = measured(im)
             return {"checksum": checksum, "type": TYPES[im.format or ""], "size": path.stat().st_size,
-                    "width": im.width, "height": im.height}
+                    "width": width, "height": height}
     except (KeyError, *NOT_A_PICTURE):
         return None
 
 
 def held(directory: Path) -> list[str]:
     return sorted(p.name for p in directory.iterdir() if CHECKSUM.match(p.name)) if directory.is_dir() else []
+
+
+def sizes(conn: sqlite3.Connection, directory: Path) -> dict[str, list[int]]:
+    """Width and height of every stored picture, so that a page can leave room for one before it is there."""
+    known = {r["checksum"]: r for r in conn.execute("SELECT checksum, width, height FROM files")}
+    found = {c: known.get(c) or about(conn, directory, c) for c in held(directory)}
+    return {c: [r["width"], r["height"]] for c, r in found.items() if r}

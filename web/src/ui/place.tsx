@@ -18,6 +18,7 @@ import { Visits } from "./fields/visits";
 import { CategoryIcon } from "./icons";
 import { Fold } from "./lists";
 import { Links } from "./links";
+import { PictureField } from "./fields/picture";
 import { Hero, Pic, RatingMark, Stars, Text, unformatted, useAction } from "./pieces";
 
 type Open = (p: Place) => void;
@@ -50,7 +51,7 @@ function Glance({ lib, place }: One) {
 
 /** Out of the way as two icons. The map gets the exact position, or the name of an area. */
 function Actions({ lib, place }: One) {
-  const at = lib.at(place), above = lib.path(place).findLast((p) => lib.category(p)?.builtIn !== "group"), words = [place.name, above?.name].filter(Boolean).join(", ");
+  const at = lib.at(place), words = lib.named(place);
   return <div className="out"><a className="round lined" aria-label="Open in Google Maps" title="Open in Google Maps" href={at && !lib.isArea(place) ? googleMaps(at) : googleSearch(words)} target="_blank" rel="noreferrer"><svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={siGooglemaps.path} /></svg></a>
     {at && !lib.isArea(place) && <a className="round lined" aria-label="Directions in Google Maps" title="Directions in Google Maps" href={googleDirections(at)} target="_blank" rel="noreferrer"><Navigation size={18} /></a>}
     <a className="round lined" aria-label="Search the web" title="Search the web" href={`https://www.google.com/search?q=${encodeURIComponent(words)}`} target="_blank" rel="noreferrer"><Search size={18} /></a></div>;
@@ -131,7 +132,7 @@ export function Rejected({ lib, place }: One) {
 /** The parts that a place and an area have in common. A country can't be ticked off as visited; a park that holds places can. */
 function Body({ lib, place, links }: One & { links: Link[] }) {
   const kind = lib.category(place)?.builtIn;
-  const empty: [boolean, string, string][] = [[!place.otherNames?.length, "names", "Other names"], [!place.categoryIds?.length, "categories", "Category"], [!place.summary, "summary", "Description"], [true, "new:link", "Link"], [!place.season && !lib.season(place), "season", "Season"], [!place.duration, "duration", "How long"],
+  const empty: [boolean, string, string][] = [[!lib.cover(place), "picture", "Picture"], [!place.otherNames?.length, "names", "Other names"], [!place.categoryIds?.length, "categories", "Category"], [!place.summary, "summary", "Description"], [true, "new:link", "Link"], [!place.season && !lib.season(place), "season", "Season"], [!place.duration, "duration", "How long"],
     [!place.distanceKm, "distance", "Distance"], [!place.ascentM, "ascent", "Ascent"], [true, "new:location", place.locations?.length ? "Another location" : "Location"], [true, "new:fact", "Practical detail"], [true, "new:page", "Long text"], [!place.alsoIn?.length, "also", "Also in another area"], [kind === "country" && !place.countryCode, "country", "Country code"]];
   return <>{!lib.isArea(place) ? <Visits lib={lib} place={place} end={<Actions lib={lib} place={place} />} /> : kind !== "group" && <Actions lib={lib} place={place} />}<MyNote lib={lib} place={place} />
     <Part id="summary" label="description" empty={!place.summary} field={(close) => <TextField lib={lib} label="Description" start={place.summary ?? ""} close={close} write={(now, was) => put(place, "summary", now, was)} />}><section><h4>Description</h4><Text>{place.summary ?? ""}</Text></section></Part><Glance lib={lib} place={place} />
@@ -146,6 +147,9 @@ export function AreaAbout({ lib, area }: { lib: Library; area: Place }) {
   return <Fold id={`${area.id}:about`} title="About">{body}</Fold>;
 }
 
+/** The picture on top, which a tap opens in full size, or changes while the page is edited. */
+export const Cover = ({ lib, place }: One) => <Part id="picture" label="picture" className="hero-part" empty={!lib.cover(place)} field={(close) => <PictureField lib={lib} place={place} close={close} />}><Hero lib={lib} place={place} /></Part>;
+
 /** The name, with what else it is called. */
 export function Title({ lib, place }: One) {
   const code = place.countryCode && flag(place.countryCode), names = place.otherNames ?? [], { on } = usePage();
@@ -159,7 +163,7 @@ function NamesField({ place, close }: { place: Place; close: () => void }) {
 }
 
 export function PlacePage({ lib, place, open }: One & { open: Open }) {
-  return <Editable id={place.id} key={place.id}><article className="page place"><Hero lib={lib} place={place} /><Title lib={lib} place={place} /><Kinds lib={lib} place={place} />
+  return <Editable id={place.id} key={place.id}><article className="page place"><Cover lib={lib} place={place} /><Title lib={lib} place={place} /><Kinds lib={lib} place={place} />
     <div className="place-body"><Proposal lib={lib} place={place} /><Rejected lib={lib} place={place} /><Asks lib={lib} place={place} /><Body lib={lib} place={place} links={lib.linksOf(place.id)} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} /><Ending lib={lib} place={place} /></div></article></Editable>;
 }
 export const areaLine = (lib: Library, p: Place) => { const n = lib.below(p.id).length, v = lib.visitedBelow(p); return `${count(n)}${v ? `, ${v} visited` : ""}`; };

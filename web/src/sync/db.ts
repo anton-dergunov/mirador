@@ -1,22 +1,24 @@
-// This device's storage: the records, the changes that wait, and a few facts about both.
+// This device's storage: the records, the changes that wait, the pictures that wait with them, and a few facts.
 //
 // - What belongs together is written in one transaction, so that a crash leaves all of it or nothing.
 // - After a long sleep, IndexedDB on an iPhone can leave a request unanswered for ever. So every call has a time
 //   limit; then the database is opened again and the call repeated once. All writes may safely happen twice.
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { Change, Meta, Rec } from "./types";
+import type { Change, Meta, Rec, Waiting } from "./types";
 
 interface Row { collection: string; record: Rec }
 interface Schema extends DBSchema {
   records: { key: string; value: Row };
   queue: { key: string; value: Change };
   meta: { key: string; value: unknown };
+  /** Pictures added on this device that the server doesn't have yet, by checksum. */
+  files: { key: string; value: Waiting };
 }
 export interface Contents { records: Row[]; queue: Change[]; meta: Meta }
 export interface Write {
   /** Forget all records first. */
   clear?: boolean;
-  records?: Row[]; queue?: Change[]; drop?: string[]; meta?: Partial<Meta>;
+  records?: Row[]; queue?: Change[]; drop?: string[]; meta?: Partial<Meta>; files?: Waiting[];
 }
 
 export class StorageError extends Error {}
@@ -27,8 +29,11 @@ export class Db {
 
   private open() {
     if (!this.handle) {
-      const opening = openDB<Schema>(this.name, 1, {
-        upgrade(db) { db.createObjectStore("records"); db.createObjectStore("queue", { keyPath: "id" }); db.createObjectStore("meta"); },
+      const opening = openDB<Schema>(this.name, 2, {
+        upgrade(db, from) {
+          if (from < 1) { db.createObjectStore("records"); db.createObjectStore("queue", { keyPath: "id" }); db.createObjectStore("meta"); }
+          if (from < 2) db.createObjectStore("files", { keyPath: "checksum" });
+        },
         blocking: () => this.forget(),
         terminated: () => { this.handle = undefined; },
       });
@@ -65,8 +70,8 @@ export class Db {
 
   /** All of it or nothing. With `only`, nothing is written unless the stored facts are still as expected. */
   write(w: Write, only?: (meta: Pick<Meta, "datasetId" | "cursor">) => boolean): Promise<boolean> {
-    return this.guarded((w.records?.length ?? 0) > 200 ? this.limits.large : this.limits.write, async (db) => {
-      const t = db.transaction(["records", "queue", "meta"], "readwrite"), records = t.objectStore("records"), queue = t.objectStore("queue"), meta = t.objectStore("meta");
+    return this.guarded((w.records?.length ?? 0) > 200 || w.files?.length ? this.limits.large : this.limits.write, async (db) => {
+      const t = db.transaction(["records", "queue", "meta", "files"], "readwrite"), records = t.objectStore("records"), queue = t.objectStore("queue"), meta = t.objectStore("meta");
       if (only) {
         const [datasetId, cursor] = await Promise.all([meta.get("datasetId"), meta.get("cursor")]);
         if (!only({ datasetId: datasetId as string | undefined, cursor: (cursor as number | undefined) ?? 0 })) { await t.done; return false; }
@@ -76,6 +81,7 @@ export class Db {
         if (w.clear) jobs.push(records.clear());
         for (const r of w.records ?? []) jobs.push(records.put(r, `${r.collection}/${r.record.id}`));
         for (const c of w.queue ?? []) jobs.push(queue.put(c));
+        for (const f of w.files ?? []) jobs.push(t.objectStore("files").put(f));
         for (const id of w.drop ?? []) jobs.push(queue.delete(id));
         for (const [k, v] of Object.entries(w.meta ?? {})) jobs.push(v === undefined ? meta.delete(k) : meta.put(v, k));
         await Promise.all([...jobs, t.done]);
@@ -88,4 +94,9 @@ export class Db {
       }
     });
   }
+
+  /** The pictures that wait, one at a time, because each may be large. */
+  waitingFiles = () => this.guarded(this.limits.read, (db) => db.getAllKeys("files"));
+  waitingFile = (checksum: string) => this.guarded(this.limits.large, (db) => db.get("files", checksum));
+  dropFile = (checksum: string) => this.guarded(this.limits.write, (db) => db.delete("files", checksum));
 }

@@ -20,6 +20,8 @@ class Settings:
     protomaps_key: str | None = None  # for the online map; handed to signed-in devices (D61)
     map_source: str | None = None  # a local world file in place of OpenFreeMap's, and of Mapterhorn's: for tests
     height_source: str | None = None
+    picture_source: Path | None = None  # a folder of pictures in place of the internet: for tests
+    contact: str | None = None  # how Wikimedia can reach the owner; told to no one else. Without it, few questions are allowed
     daily_at: str = "03:00"
     jobs: bool = True  # snapshots at start and daily, and the nightly backup
     version: str = "dev"
@@ -45,6 +47,8 @@ class Settings:
             protomaps_key=env.get("MIRADOR_PROTOMAPS_KEY") or None,
             map_source=env.get("MIRADOR_MAP_SOURCE") or None,
             height_source=env.get("MIRADOR_HEIGHT_SOURCE") or None,
+            picture_source=Path(env["MIRADOR_PICTURE_SOURCE"]) if env.get("MIRADOR_PICTURE_SOURCE") else None,
+            contact=env.get("MIRADOR_CONTACT") or None,
             daily_at=env.get("MIRADOR_DAILY_AT") or "03:00",
             jobs=(env.get("MIRADOR_JOBS") or "on") != "off",
             version=env.get("MIRADOR_VERSION") or "dev",

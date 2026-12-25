@@ -22,4 +22,4 @@ What happens to the old notes once all is checked. Until then they stay untouche
 
 ## Known from session 03
 
-Many of the vault's pictures are small: 195 of 349 files are under 400 pixels on their longer side, because the old script shrank them. That is enough for a list, but blurred as a cover on the tablet. Import them as they are; larger ones are a matter for session 10.
+Many of the vault's pictures are small: 195 of 349 files are under 400 pixels on their longer side, because the old script shrank them. That is enough for a list, but blurred as a cover on the tablet. Import them as they are; larger ones are offered in the app: Settings → Pictures (D84).

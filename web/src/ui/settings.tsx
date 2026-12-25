@@ -1,7 +1,7 @@
 // Settings, and everything about sync that somebody may want to know or has to decide.
 import { useEffect, useState } from "react";
 import { engine, replica, useStatus, useWaiting } from "../app";
-import { count } from "../core/format";
+import { count, megabytes } from "../core/format";
 import type { Library } from "../core/library";
 import { go } from "../core/nav";
 import { canUse, serviceIds, services, usable, useOnlineMap } from "../core/online-map";
@@ -13,6 +13,7 @@ import type { Everything } from "../sync/server";
 import { Section, useAction } from "./pieces";
 import { Ask } from "./asks";
 import { StoredMaps } from "./maps";
+import { album, pictureBytes, useAlbum } from "../offline/pictures";
 import { SignInForm } from "./signin";
 import { recordName, when } from "./words";
 
@@ -57,6 +58,14 @@ function MapSettings() {
     <h4>My countries on the globe</h4><p className="quiet">The first page can colour the countries of the collection.</p>
     <div className="seg" role="group" aria-label="My countries on the globe">{([[true, "Tinted"], [false, "Off"]] as const).map(([on, name]) => <button key={name} aria-pressed={tint === on} onClick={() => setPref("tint", on)}>{name}</button>)}</div></Section>;
 }
+/** The pictures on this device, and the two rounds of choosing. */
+function Pictures({ lib }: { lib: Library }) {
+  const { held, wanted, sending, refused, busy } = useAlbum(), [bytes, setBytes] = useState<number>(), none = lib.withoutPicture().length, small = lib.smallPictures(album.size).length;
+  useEffect(() => { let mine = true; void pictureBytes().then((n) => { if (mine) setBytes(n); }, () => {}); return () => { mine = false; }; }, [held, busy]);
+  return <Section title="Pictures"><p role="status">{held === wanted ? `All ${wanted}` : `${held} of ${wanted}`} on this device{bytes ? `, ${megabytes(bytes)}` : ""}.{held < wanted && (busy ? " The others are being fetched." : " The others come when the server can be reached.")}{sending > 0 && ` ${sending === 1 ? "One waits" : `${sending} wait`} to be sent.`}</p>
+    {refused.map((why, i) => <p key={i} className="problem">The server didn't take a picture: {why}. It is only on this device.</p>)}
+    {(none > 0 || small > 0) && <div className="actions">{none > 0 && <button className="btn" onClick={() => go({ view: "pictures" })}>Choose for {count(none)} without one</button>}{small > 0 && <button className="btn" onClick={() => go({ view: "small-pictures" })}>Look for larger ones ({small})</button>}</div>}</Section>;
+}
 export function SettingsPage({ lib }: { lib: Library }) {
   const status = useStatus(), waiting = useWaiting(0), ready = useUpdateReady(), { theme, marks } = usePrefs(), refused = replica.refused(), { busy, run, problem } = useAction(), { meta } = replica;
   const state = { idle: `In step with the server${meta.lastSync ? `, ${when(meta.lastSync)}` : ""}.`, syncing: "Syncing…", offline: `The server can't be reached. Everything works, and changes are sent when it is back.${meta.lastSync ? ` Last synced ${when(meta.lastSync)}.` : ""}`,
@@ -72,7 +81,7 @@ export function SettingsPage({ lib }: { lib: Library }) {
     <Section title="Sync"><p>{state}</p>
       {waiting.length > 0 && <><h4>Waiting to be sent ({waiting.length})</h4><ul className="changes">{waiting.slice(-50).reverse().map((c) => <li key={c.id}>{c.message}<small>{when(c.at)}</small></li>)}</ul></>}
       {["idle", "syncing", "offline"].includes(status.state) && <div className="actions"><button className="btn" disabled={status.state === "syncing"} onClick={() => void engine.syncNow()}>Sync now</button></div>}</Section>
-    <MapSettings /><StoredMaps />
+    <Pictures lib={lib} /><MapSettings /><StoredMaps />
     <Section title="Look"><div className="seg" role="group" aria-label="Look">{themes.map(([id, name]) => <button key={id} aria-pressed={theme === id} onClick={() => setPref("theme", id)}>{name}</button>)}</div></Section>
     <Section title="Edit marks"><p className="quiet">How the parts that can be changed are marked while editing. Two ways to compare; one of them will go.{theme === "contrast" && " E-ink always has the outline."}</p>
       <div className="seg" role="group" aria-label="Edit marks">{marking.map(([id, name]) => <button key={id} aria-pressed={marks === id} onClick={() => setPref("marks", id)}>{name}</button>)}</div></Section>

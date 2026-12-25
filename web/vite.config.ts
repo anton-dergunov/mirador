@@ -26,7 +26,7 @@ export default defineConfig({
     },
     workbox: { globPatterns: ["**/*.{html,js,css,svg,png,woff2,webmanifest}", "assets/countries-*.json"], maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // the borders are 2.3 MB
       navigateFallbackDenylist: [/^\/api\//, /^\/health/], cleanupOutdatedCaches: true,
-      // A picture that was seen once stays on the device. Its address never changes its meaning.
-      runtimeCaching: [{ urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/api/files/"), handler: "CacheFirst", options: { cacheName: "pictures", cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 5000, purgeOnQuotaError: true } } }] },
+      // The app keeps every picture in this cache (src/offline/pictures.ts). An address never changes its meaning.
+      runtimeCaching: [{ urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/api\/files\/[0-9a-f]+\/view$/.test(url.pathname), handler: "CacheFirst", options: { cacheName: "views", cacheableResponse: { statuses: [200] }, matchOptions: { ignoreVary: true } } }] },
   })],
 });

@@ -42,7 +42,7 @@ One SQLite file. The records are in one generic table; the rest is only on the s
 | `changes` | every change: id, time, author, message, revision, and which change it undoes |
 | `change_fields` | per change: collection, record, field, value before, value after |
 | `dataset` | the dataset's id, the revision counter, the schema version |
-| `files` | checksum, type, size, dimensions of each picture |
+| `files` | checksum, type, size, dimensions of each picture, as one sees it (phones store some turned) |
 | `devices` | name, kind (`app` or `cli`), the token's hash, last seen, revoked |
 | `pairing_codes` | a code's hash, its device, when it expires |
 | `meta` | the last backup's outcome, the day of the last daily snapshot, what a restore came from |
@@ -131,10 +131,12 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 
 ## Files
 
-- **Pictures and GPX files** are stored by their checksum, so the same file is stored once and never changes. A record names the file; the file travels separately, and may arrive later. Pictures work since session 08: `PUT` and `GET /api/files/CHECKSUM` (JPEG, PNG, WebP, GIF, up to 40 MB). The bytes are kept as they came. GPX files come in session 12.
-- **For now the app loads the original**, and keeps each picture that was seen once. The two points below are session 10.
-- **Pictures:** the server keeps the full size and makes smaller ones. Each device downloads the size that suits its screen for all pictures, so that they are there offline (R35). The full size is fetched when wanted.
-- **A picture added offline** waits on the device with its record.
+- **Pictures and GPX files** are stored by their checksum, so the same file is stored once and never changes. A record names the file; the file travels separately, and may arrive later. Pictures work since session 08: `PUT` and `GET /api/files/CHECKSUM` (JPEG, PNG, WebP, AVIF, GIF, up to 40 MB). The bytes are kept as they came. GPX files come in session 12.
+- **Every device keeps every picture** (R35) in one size, at most 800 pixels on the longer side (D82): `GET /api/files/CHECKSUM/view`. That is the picture itself when it is small enough, and otherwise a WebP copy, made when first asked for and kept in `files/view/`, which is in no backup. The full size is fetched when wanted. `src/offline/album.ts` downloads four at a time after a sync, goes on after an interruption, and removes what no record names any more, but only once everything else is there. The service worker answers from the same cache.
+- **A picture added on a device** is stored in the same transaction as its record, and sent after the sync, so that text never waits for it. Until the server has it, the page shows the device's own bytes; another device shows the icon and asks again later. A picture that the server refuses stays on the device, and Settings says so.
+- **Finding pictures** is done by the server (`src/mirador/pictures.py`), because the sources don't allow a browser to ask, and the content policy stays closed. It asks the place's own site (`og:image`), Wikipedia, Wikimedia Commons and Bing at the same time. After 4 seconds it shows what came; what is late comes with "More", and a source that failed is named. Wikimedia is asked one question at a time, and after a refusal is left alone for as long as it says. It learns how to reach the owner if `MIRADOR_CONTACT` is set; no other site does. Previews go through the server too. What was found is only in memory.
+- **What is chosen** is fetched, made a WebP of at most 800 pixels, and stored; its page and author go into the record. If a site doesn't hand out the picture, the search's own copy is taken.
+- **Addresses from strangers' pages are not trusted.** The server stands in a private network, so it connects only to public addresses, on the ordinary ports, and checks again at every redirect. It connects to the very address that was checked. Size and time are limited, and one picture is converted at a time, because the container has 512 MB.
 - **Map areas** aren't records and don't sync (`src/mirador/maps.py`). The server cuts a box out of OpenFreeMap's world file (zoom 7 to 14) and out of Mapterhorn's heights (5 to 12) with [`pmtiles extract`](https://docs.protomaps.com/pmtiles/cli), which reads only the parts it needs. The world overview (zoom 0 to 6) is one more area. One cut runs at a time, in a thread of its own; one that a restart broke off starts again. An area holds at most 2 GB, and 1 GB of the disk stays free.
 - **The files** lie in `ROOT/maps/` with one JSON file per area, and in no backup, because they can always be cut again. The date of the build is part of the name, so pieces of two builds never mix. The device downloads pieces of 4 MB, each with its checksum, and an interrupted download goes on after the last good one.
 
@@ -150,8 +152,8 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 | `src/ui/` | the screens. `shell.tsx` decides what the text shows, and gives the map the same places |
 | `src/ui/fields/` | editing in place: `part.tsx` (a part that opens), `draft.tsx` (what is typed and not saved yet), and the fields themselves |
 | `src/map/` | the pins (`MapView.tsx`), the choice of the map under them (`base.ts`), the two styles (`styles/`) and the hills they share (`hills.ts`); where each tile comes from (`tiles.ts`, wired up in `sources.ts`), and a worker for the height lines. Loaded after the text, and stored for offline use like the rest of the app |
-| `src/offline/` | the maps on the device: which areas are kept (`keeper.ts`), their files and the worker that downloads them (`disk.ts`, `download.worker.ts`), what was seen online, styles and icons (`store.ts`, `fixed.ts`) |
-| `src/lookup/` | finding places on the internet: `index.ts` is what the app knows, `photon.ts` the service behind it |
+| `src/offline/` | the maps on the device: which areas are kept (`keeper.ts`), their files and the worker that downloads them (`disk.ts`, `download.worker.ts`), what was seen online, styles and icons (`store.ts`, `fixed.ts`); and the pictures (`album.ts`, wired up in `pictures.ts`) |
+| `src/lookup/` | finding places on the internet: `index.ts` is what the app knows, `photon.ts` the service behind it; `pictures.ts` asks the server for pictures |
 | `src/pwa.ts` | installing and updating |
 
 - **`bin/mirador deploy` builds it on the laptop** and ships the files, so neither the server nor the image needs Node (D34). FastAPI serves them: hashed files are cached for good, `index.html` and the service worker never. A content security policy allows only the app's own files, and data from the map services (OpenFreeMap, Protomaps, Mapterhorn) and the search (Photon). Workers come only from the app's own files. Inline styles are allowed, because the text editor (CodeMirror) needs them; inline scripts aren't (D40). The policy is in `src/mirador/policy.txt`, which the build reads too: a worker obeys the policy that came with its own file, and devices keep that file, so its name carries a checksum of the policy and changes with it (D63).
@@ -182,7 +184,7 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 - **Updates wait for a tap.** A new version downloads quietly, looked for when the app comes to the front and every hour.
 - **Being offline is not an error.** The Settings button shows a small number when changes have waited for more than four seconds, and a dot when something needs an answer.
 
-**Tests:** `npm test` runs the app's own sync code on several simulated devices against the real server, with random edits, lost answers and time offline, and checks that all devices end up equal and that every text ever typed can still be found. `npm run e2e` uses the built app in Chromium and WebKit, browses and edits on several sizes of screen, and saves pictures of every screen on every size of device in the three themes. The map services and the search are played by the tests, which never ask the real ones.
+**Tests:** `npm test` runs the app's own sync code on several simulated devices against the real server, with random edits, lost answers and time offline, and checks that all devices end up equal and that every text ever typed can still be found. `npm run e2e` uses the built app in Chromium and WebKit, browses and edits on several sizes of screen, and saves pictures of every screen on every size of device in the three themes. The map services and the searches are played by the tests, which never ask the real ones; pictures come from a folder (`MIRADOR_PICTURE_SOURCE`).
 
 ## Command line and agents
 

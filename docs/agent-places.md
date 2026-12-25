@@ -95,4 +95,4 @@ They wait in the app under "Proposed", and are in no list, count or search until
 
 ## Pictures
 
-`bin/mirador upload FILE` stores a picture and prints its checksum. A `pictures` record with that checksum as `file` and a `placeId` shows it on the place. Pictures already in the collection were chosen by the owner: never replace one without asking.
+`bin/mirador upload FILE` stores a picture and prints its checksum. A `pictures` record with that checksum as `file` and a `placeId` shows it on the place. Pictures already in the collection were chosen by the owner: never replace one without asking. `noPicture: true` on a place means that the owner wants none there: don't add one. Large pictures aren't needed, because devices show at most 800 pixels.

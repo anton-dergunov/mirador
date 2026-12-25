@@ -140,6 +140,7 @@ class Place(Record):
     ascentM: float | None = Field(None, ge=0)
     facts: dict[str, Fact] = {}
     countryCode: Annotated[str, Field(pattern="^[A-Z]{2}$")] | None = None
+    noPicture: bool | None = None  # the owner decided that it has none, so it isn't asked for again
     position: float = 0
     alsoPositions: dict[Id, float] = {}  # its position in each area of alsoIn
 
@@ -203,6 +204,7 @@ class Picture(PlaceVisitOrTrip):
     caption: str | None = None
     source: str | None = None
     credit: str | None = None
+    keepSmall: bool | None = None  # a small one that the owner looked at again and kept
 
 
 class Route(PlaceVisitOrTrip):

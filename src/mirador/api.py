@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -18,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from . import apply as changes_mod
-from . import auth, db, files, importing, jobs, maps, snapshots, sync
+from . import auth, db, files, importing, jobs, maps, pictures, snapshots, sync
 from .apply import Refused
 from .config import Settings
 from .models import SCHEMA_VERSION, TYPES
@@ -84,6 +85,24 @@ class AreaIn(BoxIn):
     name: str = Field(max_length=200)
 
 
+class LinkIn(BaseModel):
+    url: str = Field(max_length=2000)
+    kind: str | None = None
+
+
+class LookIn(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+    links: list[LinkIn] = Field([], max_length=20)
+    at: tuple[float, float] | None = None  # latitude, longitude
+    round: int = Field(0, ge=0, le=12)
+    like: str | None = None  # the checksum of the picture that is there: the same photo in a better size comes first
+
+
+class TakeIn(BaseModel):
+    id: str | None = None  # one of those found
+    url: str | None = Field(None, max_length=4000)  # or an address of a picture, or of a page that names one
+
+
 def device(request: Request) -> dict:
     """The device a request comes from, by its token (header or cookie)."""
     header = request.headers.get("authorization", "")
@@ -104,6 +123,7 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     lock = threading.RLock()
     timetable = jobs.Jobs(conn, lock, settings)
     areas = maps.Maps(settings.maps, settings.map_source, settings.height_source)
+    finder = pictures.Pictures(settings.picture_source, contact=settings.contact)
     pair_failures: list[float] = []
 
     @asynccontextmanager
@@ -114,12 +134,13 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
         yield
         timetable.stop()
         areas.stop()
+        finder.stop()
 
     app = FastAPI(title="Mirador", version=settings.version, lifespan=lifespan, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)
     app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)  # the highest takes ten times as long for the borders, and saves little
     app.state.conn, app.state.lock, app.state.settings, app.state.jobs = conn, lock, settings, timetable
-    app.state.maps = areas
+    app.state.maps, app.state.pictures = areas, finder
 
     @app.exception_handler(Refused)
     async def refused(_: Request, e: Refused):
@@ -128,6 +149,14 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     @app.exception_handler(maps.MapError)
     async def no_map(_: Request, e: maps.MapError):
         return JSONResponse({"message": str(e)}, status_code=e.status)
+
+    @app.exception_handler(pictures.PictureError)
+    async def no_picture(_: Request, e: pictures.PictureError):
+        return JSONResponse({"message": str(e)}, status_code=e.status)
+
+    @app.exception_handler(files.FileError)
+    async def no_file(_: Request, e: files.FileError):
+        return JSONResponse({"message": str(e)}, status_code=422)
 
     @app.exception_handler(sync.Mismatch)
     async def mismatch(_: Request, e: sync.Mismatch):
@@ -270,8 +299,11 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     # --- pictures ------------------------------------------------------------------------------------------
 
     @app.get("/api/files")
-    def list_files(_: Device):
-        return files.held(settings.files)
+    def list_files(_: Device, sizes: bool = False):
+        if not sizes:
+            return files.held(settings.files)
+        with lock:
+            return files.sizes(conn, settings.files)
 
     @app.put("/api/files/{checksum}")
     async def put_file(_: Device, checksum: str, request: Request):
@@ -289,16 +321,47 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
         except files.FileError as e:
             raise HTTPException(400, str(e)) from None
 
-    @app.get("/api/files/{checksum}")
-    def get_file(_: Device, checksum: str):
+    def stored(checksum: str) -> dict:
         with lock:
             f = files.about(conn, settings.files, checksum)
         if f is None:
             raise HTTPException(404, "no such picture")
+        return f
+
+    def picture(path: Path, kind: str) -> FileResponse:
         # The name says what is in it, so it is never asked for again. It is compressed already.
-        return FileResponse(settings.files / checksum, media_type=f["type"], headers={
+        return FileResponse(path, media_type=kind, headers={
             "Cache-Control": "private, max-age=31536000, immutable", "Content-Encoding": "identity",
             "Content-Security-Policy": "default-src 'none'", "X-Content-Type-Options": "nosniff"})
+
+    @app.get("/api/files/{checksum}")
+    def get_file(_: Device, checksum: str):
+        return picture(settings.files / checksum, stored(checksum)["type"])
+
+    @app.get("/api/files/{checksum}/view")
+    def view_file(_: Device, checksum: str):
+        """The size that devices show and keep (D82)."""
+        return picture(*files.view(settings.files, stored(checksum)))
+
+    @app.post("/api/pictures/search")
+    def look_for_pictures(_: Device, body: LookIn):
+        like = settings.files / body.like if body.like and files.CHECKSUM.match(body.like) else None
+        return finder.search(pictures.Asked(body.text, [(x.url, x.kind) for x in body.links], body.at, body.round), like)
+
+    @app.get("/api/pictures/preview/{id}")
+    def preview_picture(_: Device, id: str):
+        data, kind = finder.preview(id)
+        return Response(data, media_type=kind, headers={
+            "Cache-Control": "private, max-age=3600", "Content-Encoding": "identity",
+            "Content-Security-Policy": "default-src 'none'", "X-Content-Type-Options": "nosniff"})
+
+    @app.post("/api/pictures/take")
+    def take_picture(_: Device, body: TakeIn):
+        """Stores the chosen picture. The record that names it is made by the app, like any edit."""
+        got = finder.take(body.id, body.url)
+        data = got.pop("data")
+        with lock:
+            return {**files.store(conn, settings.files, hashlib.sha256(data).hexdigest(), data), **got}
 
     # --- map areas -----------------------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 // The lists: all countries, what is in one area, what a search found, what is on, and the trips.
-import { CalendarDays, CircleSlash, Lightbulb, LocateFixed, Plus } from "lucide-react";
+import { CalendarDays, CircleSlash, Images, Lightbulb, LocateFixed, Plus } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { continentOf } from "../core/continents";
 import { allOpen, allShut } from "../core/fold";
@@ -15,8 +15,7 @@ import { carry } from "./carrying";
 import { FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
 import { Links } from "./links";
 import { Editable, usePage } from "./fields/part";
-import { AreaAbout, areaLine, Ending, Kinds, Proposal, Title, TripRow } from "./place";
-import { Hero } from "./pieces";
+import { AreaAbout, areaLine, Cover, Ending, Kinds, Proposal, Title, TripRow } from "./place";
 import { inTurn, Row, size, Tree, type Node } from "./tree";
 
 export const pathLine = (lib: Library, p: Place) => lib.path(p).map((x) => x.name).join(" › ");
@@ -54,10 +53,10 @@ export function PlacesPage({ lib, area, list, found, open, last }: Props) {
         {!top.length && <p className="quiet">No places yet.</p>}<TurnedDown lib={lib} /></>}</div>;
   }
   const trips = lib.tripsOf(area);
-  return <Editable id={area.id} key={area.id}><div className="page"><Hero lib={lib} place={area} /><Title lib={lib} place={area} /><AreaKinds lib={lib} area={area} /><p className="under">{areaLine(lib, area)}</p>
+  return <Editable id={area.id} key={area.id}><div className="page"><Cover lib={lib} place={area} /><Title lib={lib} place={area} /><AreaKinds lib={lib} area={area} /><p className="under">{areaLine(lib, area)}</p>
     <Proposal lib={lib} place={area} /><Asks lib={lib} place={area} />
     {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section>}
-    <AreaAbout lib={lib} area={area} /><Proposals lib={lib} area={area} />{above}{note}<Listed {...tree} list={list} area={area} />
+    <Lacking lib={lib} area={area} /><AreaAbout lib={lib} area={area} /><Proposals lib={lib} area={area} />{above}{note}<Listed {...tree} list={list} area={area} />
     {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Ending lib={lib} place={area} /></div></Editable>;
 }
 /** The list of an area. While the area is edited, its own entries can be put in order. */
@@ -66,6 +65,9 @@ function Listed({ area, ...tree }: { area: Place } & Omit<Parameters<typeof Tree
 export const InViewPage = ({ lib, list, open, last }: { lib: Library; list: Place[]; open: (p: Place) => void; last?: string }) => <div className="page in-view"><h1>On the map</h1>
   <p className="under">{list.length ? `${count(list.length)} in view. The list follows the map.` : "Nothing of this list is in view. Move the map, or show all again."}</p>
   <div className="rows found">{list.map((p) => <Row key={p.id} lib={lib} place={p} open={open} last={last} line={pathLine(lib, p) || lib.category(p)?.name} />)}</div></div>;
+
+/** While an area is edited, the way to choosing pictures for everything in it. */
+function Lacking({ lib, area }: { lib: Library; area: Place }) { const { on } = usePage(), n = on ? lib.withoutPicture(area).length : 0; return n ? <button className="quiet-btn" onClick={() => go({ view: "pictures", area: area.id })}><Images size={17} />{count(n)} here without a picture</button> : null; }
 
 /** That a country is a country needn't be said, unless it is to be changed. */
 function AreaKinds({ lib, area }: { lib: Library; area: Place }) { const { on, opened } = usePage(); return !lib.isArea(area) || on || opened.includes("categories") ? <Kinds lib={lib} place={area} /> : null; }

@@ -1,8 +1,8 @@
 // What can be changed, as operations. Only fields that really changed are sent, each with the value seen before.
 import { positionIn, type Library } from "../core/library";
-import type { Category, Link, Place, Visit } from "../model.gen";
+import type { Category, Link, Picture, Place, Visit } from "../model.gen";
 import type { Replica } from "./replica";
-import { newId, same, settingId, type Edit, type Name, type Op, type Rec } from "./types";
+import { newId, same, settingId, type Edit, type Name, type Op, type Rec, type Waiting } from "./types";
 
 export function changed(now: Rec, values: Record<string, unknown>): Record<string, Edit> {
   return Object.fromEntries(Object.entries(values).filter(([k, v]) => !same(now[k], v)).map(([k, v]) => [k, { old: now[k] ?? null, new: v ?? null }]));
@@ -11,7 +11,7 @@ const label: Record<string, string> = {
   name: "name", otherNames: "other names", parentId: "area", alsoIn: "other areas", categoryIds: "categories", state: "state", stateReason: "reason", summary: "description",
   note: "note", rating: "rating", locations: "location", border: "border", season: "season", duration: "how long it takes", distanceKm: "distance", ascentM: "ascent", facts: "practical details",
   countryCode: "country code", position: "order", alsoPositions: "order", group: "group", icon: "icon", date: "date", areaIds: "areas", outcome: "outcome", text: "text", url: "address", title: "title", body: "text", kind: "kind", value: "value",
-  placeId: "place", tripId: "trip", visitId: "visit", caption: "caption", time: "time", timeEnd: "end", day: "day", dayEnd: "last day", nights: "nights", done: "done", ifTime: "if there is time",
+  placeId: "place", tripId: "trip", visitId: "visit", caption: "caption", noPicture: "no picture", keepSmall: "picture kept", file: "picture", credit: "credit", source: "source", time: "time", timeEnd: "end", day: "day", dayEnd: "last day", nights: "nights", done: "done", ifTime: "if there is time",
 };
 export const fieldName = (path: string) => { const [f, key] = path.split("."); return key ?? label[f] ?? f; };
 
@@ -119,6 +119,18 @@ export function removeOps(replica: Replica, collection: Name, id: string): Op[] 
 }
 export const removePlace = (replica: Replica, p: Place) => replica.commit(`${p.name}: deleted`, removeOps(replica, "places", p.id));
 export const insideCount = (replica: Replica, id: string) => inside(replica.data().places as unknown as Rec[], id).length;
+
+const removed = (replica: Replica, list: Picture[]) => list.flatMap((x) => removeOps(replica, "pictures", x.id));
+const without = (p: Place, value: true | null): Op[] => ((p.noPicture ?? null) === value ? [] : [{ op: "update", collection: "places", id: p.id, fields: { noPicture: { old: p.noPicture ?? null, new: value } } }]);
+/** Gives a place its picture. The one from before goes and a new record comes, so that two devices that choose at the same time
+ *  never lead to a question. `file` is there when it was added on this device and the server doesn't have it yet. */
+export function choosePicture(replica: Replica, lib: Library, p: Place, chosen: Pick<Picture, "file" | "source" | "credit">, file?: Waiting) {
+  const now = lib.picturesOf(p); if (now[0]?.file === chosen.file) return Promise.resolve(undefined);
+  return replica.commit(`${p.name}: picture`, [...removed(replica, now), { op: "create", collection: "pictures", id: newId(), fields: { placeId: p.id, file: chosen.file, ...(chosen.source && { source: chosen.source }), ...(chosen.credit && { credit: chosen.credit }), position: 1 } }, ...without(p, null)], file);
+}
+/** It has none, on purpose: it isn't asked for again. */
+export const noPicture = (replica: Replica, lib: Library, p: Place) => replica.commit(`${p.name}: no picture`, [...removed(replica, lib.picturesOf(p)), ...without(p, true)]);
+export const keepSmall = (replica: Replica, p: Place, picture: Picture) => editRecord(replica, "pictures", picture.id, { keepSmall: true }, p.name);
 
 /** A single visit that says nothing but "I was there". Only such a one may go with one tap. */
 export const onlyVisited = (list: Visit[]) => list.length === 1 && !list[0].date && !list[0].note && !list[0].tripId;

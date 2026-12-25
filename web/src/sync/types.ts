@@ -21,6 +21,9 @@ export interface Refusal { code: string; reason: string; record?: string }
 /** One edit, waiting to be sent. The id makes it safe to send twice. */
 export interface Change { id: string; seq: number; at: string; message: string; ops: Op[]; refused?: Refusal }
 
+/** A picture that was added here, until the server has it. Its bytes are as they came. */
+export interface Waiting { checksum: string; data: ArrayBuffer; type: string; width: number; height: number; at: number }
+
 export interface Restored { datasetId: string; revision: number; at?: string }
 export interface Meta {
   token?: string; device?: string;

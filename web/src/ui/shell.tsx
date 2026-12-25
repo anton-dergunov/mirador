@@ -24,6 +24,7 @@ import { KeepBar, startKeeping, type Keeping } from "./keep";
 import { keeper } from "../offline";
 import { useKept } from "../offline/keeper";
 import { CategoriesPage } from "./categories";
+import { PicturesPage } from "./pictures";
 import { PlacePage } from "./place";
 import { looksAt, movePin, spotOf, stopPlacing, usePicked, usePlacing, type At } from "./picking";
 import { Add, InViewPage, PlacesPage, ProgrammesPage, ProposedPage, RejectedPage, TripsPage, type Found } from "./places";
@@ -119,9 +120,9 @@ export function Shell() {
   const select = (id: string) => { if (tab === "trips" && !trip) return go({ view: "trips", trip: id }); const p = lib.places.get(id); if (p) open(p); };
 
   const above = area && !place ? lib.parent(area) : area;
-  const up: Partial<Where> = view === "categories" ? { view: "settings" } : near ? (centre ? { place: centre.id } : {}) : place?.state === "rejected" ? { view: "rejected" } : (place ?? area)?.state === "proposed" && view === "home" ? { view: "proposed" } : view === "add" ? { area: w.area, place: w.place } : view === "programmes" || view === "proposed" ? { area: w.area } : view === "home" && above ? { area: above.id } : {};
+  const up: Partial<Where> = view === "categories" || view === "small-pictures" || (view === "pictures" && !w.area) ? { view: "settings" } : view === "pictures" ? { area: w.area } : near ? (centre ? { place: centre.id } : {}) : place?.state === "rejected" ? { view: "rejected" } : (place ?? area)?.state === "proposed" && view === "home" ? { view: "proposed" } : view === "add" ? { area: w.area, place: w.place } : view === "programmes" || view === "proposed" ? { area: w.area } : view === "home" && above ? { area: above.id } : {};
   const top = tab === "trips" || (view === "home" && !w.area && !w.place), path = view !== "home" && view !== "programmes" && view !== "proposed" ? [] : place ? lib.path(place) : area ? (view === "programmes" || view === "proposed" ? [...lib.path(area), area] : lib.path(area)) : [];
-  const page = view === "settings" ? <SettingsPage lib={lib} /> : view === "categories" ? <CategoriesPage lib={lib} /> : view === "question" ? <QuestionPage lib={lib} id={w.question ?? ""} key={w.question} />
+  const page = view === "settings" ? <SettingsPage lib={lib} /> : view === "categories" ? <CategoriesPage lib={lib} /> : view === "pictures" || view === "small-pictures" ? <PicturesPage lib={lib} area={area} small={view === "small-pictures"} key={view} /> : view === "question" ? <QuestionPage lib={lib} id={w.question ?? ""} key={w.question} />
     : tab === "trips" ? <TripsPage lib={lib} chosen={trip} /> : gone ? <div className="page"><p className="quiet">This place isn't there any more.</p></div>
     : near ? <NearPage lib={lib} centre={centre} list={following ? nearby.filter((x) => inside(lib.at(x.place), following)) : nearby} open={open} last={lastOpened} />
     : following ? <InViewPage lib={lib} list={onMap.filter((p) => p !== (place ?? area) && inside(lib.at(p), following))} open={open} last={lastOpened} />
@@ -137,7 +138,7 @@ export function Shell() {
     way = wide ? "wide" : "narrow", split = track(way, prefs.split[way]), unplaced = browsing && place && !lib.at(place) && !picked ? place : undefined, leaf = !!place && browsing, keep = leaf ? undefined : tab === "trips" ? "trips" : step;
   return <div className={`shell ${way} ${withMap ? "with-map" : ""} ${placing || keeping ? "placing" : ""}`} style={{ "--split": split } as CSSProperties}>
     <header className="top"><nav className="tabs" aria-label="Main">
-      <button aria-current={tab === "places" && !["settings", "question", "categories"].includes(view) ? "page" : undefined} onClick={() => goTab("places")}><MapPin size={18} />Places</button><button aria-current={tab === "trips" ? "page" : undefined} onClick={() => goTab("trips")}><Luggage size={18} />Trips</button></nav>
+      <button aria-current={tab === "places" && !["settings", "question", "categories", "pictures", "small-pictures"].includes(view) ? "page" : undefined} onClick={() => goTab("places")}><MapPin size={18} />Places</button><button aria-current={tab === "trips" ? "page" : undefined} onClick={() => goTab("trips")}><Luggage size={18} />Trips</button></nav>
       <span className="gap" />{(browsing || (adding && wide)) && <>{browsing && tab === "places" && <FilterButton lib={lib} />}<button className="bar-btn" aria-label="Map" aria-pressed={prefs.map} onClick={() => setPref("map", !prefs.map)}><MapIcon size={18} /><span>Map</span></button></>}
       <button className={`round ${view === "settings" || view === "categories" ? "on" : ""}`} aria-label={says} title={says} onClick={() => go({ view: "settings" })}><Settings size={21} />{waiting > 0 && <i className="waits">{waiting}</i>}{attention && <i className="dot" />}</button></header>
     <main className="text-side" inert={(!!placing || !!keeping) && !wide}>

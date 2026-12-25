@@ -86,7 +86,7 @@ The "Good for" group is mostly a second category: a coffee shop that is also goo
 
 - **Link:** `url`, `title`, `kind` (official, programme, article, video, social, map, booking, other), `note`, `position`, and the place or trip it belongs to. With a `categoryId` it is about one part of an area: an article on a city's coffee shops belongs to the city and appears above its coffee shops.
 - **Page:** `title`, `body` (Markdown), and its place or trip. For a timetable, a packing list for one trip, visa rules, practical notes for a long trail.
-- **Picture:** `file` (its checksum), `caption`, `source`, `credit`, `position` (the first is the cover), and its place, visit or trip.
+- **Picture:** `file` (its checksum), `caption`, `source`, `credit`, `position` (the first is the cover), and its place, visit or trip. `keepSmall` says that a small one was looked at again and kept. A place has one picture: choosing another deletes this record and makes a new one, in one change. A place that is to have none has `noPicture`, so that it isn't asked for again (D83).
 - **Route:** `file`, `name`, `kind` (planned, recorded), `distanceKm`, `ascentM`, `position` for stages in order, and its place, visit or trip.
 
 ### Visit

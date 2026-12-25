@@ -28,7 +28,7 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 - **A heading in a list** is never larger than the one it stands under: its size follows the depth.
 - **Rows or tiles** is one switch for all lists, as in Watchlist. Rows are an outline that folds in place; tiles show one level, and an area is a tile that opens. Within a list every item has the same shape: without a picture it shows its category's icon.
 - **A row:** picture, name, one line of text, and at the right end the stars and the visited mark.
-- **An area never borrows a picture from a place in it.** It made unclear which of the two was meant. A country shows its flag; a characteristic picture for each may come later (session 10).
+- **An area never borrows a picture from a place in it.** It made unclear which of the two was meant. A country can have a characteristic one of its own: on top of its page, and on its tile with the flag in the corner. Rows and headings always show the flag.
 - **The filter** applies to list, search results and map together: type of place (a broad group, which can be narrowed to its categories), visited, rating, in season now. What is filtered stands above the list, with a way out.
 - **Search** looks at everything written: names, notes, descriptions, details, links, long texts, visits and trips. Names come first. Each result shows where it is, and which text matched when it wasn't the name. The name of an area narrows ("castle norway"), and alone finds only the area. Back returns to the results.
 - **Visited** is one tap, and one tap takes it back, but only while the visit says nothing more. A visit with a date, a note or a trip is never removed that way.
@@ -45,7 +45,7 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 - **Keeping a part of the map** (D74): the button with the arrow down puts a box on the map, around the open area's places, or in what is in view once the map was moved. Its corners can be dragged, or moved with the arrow keys. The bar below has a name, says how large the download is, and holds "Keep on this device" and Cancel. The map goes on working while it downloads.
 - **Directions in Google Maps** sit next to "Open in Google Maps", for a place with a location.
 - **The number above which lists are grouped** is in Settings, and is the same on every device.
-- **A picture** on top of a page is never larger than it is, because many of the old ones are small. On a narrow screen its height is the same with and without the map, so that nothing moves when editing starts. Without one, or while it can't be loaded, a list shows the icon of the category.
+- **A picture** on top of a page is never larger than it is, because many of the old ones are small. On a narrow screen its height is the same with and without the map, so that nothing moves when editing starts. Its room is there before it is, so the text doesn't jump. A tap shows it as large as the screen, in full size when the server is there. Without one, or while it can't be loaded, a list shows the icon of the category.
 - **Pictures show no credits.** This is a private collection. The source stays in the record. The map keeps its small OpenStreetMap credit.
 - **Walks and trails are places.** They stand in every country they belong to, and the type filter finds them.
 
@@ -76,6 +76,16 @@ Built in session 19.
 - **The search on Places ends with "Add “…”"**, so that nothing is typed twice.
 - **A link that says no position**, such as a reel or an article, is kept with the place, and the field then asks for its name. One of my own places tapped now gets the link instead of a double being made. A link that a place has already leads there.
 - **On Android, Mirador is in the share menu**, and a shared link starts here. iPhone and iPad don't offer this to web apps, so there it is copy, then paste.
+
+## Choosing pictures
+
+Built in session 10.
+
+- **On a page:** the picture is a part like any other while the page is edited; without one there is "+ Picture". What was found stands there as a grid, each with the site it is from, and a tap takes it. The words to look for can be changed.
+- **Below the grid:** More, Paste an address (of a picture, or of a page that names one), My own, and No picture, which is remembered.
+- **Rounds, one place after another,** start in Settings → Pictures, or in an area while it is edited: those without a picture, countries first; and those with a small one, under 400 pixels. A tap goes on to the next place at once, while the server fetches. What can't be had comes back, with the reason. Skip leaves a place for the end.
+- **Small ones** show the present picture beside the others, and the same photo in a larger size comes first, with a sign. "Keep it" is remembered. Nothing is replaced without a tap.
+- **Without the server** only My own and No picture work, and the page says so.
 
 ## The categories
 

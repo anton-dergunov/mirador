@@ -139,6 +139,12 @@ From session 18, 2026-12-25.
 - **Used to make and read the file:** `mapshaper` (MPL-2.0, only while building it) and `topojson-client` (ISC, in the app).
 - **MapLibre doesn't fade a paint value that depends on the feature.** One that depends only on the zoom does fade, so the highlight's strength is set per layer.
 
+## Finding pictures
+
+- **Wikimedia limits questions by who asks** ([rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits), new in 2026): 10 a minute from an unknown program, 200 from one whose `User-Agent` says how to reach its owner (email, web page or wiki user). One place takes about three. Its search also says "too busy" now and then, inside an ordinary answer, and works a moment later.
+- **Web searches for pictures** go through [`ddgs`](https://github.com/deedy5/ddgs) (MIT). DuckDuckGo turned away every try on 2026-12-25 with a test for robots; its Bing engine answered.
+- **[Pillow](https://python-pillow.org) (MIT-CMU)** reads AVIF and writes WebP by itself. Of 12 photos of landmarks, one took on average 16 KB at 320 pixels, 59 at 640, 91 at 800 and 227 at 1280 (WebP, quality 80).
+
 ## What to reuse from Anton's other projects
 
 Paths are from `~/projects`. What was taken from each, and what was left behind, is in [architecture.md](architecture.md#what-came-from-the-other-projects).
@@ -155,5 +161,5 @@ Paths are from `~/projects`. What was taken from each, and what was left behind,
 | Deployment | `tools/watchlist/deploy/` |
 
 In the Obsidian vault, `90 Meta/Scripts/`:
-- `fetch_place_images.py` collects picture candidates (Wikipedia, Wikimedia Commons, web image search) and shows a page to pick from.
+- `fetch_place_images.py` collects picture candidates (Wikipedia, Wikimedia Commons, web image search) and shows a page to pick from. Its sources are built into the app now (session 10).
 - `geocode_places.py` compares coordinates from three sources, and accepts them only when they agree within 300 m.

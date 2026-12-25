@@ -102,7 +102,7 @@ export function LocationField({ lib, place, close, index }: FieldProps & { index
     return put(place, "locations", kept.current.all, was);
   }), { value: v, set } = draft, change = (list: Location[], what: string) => { draft.drop(); close(); void replica.commit(`${place.name}: ${what}`, [{ op: "update", collection: "places", id: place.id, fields: { locations: { old: all, new: list.length ? list : null } } }]); };
 
-  const above = lib.path(place).findLast((p) => lib.category(p)?.builtIn !== "group"), start = present?.lat != null ? "" : [place.name, above?.name].filter(Boolean).join(", "), [text, type] = useState(start), near = useMemo(() => searchNear(lib, place.parentId ? lib.places.get(place.parentId) : undefined, me), [lib, place, me]);
+  const start = present?.lat != null ? "" : lib.named(place), [text, type] = useState(start), near = useMemo(() => searchNear(lib, place.parentId ? lib.places.get(place.parentId) : undefined, me), [lib, place, me]);
   const looked = useFinder(text, { near, or: text === start ? place.name : undefined }), results = useMemo(() => looked.found.slice(0, 5), [looked.found]), [said, say] = useState(present?.lat != null ? "as it was" : ""), [chosen, mark] = useState<Found>(), [onView, view] = useState<{ at: At; of: Found[] }>(), at = atOf(v.at);
   const move = (to: At, words: string, more: Partial<typeof v> = {}, byMap = false) => { say(words); mark(undefined); if (!byMap) view({ at: to, of: results }); set({ ...draft.value, at: spotOf(to), source: "", ...more }); };
   const take = (f: Found) => { move(f.at, f.name, { source: SOURCE, rough: false, ...(!draft.value.address.trim() && f.address && { address: f.address }) }); mark(f); };

@@ -25,5 +25,8 @@ MIRADOR_BACKUP_TOKEN_FILE=
 # Protomaps' free key for the online map: a local KEY=value file holding MIRADOR_PROTOMAPS_KEY. A relative path is
 # from the repository. Deploy copies it into mirador.env; the server hands it to signed-in devices. Empty = OpenFreeMap only.
 MIRADOR_PROTOMAPS_KEY_FILE=
+# How Wikimedia can reach you: an email address, a web page or a wiki user. It then answers 200 questions a minute instead
+# of 10 when pictures are looked for. Only Wikimedia gets it. Empty = no contact.
+MIRADOR_CONTACT=
 # The name this computer signs in with, for the command line.
 MIRADOR_DEVICE_NAME=laptop

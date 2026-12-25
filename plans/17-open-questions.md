@@ -72,7 +72,17 @@ Not a session of its own. These are questions that can't be answered on paper, o
 - **Is the room around the places enough** (15% on each side)?
 - **The colours on the first page:** do they stay on?
 
+## Pictures
+
+**Now (D82):** at most 800 pixels on the longer side, one size for lists and pages.
+
+- **Is it sharp enough** on the iPad without the map, where the picture is widest?
+- **Do long lists scroll well on the Boox?** If they stutter, a second, smaller size for lists helps.
+- **Are the first few found usually enough,** or is "More" needed for most places? That says whether the words that are looked for should change (`wordsFor` in `web/src/lookup/pictures.ts`).
+
 ## Not checked on the devices yet
+
+Left from session 10: a photo from the phone's camera added in airplane mode, then online again, seen on the other device.
 
 Left from session 07: typing on the Boox; an edit in airplane mode, then online again; browsing in airplane mode.
 

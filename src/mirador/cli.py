@@ -55,7 +55,7 @@ PROFILE = REPO / ".mirador-deploy"
 TOKENS = REPO / ".mirador-token"
 KEYS = ("MIRADOR_TARGET", "MIRADOR_ROOT", "MIRADOR_PORT", "MIRADOR_URL", "MIRADOR_UID", "MIRADOR_GID",
         "MIRADOR_HELPER", "MIRADOR_TZ", "MIRADOR_BACKUP_REPO", "MIRADOR_BACKUP_TOKEN_FILE", "MIRADOR_PROTOMAPS_KEY_FILE",
-        "MIRADOR_DEVICE_NAME")
+        "MIRADOR_CONTACT", "MIRADOR_DEVICE_NAME")
 DEFAULTS = {"MIRADOR_TARGET": "local", "MIRADOR_PORT": "8765", "MIRADOR_HELPER": "sudo -n /usr/local/sbin/deploy-mirador",
             "MIRADOR_DEVICE_NAME": "laptop"}
 ID = re.compile(r"^[a-z0-9]{15}$")
@@ -137,6 +137,8 @@ def _local_env(cfg) -> dict:
     env.setdefault("MIRADOR_ROOT", str(REPO / "var"))
     if "MIRADOR_PROTOMAPS_KEY" not in env and (key := _protomaps_key(cfg)):
         env["MIRADOR_PROTOMAPS_KEY"] = key
+    if cfg.get("MIRADOR_CONTACT"):
+        env.setdefault("MIRADOR_CONTACT", cfg["MIRADOR_CONTACT"])
     return env
 
 
@@ -435,7 +437,7 @@ def cmd_deploy(cfg, a):
            "MIRADOR_GID": cfg["MIRADOR_GID"], "MIRADOR_VERSION": version,
            "TZ": cfg.get("MIRADOR_TZ") or _local_tz(),
            "MIRADOR_BACKUP_REPO": cfg.get("MIRADOR_BACKUP_REPO") or "", "MIRADOR_BACKUP_TOKEN": _backup_token(cfg),
-           "MIRADOR_PROTOMAPS_KEY": _protomaps_key(cfg)}
+           "MIRADOR_PROTOMAPS_KEY": _protomaps_key(cfg), "MIRADOR_CONTACT": cfg.get("MIRADOR_CONTACT") or ""}
     for k, v in env.items():
         if "\n" in v or "'" in v:
             die(f"{k} must be one line without quotes")
@@ -445,6 +447,8 @@ def cmd_deploy(cfg, a):
         print("Git backup: no repository set (MIRADOR_BACKUP_REPO); snapshots only.")
     if not env["MIRADOR_PROTOMAPS_KEY"]:
         print("Map: no Protomaps key (MIRADOR_PROTOMAPS_KEY_FILE); only OpenFreeMap is offered.")
+    if not env["MIRADOR_CONTACT"]:
+        print("Pictures: no contact for Wikimedia (MIRADOR_CONTACT); it answers only a few questions a minute.")
     print("Code shipped; rebuilding the container…")
     _helper(cfg, "up")
     for _ in range(60):

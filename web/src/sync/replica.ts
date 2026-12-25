@@ -4,7 +4,7 @@
 // hides an edit. An edit counts, and shows, only once it is stored on the device.
 import { SCHEMA_VERSION } from "../model.gen";
 import { Db, type Write } from "./db";
-import { names, newId, type Change, type Collections, type Data, type Grouped, type Meta, type Name, type Op, type Rec, type Reply } from "./types";
+import { names, newId, type Change, type Collections, type Data, type Grouped, type Meta, type Name, type Op, type Rec, type Reply, type Waiting } from "./types";
 
 type Base = Map<string, Map<string, Rec>>;
 export interface Sent { datasetId?: string; cursor: number; changes: Change[] }
@@ -80,12 +80,13 @@ export class Replica {
   waiting = () => this.queue.filter((c) => !c.refused);
   refused = () => this.queue.filter((c) => c.refused);
 
-  /** An edit: stored together with its place in the queue. Rejects, with nothing changed, if the device can't store it. */
-  commit(message: string, ops: Op[]): Promise<Change | undefined> {
+  /** An edit: stored together with its place in the queue. Rejects, with nothing changed, if the device can't store it.
+   *  A picture that comes with it is stored in the same step, and is sent later. */
+  commit(message: string, ops: Op[], file?: Waiting): Promise<Change | undefined> {
     if (!ops.length) return Promise.resolve(undefined);
     return this.inTurn(async () => {
       const c: Change = { id: newId(), seq: Math.max(Date.now(), (this.queue.at(-1)?.seq ?? 0) + 1), at: new Date().toISOString(), message, ops };
-      await this.store({ queue: [c] });
+      await this.store({ queue: [c], ...(file && { files: [file] }) });
       this.queue = [...this.queue, c]; this.draw(); this.onCommit?.(c);
       return c;
     });

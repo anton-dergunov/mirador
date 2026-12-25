@@ -168,6 +168,16 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D81. Two searches that agree are no proof** (session 18). Nominatim and Photon read the same data. Filling in 175 locations, their agreement gave a street for a ship, a lock gate for a restaurant, and the wrong branch of a cafe. So an agent looks at every candidate, and what isn't clear goes on a list for Anton.
 
+**D82. Pictures from the internet are stored as WebP, at most 800 pixels on the longer side** (Anton, 2026-12-25). They are looked at as previews, so about twice the old 320 pixels is enough, and 800 is the widest a page gets. Measured on 12 landmarks, that is 90 KB each on average, so 1,000 places take about 90 MB on every device and in the Git backup; originals of 5 to 12 MB would have outgrown it. What Anton uploads stays as it is on the server, and devices get a copy of the same size. One size serves lists and pages.
+
+**D83. One picture for each place, and "none" is an answer** (session 10). Choosing another deletes the old record and makes a new one in one change, so one Undo brings it back, and two devices choosing at the same time never lead to a question about checksums. "No picture" is remembered with the place.
+
+**D84. The small pictures of the notes get a round of their own** (Anton, 2026-12-25). 83 of the UK's 86 are under 400 pixels. They are the right ones, so the same photo in a larger size is offered first, and "Keep it" isn't asked again.
+
+**D85. The web search for pictures is Bing** (Anton, 2026-12-25). DuckDuckGo turns automated searches away, and small cafes are on neither Wikipedia nor Commons. So Microsoft gets the name and area of a place whose picture is looked for, and Wikimedia gets them too, with its position after "More". Nothing else is sent, and nothing without somebody looking.
+
+**D86. Wikimedia is told how to reach the owner** (Anton, 2026-12-25), because it answers an unknown program only 10 times a minute, about three places. The contact is a public page, set in the deploy profile, and no other site gets it.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

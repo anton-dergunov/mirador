@@ -1,24 +1,45 @@
 // Small shared pieces.
-import { CircleCheck, Star } from "lucide-react";
+import { CircleCheck, Star, X } from "lucide-react";
 import { Marked } from "marked";
-import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { flag } from "../core/continents";
 import type { Library, Rating } from "../core/library";
 import { go } from "../core/nav";
 import type { Place } from "../model.gen";
+import { album, useAlbum } from "../offline/pictures";
+import { fullPath, viewPath } from "../sync/server";
 import { CategoryIcon, groupColour } from "./icons";
 
-const address = (file: string) => `/api/files/${file}`;
-/** The flag of a country, the place's own picture, or the icon of its category. The icon also stands in for a picture that isn't here. */
+/** Pixels on the longer side of what devices keep: VIEW in files.py. */
+const VIEW = 800;
+/** Where the picture is: on this device while only it has the picture, otherwise from the cache that the service worker answers from. */
+const address = (file: string) => album.local(file) ?? viewPath(file);
+/** One that couldn't be shown is tried again once it has arrived. */
+function usePicture(file?: string) { useAlbum(); const [failed, fail] = useState<string>(), state = file && `${file} ${album.has(file) || !!album.local(file)}`; return { shown: file && album.known && failed !== state ? file : undefined, fail: () => fail(state) }; }
+/** The place's own picture, the flag of a country, or the icon of its category. The icon also stands in for a picture that
+ *  isn't here. A country shows its picture only where that is large, with the flag on it. */
 export function Pic({ lib, place, big }: { lib: Library; place: Place; big?: boolean }) {
-  const c = lib.category(place), code = place.countryCode, file = code ? undefined : lib.cover(place)?.file, [failed, fail] = useState<string>();
-  if (file && file !== failed) return <span className="pic"><img src={address(file)} alt="" loading="lazy" decoding="async" onError={() => fail(file)} /></span>;
-  return <span className="pic none" style={{ "--c": `light-dark(${groupColour(c?.group)}, ${groupColour(c?.group, true)})` } as CSSProperties}>{code && flag(code) ? <span className="flag">{flag(code)}</span> : <CategoryIcon category={c} size={big ? 44 : 20} />}</span>;
+  const c = lib.category(place), code = place.countryCode, { shown, fail } = usePicture(code && !big ? undefined : lib.cover(place)?.file), sign = code && flag(code);
+  if (shown) return <span className="pic"><img src={address(shown)} alt="" loading="lazy" decoding="async" onError={fail} />{sign && <i className="flag on-pic">{sign}</i>}</span>;
+  return <span className="pic none" style={{ "--c": `light-dark(${groupColour(c?.group)}, ${groupColour(c?.group, true)})` } as CSSProperties}>{sign ? <span className="flag">{sign}</span> : <CategoryIcon category={c} size={big ? 44 : 20} />}</span>;
 }
-/** The picture on top of a page, never larger than it is: many are small, and blurred when they are stretched. */
+/** The size at which it is shown, for leaving the room for it before it is there. Never larger than it is: many are small, and
+ *  blurred when they are stretched. */
+export function PictureShown({ file, alt = "" }: { file: string; alt?: string }) {
+  const { shown, fail } = usePicture(file), size = album.size(file), k = size && Math.min(1, VIEW / Math.max(...size)), style = size && ({ "--w": Math.round(size[0] * k!), "--h": Math.round(size[1] * k!) } as CSSProperties);
+  return shown ? <img className={`hero ${size ? "sized" : ""}`} style={style} src={address(shown)} alt={alt} decoding="async" onError={fail} /> : null;
+}
+/** The picture on top of a page. A tap opens it as large as the screen, in its full size when the server is there. */
 export function Hero({ lib, place }: { lib: Library; place: Place }) {
-  const picture = lib.cover(place), [failed, fail] = useState<string>();
-  return picture && picture.file !== failed ? <img className="hero" src={address(picture.file)} alt={picture.caption ?? ""} decoding="async" onError={() => fail(picture.file)} /> : null;
+  const picture = lib.cover(place), [full, open] = useState(false), { shown } = usePicture(picture?.file); if (!picture) return null;
+  return <><button className="hero-open" aria-label="Show the picture large" disabled={!shown} onClick={() => open(true)}><PictureShown file={picture.file} alt={picture.caption ?? ""} /></button>{full && <Full file={picture.file} close={() => open(false)} />}</>;
+}
+function Full({ file, close }: { file: string; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null), size = album.size(file), larger = !album.local(file) && !!size && Math.max(...size) > VIEW, [whole, set] = useState(false);
+  useEffect(() => { const d = ref.current!; d.showModal(); return () => d.close(); }, []);
+  // The one that is here is shown at once, and the full one takes its place when it has come.
+  useEffect(() => { if (!larger) return; const img = new Image(); let mine = true; img.onload = () => { if (mine) set(true); }; img.src = fullPath(file); return () => { mine = false; img.src = ""; }; }, [file, larger]);
+  return <dialog ref={ref} className="full" aria-label="The picture" onCancel={(e) => { e.preventDefault(); close(); }} onClick={close}><img src={whole ? fullPath(file) : address(file)} alt="" /><button className="round" aria-label="Close" onClick={close}><X size={24} /></button></dialog>;
 }
 /** Filled stars only. A place that isn't rated shows nothing, because that says nothing about it. */
 export const RatingMark = ({ rating, size = 13 }: { rating?: Rating; size?: number }) => rating ? <span className="rating" role="img" aria-label={`${rating} of 5 stars`}>
