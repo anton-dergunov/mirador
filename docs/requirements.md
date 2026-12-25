@@ -5,7 +5,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 - **Numbers are stable.** A new requirement takes the next free number, wherever it stands on the page.
 - *(proposed)* marks an idea that came from the agent, not from me. It can be dropped freely.
 - *(later)* and *(low priority)* mean exactly that. They are wanted or welcome, and never bans. What is really ruled out is under [Ruled out](#ruled-out).
-- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), and plan files, proposals, pictures and repeatable imports (session 08, whose UK import is still to come). Mark a row ✅ or ◐ after its text when that changes.
+- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), and plan files, proposals, pictures, repeatable imports and the UK's places (session 08). Mark a row ✅ or ◐ after its text when that changes.
 
 ## Purpose
 
@@ -122,13 +122,13 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 
 | # | Requirement | Sessions |
 |---|---|---|
-| R67 | The import covers all my travel places: countries, places, walks, trails, experiences, London, the unsorted ideas. Scripts do it where notes are structured, a coding agent where they are not | 08, 14 |
-| R68 | **Nothing is lost:** every source line ends up in a record, or on a list of leftovers that I review. The star marks (R70) are the one agreed exception | 08, 14, 15 |
-| R69 | **Every place is kept.** The import never drops, merges away or marks down a place because its note is thin, generic or unrated | 08, 14 |
-| R70 | The star marks in generated descriptions (the UK wildlife list) are stripped. They are not kept as text and are not my ratings | 08 |
-| R71 | Pictures already in the notes are correct: copied as they are, without opening or checking them | 08, 14 |
-| R72 | Locations are checked for precision, by script where possible, because some are not exact | 08, 14 |
-| R73 | I keep adding to the notes in the meantime, so the import picks up later changes | 08, 14 |
+| R67 | The import covers all my travel places: countries, places, walks, trails, experiences, London, the unsorted ideas. Scripts do it where notes are structured, a coding agent where they are not ◐ | 08, 14 |
+| R68 | **Nothing is lost:** every source line ends up in a record, or on a list of leftovers that I review. The star marks (R70) are the one agreed exception ◐ | 08, 14, 15 |
+| R69 | **Every place is kept.** The import never drops, merges away or marks down a place because its note is thin, generic or unrated ◐ | 08, 14 |
+| R70 | The star marks in generated descriptions (the UK wildlife list) are stripped. They are not kept as text and are not my ratings ✅ | 08 |
+| R71 | Pictures already in the notes are correct: copied as they are, without opening or checking them ◐ | 08, 14 |
+| R72 | Locations are checked for precision, by script where possible, because some are not exact ◐ | 08, 14 |
+| R73 | I keep adding to the notes in the meantime, so the import picks up later changes ✅ | 08, 14 |
 | R74 | Trips are moved last. The current trip notes stay as they are, and serve as input for the design | 02, 15 |
 
 ## Ruled out

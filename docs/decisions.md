@@ -110,6 +110,12 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D52. Pictures are shown from session 08 on**, as they came with the import, in their original size. Choosing, uploading in the app, smaller sizes and keeping all of them offline stay in session 10.
 
+**D53. Proposals first cover new places only** (Anton, 2026-12-25). In the lists they get a switch: the collection, with proposals, or only proposals, so that a place proposed for a city is seen where it would stand. That comes with session 11. Proposed changes to places that are there already are wanted perhaps, and only use will tell: they have a brief of their own, [20](../plans/20-proposed-changes.md). Until then an agent's edit is saved at once, with history and undo.
+
+**D54. The vegan places that the notes give only as account names came in as one page** on their city (Anton, 2026-12-25). It is an exception, not a pattern: ideas like these are to be places of their own. First Anton wants to choose among them, and to see how lists with that many ideas should start ([17](../plans/17-open-questions.md)).
+
+**D55. The UK was imported without waiting for a review** (Anton, 2026-12-25), so that the next sessions have real data. An import can be undone and run again, and the review list is there to be read afterwards. For the other countries it is asked again (14).
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). Settled in session 09.

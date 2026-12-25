@@ -59,14 +59,14 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 
 Four are built in, because the app treats them specially: **Country**, **Region**, **City or town**, and **Group**. A Group is only a heading of mine, such as "Further away": it is never on the map, never counted as a place and can't be visited.
 
-The first list, made from the vault's own headings and category note. Agreed on 2026-12-24 for the UK import; what use shows is changed in session 19:
+The first list, made from the vault's own headings and category note. Agreed on 2026-12-24 and imported with the UK; what use shows is changed in session 19:
 
 | Group | Categories |
 |---|---|
 | Areas | Country, Region, City or town, Group |
 | Sights | Castles & palaces, Museums & galleries, Landmarks & views, Streets & old quarters, Temples & churches, Ruins & ancient sites, Villages, Attractions & theme parks |
 | Nature | Gardens & parks, Landscapes & natural landmarks, Beaches, Wildlife & zoos |
-| On the move | Walks, Trails, Cycling routes, Scenic trains, roads & boats |
+| On the move | Walks, Trails, Cycling routes, "Scenic trains, roads & boats" (one category) |
 | Food & drink | Cafes, Coffee shops, Tea houses, Restaurants |
 | Shopping | Markets, Shops |
 | Going out | Theatres & shows, Cinemas, Concerts & clubs |
@@ -250,7 +250,9 @@ Not tried, because the notes have no example: `routes` (there is no GPX file in 
 - A bullet's text becomes the `summary`, unless it is clearly Anton's own thought. When in doubt: `summary`.
 - "Worth it? Yes" and stars in generated text are not ratings.
 - **A place in a past trip is not a visit.** Anton plans more than gets done, to have options (said on 2026-12-23). Only a tick, a "Visited" list or Anton's word makes a visit.
-- **Checking for lost text by single words is a good first test**: on the samples it found four lines that had been forgotten. It is too weak alone, because a common word may stand in another record. The import should compare each line with the records made from it.
+- **A town is an area** (City or town), so it isn't counted as a place and has no pin of its own, even with nothing in it. A village is a place.
+- **A place that stands in two lists** is one record with the texts of both, one below the other, and `alsoIn` where the lists are two areas.
+- **Checking for lost text by single words is a good first test**: on the samples it found four lines that had been forgotten. It is too weak alone, because a common word may stand in another record. So the import compares each line with the records made from it ([how](architecture.md#command-line-and-agents)).
 
 ## Requirements covered
 

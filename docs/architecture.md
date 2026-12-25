@@ -186,6 +186,17 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 | the import was undone | it comes in again |
 | it is gone from the notes | the record stays, and is listed |
 
+**From Markdown notes to that file** (`scripts/vault/`, tried with invented notes in `tests/test_vault.py`):
+
+| Script | Does |
+|---|---|
+| `notes.py` | reads a note with properties, and bullets in a longer note: name, where, text, details, links, pictures |
+| `records.py` | puts them together after a short description in YAML, which says what each line is: its area, category, and what the line doesn't say by itself. The format is at the top of the file. Writes `import.json`, then runs the check |
+| `check.py` | compares every line with the records made from it, and every record with its lines. So a lost line and an invented word are both found. What is left out on purpose stands in `leftovers.yaml`, with the reason |
+| `locate.py` | compares coordinates with Nominatim, Photon and Wikipedia. More than 300 m from all of them is doubtful; for walks and large parks that is normal |
+
+The copied notes, the YAML and the results of a source stay together in `private/import/NAME/`. A changed line in the notes needs only a new copy and the same commands. The categories are a source of their own (`categories`), so that every country refers to the same ones.
+
 The memory of the last import isn't part of the Git copy. After a rebuild from Git, an import only fills in what is empty and lists every other difference.
 
 ## Signing in
@@ -216,4 +227,4 @@ Restoring is one command, `bin/mirador restore NAME`: it saves the present datab
 
 ## Left to later sessions
 
-- Proposed changes to existing places, as opposed to new ones: a stored plan that isn't applied yet. Session 11.
+- Proposed changes to existing places, as opposed to new ones: [session 20](../plans/20-proposed-changes.md), if use shows the need (D53).

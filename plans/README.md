@@ -26,11 +26,12 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 05 | Installable app and sync | The app installs on every device, holds all the data and works offline; two versions of the same thing lead to a question: [how it works](../docs/architecture.md#sync), [how it looks](../docs/design.md#settings-sync-and-questions). Checked by Anton on two devices, also without the server and after a restore | ✅ 2026-12-24 |
 | 06 | Browsing | Areas, foldable lists, grouping, the place page, search and filters: [how it works](../docs/design.md) | ✅ 2026-12-24 |
 | 07 | Editing | Everything can be edited in place, with undo, and the pages were tidied after Anton's first feedback: [how it works](../docs/design.md#editing). Quick adding and the categories moved to 19 | ✅ 2026-12-24 |
-| 08 | [Agent access and the UK import](08-agent-access-and-uk-import.md) | Agents can propose and apply changes ([the guide](../docs/agent-places.md)), pictures are shown; then real data in the app | ⏭ Agent access is built, the UK import is next |
-| 19 | [Finding and locating places](19-finding-and-locating-places.md) | Adding by search, a location by name or on the map, lists in my own order, the categories | |
+| 08 | Agent access and the UK import | Agents can propose and apply changes ([the guide](../docs/agent-places.md)), pictures are shown, and the UK's places are in the app: [how an import works](../docs/architecture.md#command-line-and-agents) | ✅ 2026-12-25 |
+| 19 | [Finding and locating places](19-finding-and-locating-places.md) | Adding by search, a location by name or on the map, lists in my own order, the categories | ⏭ |
 | 09 | [Map](09-map.md) | Your places on the map, nearby, downloaded areas | |
 | 10 | [Pictures](10-pictures.md) | Choosing from candidates, and uploading your own | |
-| 11 | [Filling in details](11-filling-in-details.md) | Location, links and practical facts looked up; pasted links | |
+| 11 | [Filling in details](11-filling-in-details.md) | Proposals shown in the lists, with a switch; location, links and practical facts looked up; pasted links | |
+| 20 | [Proposed changes](20-proposed-changes.md) | An agent's change to a place waits until it is accepted. Only if use shows the need | |
 | 12 | [Walks, trails and GPX](12-trails-and-gpx.md) | Routes, your position on them, GPX in and out, recording | |
 | 13 | [Visits and trips](13-visits-and-trips.md) | The visit log, trips with and without dates, alternatives, days | |
 | 14 | [Full import](14-full-import.md) | All countries, places, walks and trails moved, with nothing lost | |
@@ -39,7 +40,7 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 
 ## Open questions
 
-- The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 08, 13, 19
+- The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 13, 19
 - Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone → 12
 - How map areas are chosen → 09. The online map is decided: Protomaps and OpenFreeMap, with a switch (D42)
 - How to show a whole country on the map: [18-whole-country.md](18-whole-country.md) → 09

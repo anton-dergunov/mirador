@@ -4,15 +4,15 @@
 
 All travel places are in Mirador, and nothing is lost. Several sessions: one for each big country, then the small ones in batches.
 
-Covers: R4, R7, R10, R67 to R69, R71 to R73. Read: the import notes from session 08.
+Covers: R4, R7, R10, R67 to R69, R71 to R73. Read: "For the import" in [../docs/data-model.md](../docs/data-model.md#for-the-import), "Imports" and the scripts in [../docs/architecture.md](../docs/architecture.md#command-line-and-agents), and `private/import/uk/`, which is the example to follow: the copied notes, `records/*.yaml`, `leftovers.yaml` and `review.md`.
 
 ## Steps
 
-- [ ] Bring in what changed in the UK notes since session 08.
+- [ ] Bring in what changed in the UK notes since session 08, with Anton's answers to `private/import/uk/review.md`. The commands are in the README there. The UK's list of hiking trails and two notes on trails are still to come in as well.
 - [ ] The big countries: Argentina, China, Thailand, Japan, Turkey. Agree on the areas first. Some have no country code, or are cities that are countries (Tibet, Hong Kong, Macau): ask where they belong.
 - [ ] The other countries, the places, walks, trails, experiences and the unsorted ideas.
 - [ ] Text in Russian is moved as it is, and marked for translation. Anton arranges the translation.
-- [ ] The check for lost content, over everything. Anton reviews the leftovers and the doubtful locations.
+- [ ] The check for lost content, over everything. Anton reviews the leftovers and the doubtful locations. Ask whether before the import or after it, as with the UK (D55).
 
 ## Decide with Anton
 

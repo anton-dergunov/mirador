@@ -6,7 +6,7 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 **Now (D15):** one to five stars, with one and two for a place that turned out not to be for me.
 
-- **Try:** rate about 30 real UK places once they are imported (08).
+- **Try:** rate about 30 real UK places; they are in the app since 08.
 - **Look for:** do one and two stars really say "not for me", or is a separate mark missing? Are three stars used, or do they feel too low for a place that was picked by hand? With two days somewhere, do five stars leave a useful number of places?
 
 ## One rating
@@ -16,11 +16,19 @@ Not a session of its own. These are questions that can't be answered on paper, o
 - **Try:** after the first visits are logged (13), look at places that were very good but don't need a second visit.
 - **Look for:** do they get in the way when choosing where to go? If the filter "not visited" solves it, nothing is missing. Otherwise a second value, "go again", can be added without touching the first.
 
+## Long lists of ideas
+
+**Now:** a grouped area opens with all its groups unfolded. The vegan places that the notes give only as account names are one page on their city (D54).
+
+- **Try:** browse the largest area of the UK, on the tablet and on the phone.
+- **Look for:** should an area with many places start with its groups folded, and from what number on? Should ideas ("one of forty cafes") be told apart from places worth a journey, or do rating and category do that?
+- **Then:** Anton chooses among the vegan places, and those become places of their own.
+
 ## The categories
 
 **Now:** the first list in [../docs/data-model.md](../docs/data-model.md#category), about 38 entries.
 
-- **Try:** the UK import (08), where Anton agrees the list before it is applied, and browsing (06).
+- **Try:** browse the UK's places, imported with this list (08).
 - **Look for:** categories with one or two places, places that could go in three, and whether "Good for" works as a second category or should be something else.
 - **The number above which a list groups itself** (R17, 30 to start with): it can be changed in Settings since 06. Since 07 each list also has its own button for it. Is the number still needed then? Try it on the tablet and on the phone.
 
@@ -47,7 +55,7 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 ## Do these earn their place?
 
-- **Practical details** (opening times, prices, access). Anton isn't sure they are needed beside note and description. They are folded, and there only when a place has some. Look again once the import has filled them (08).
+- **Practical details** (opening times, prices, access). Anton isn't sure they are needed beside note and description. They are folded, and there only when a place has some. The import has filled them for the wildlife parks and a few others: look again.
 - **The large text editor.** Is it needed, or is writing in place enough?
 - **"What's on".** Is the list of programmes used?
 
