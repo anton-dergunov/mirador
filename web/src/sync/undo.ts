@@ -14,7 +14,7 @@ function factsBefore(now: unknown, { old, new: made }: Edit): Edit | undefined {
 /** What takes a change back. A field that has changed again since is left alone. */
 export function undoOps(replica: Replica, c: Change): Op[] {
   const made = new Set(c.ops.flatMap((op) => (op.op === "create" ? [`${op.collection}/${op.id}`] : [])));
-  return c.ops.toReversed().flatMap((op): Op[] => {
+  const back = c.ops.toReversed().flatMap((op): Op[] => {
     const now = replica.get(op.collection as Name, op.id) as Rec | undefined; if (!now) return [];
     if (op.op === "create" || op.op === "undelete") return removeOps(replica, op.collection as Name, op.id);
     if (op.op === "delete") return now.deleted ? [{ op: "undelete", collection: op.collection, id: op.id }] : [];
@@ -25,6 +25,8 @@ export function undoOps(replica: Replica, c: Change): Op[] {
     }));
     return Object.keys(fields).length ? [{ op: "update", collection: op.collection, id: op.id, fields }] : [];
   });
+  // What was made together goes together: a place isn't moved out of a country that is taken back with it.
+  return back.filter((op) => op.op !== "update" || !made.has(`${op.collection}/${op.id}`));
 }
 export function undo(replica: Replica, c: Change) {
   const ops = undoOps(replica, c);

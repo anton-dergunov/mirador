@@ -20,12 +20,22 @@ export function deadline(seconds, where) {
 }
 /** Drawing the map needs the graphics chip; without it Chromium computes every picture slowly. */
 export const launch = (browser) => (browser === "chromium" ? { args: ["--use-angle=metal", "--enable-gpu"] } : {});
+/** What the search on the internet knows in the tests: invented places in the sample's countries, and one in a country that isn't there. */
+const thing = (name, kind, lon, lat, more = {}) => { const [osm_key, osm_value] = kind.split(":"); return { type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: { osm_type: "N", osm_id: Math.round(lon * 1e4 + lat * 1e6), osm_key, osm_value, name, countrycode: "NO", country: "Norland", ...more } }; };
+export const findable = [thing("Reed Castle", "tourism:attraction", 5.21, 60.13, { city: "Harbour Town", street: "Quay Road", housenumber: "3" }), thing("Reed Castle Cafe", "amenity:cafe", 5.2125, 60.1312, { city: "Harbour Town" }), thing("Castle Falls", "natural:waterfall", 7.6, 61.21, { state: "Lower Lakes" }),
+  thing("Harbour Castle", "historic:castle", 5.2002, 60.1001, { city: "Harbour Town" }), thing("Quay Theatre", "amenity:theatre", 5.18, 60.11, { city: "Harbour Town" }), thing("Glass Palace", "historic:palace", 2.3, 48.8, { countrycode: "FR", country: "Westmark", city: "Glass City" })];
+/** All words have to be there, as the real one nearly does; and what is around a spot, the nearest first. */
+function findPlaces(url) {
+  const q = url.searchParams.get("q")?.toLowerCase().split(/[\s,]+/).filter(Boolean), far = ({ geometry: { coordinates: [x, y] } }) => Math.hypot((x - url.searchParams.get("lon")) * 55, (y - url.searchParams.get("lat")) * 111);
+  return { type: "FeatureCollection", features: q ? findable.filter((f) => { const all = Object.values(f.properties).join(" ").toLowerCase(); return q.every((w) => all.includes(w)); }) : findable.filter((f) => far(f) <= url.searchParams.get("radius")).sort((a, b) => far(a) - far(b)).slice(0, url.searchParams.get("limit")) };
+}
 /** The map services, played by the test: OpenFreeMap gives a sea and nothing else, Protomaps empty tiles, Mapterhorn no heights.
- *  Tests never ask the real ones. `asked` lists what OpenFreeMap was asked; a service named in `asked.down` doesn't answer,
+ *  Photon finds `findable`; `asked.searches` lists what it was asked, and with "photon" in `asked.down` it refuses. Tests never ask the real ones. `asked` lists what OpenFreeMap was asked; a service named in `asked.down` doesn't answer,
  *  and with "protomaps tiles" in it only its tiles fail. */
 export async function mapService(context, asked = []) {
   const style = { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "sea", type: "background", paint: { "background-color": "#b9ccd3" } }] };
-  const cors = { "Access-Control-Allow-Origin": "*" }; asked.down = new Set();
+  const cors = { "Access-Control-Allow-Origin": "*" }; asked.down = new Set(); asked.searches = [];
+  await context.route("https://photon.komoot.io/**", (r) => { const url = new URL(r.request().url()); asked.searches.push(url); return asked.down.has("photon") ? r.fulfill({ status: 503, headers: cors }) : r.fulfill({ json: findPlaces(url), headers: cors }); });
   await context.route("https://tiles.openfreemap.org/**", (r) => { asked.push(r.request().url()); return asked.down.has("openfreemap") ? r.fulfill({ status: 503, headers: cors }) : r.fulfill({ json: style, headers: cors }); });
   await context.route("https://api.protomaps.com/**", (r) => asked.down.has("protomaps") ? r.fulfill({ status: 503, headers: cors })
     : r.request().url().includes(".json") ? r.fulfill({ json: { tilejson: "3.0.0", tiles: ["https://api.protomaps.com/tiles/v4/{z}/{x}/{y}.mvt"], maxzoom: 15 }, headers: cors })

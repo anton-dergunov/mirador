@@ -98,6 +98,16 @@ Looked at on 2026-12-24, for R76. For a town that is empty in the mockup, OpenFr
 - **In MapLibre 6.23 a wheel zoom starts without its original event**; only the end of the move has it. To know that a person moved the map, look at both.
 - **Playwright can't intercept requests in WebKit from a page that a service worker controls**: they reach the real services. Tests that play the map services block the service worker.
 
+### Finding places by name
+
+Looked at on 2026-12-25, for session 19.
+
+- **[Photon](https://photon.komoot.io)** (OpenStreetMap's data, by komoot): `/api/?q=…&lang=en&limit=…`, with `lat`, `lon` and `zoom` to prefer what is near, and `/reverse?lat=…&lon=…&radius=…` (km). Answers are GeoJSON, with `osm_key` and `osm_value` as the type. Languages: English, German, French and the local one; anything else is an error (400). Searches in Cyrillic and Japanese work.
+- **It refuses (503) when requests come too fast:** the eighth of a quick series, tried by hand. A second later it answered again.
+- **Preferring what is near doesn't hide what is famous:** "Louvre", asked from Norway, still found the one in Paris first.
+- **The type can mislead.** Neuschwanstein Castle is `tourism=attraction`, and Hohensalzburg Fortress `landuse=residential`. The name then says more. Signposts, ticket machines and car parks carry the names of what they belong to, and are left out.
+- **MapLibre turns a long press into `contextmenu`** itself, on iPhones too. Lifting the finger then still clicks whatever has appeared under it, unless `touchend` is prevented.
+
 ## What to reuse from Anton's other projects
 
 Paths are from `~/projects`. What was taken from each, and what was left behind, is in [architecture.md](architecture.md#what-came-from-the-other-projects).

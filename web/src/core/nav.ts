@@ -2,20 +2,20 @@
 import { useSyncExternalStore } from "react";
 
 export type View = "home" | "trips" | "settings" | "question" | "add" | "programmes" | "proposed" | "rejected" | "near";
-export interface Where { view: View; area?: string; place?: string; trip?: string; question?: string }
+export interface Where { view: View; area?: string; place?: string; trip?: string; question?: string; /** A spot for a new place: "60.1,5.2", latitude first. */ at?: string }
 export type Tab = "places" | "trips";
 
 export function parse(hash: string): Where {
   const parts = hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean); const w: Where = { view: "home" };
   for (let i = 0; i < parts.length; i++) {
     const k = parts[i];
-    if (k === "area" || k === "place" || k === "trip") w[k] = parts[++i];
+    if (k === "area" || k === "place" || k === "trip" || k === "at") w[k] = parts[++i];
     else if (k === "question") { w.view = k; w.question = parts[++i]; }
     else if (["trips", "settings", "add", "programmes", "proposed", "rejected", "near"].includes(k)) w.view = k as View;
   }
   return w;
 }
-export const write = (w: Where) => "#/" + [w.view !== "home" && w.view, w.question, w.area && `area/${w.area}`, w.trip && `trip/${w.trip}`, w.place && `place/${w.place}`].filter(Boolean).join("/");
+export const write = (w: Where) => "#/" + [w.view !== "home" && w.view, w.question, w.area && `area/${w.area}`, w.trip && `trip/${w.trip}`, w.place && `place/${w.place}`, w.at && `at/${w.at}`].filter(Boolean).join("/");
 export const tabOf = (w: Where): Tab => (w.view === "trips" || w.trip ? "trips" : "places");
 
 let now: Where = typeof location === "undefined" ? { view: "home" } : parse(location.hash);

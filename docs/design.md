@@ -32,8 +32,10 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 - **The filter** applies to list, search results and map together: type of place (a broad group, which can be narrowed to its categories), visited, rating, in season now. What is filtered stands above the list, with a way out.
 - **Search** looks at everything written: names, notes, descriptions, details, links, long texts, visits and trips. Names come first. Each result shows where it is, and which text matched when it wasn't the name. The name of an area narrows ("castle norway"), and alone finds only the area. Back returns to the results.
 - **Visited** is one tap, and one tap takes it back, but only while the visit says nothing more. A visit with a date, a note or a trip is never removed that way.
-- **The header** holds Places, Trips, Filter, Map, and Settings. On the phone, Filter and Map are only icons. Forms, questions and Settings have no map.
+- **The header** holds Places, Trips, Filter, Map, and Settings. On the phone, Filter and Map are only icons. Questions and Settings have no map; adding a place has it where it fits beside the text.
 - **Near me** is a round button beside the search on Places. It asks for the position (the tap that opened it counts), and lists my places by distance, with the filter applied; the map shows them and me. **Near a place:** "All nearby, on the map" at the end of the place's "My places nearby". Areas and proposals are left out.
+- **A new place from the map:** a long press, or a right click, on an empty spot sets a pin and offers "Add a place here". A tap elsewhere takes the pin away.
+- **A place without a location** says so on the map, with "Set the location" beside it.
 - **Only what is on the map** (D60): once the map is moved by hand, a button over the map offers it. Pressed, the list shows only the places in view, flat, and follows the map; the button then says "Show all". Another page, or the map framing the places again, ends it.
 - **The map's own buttons**, at the top right: my position (after a tap; it then follows me), and the compass only while the map may turn. North stays up by default (D62); Settings → Map → Turning sets it free. Settings → Map also chooses the online map, and says when the other one stands in.
 - **Directions in Google Maps** sit next to "Open in Google Maps", for a place with a location.
@@ -53,9 +55,19 @@ Built in session 07. The page itself is edited; there is no form with all fields
 - **Texts** have buttons for bold, a list, a heading, a link, and a link to another place. One more button makes the same editor large.
 - **An area is picked in a tree with a search field**, never in a long drop-down list. Moving a place opens it from the icon beside the path, also without Edit.
 - **A visit** is one tap, and a line for its date and a word about it opens under it. Dates are typed as one says them ("summer 2015", "about 2015"), with how it was understood shown below.
-- **A position** can be typed, pasted as a link from Google Maps, or taken from the device. Reading shows only its name or address, never the numbers. Searching for it and picking it on the map come in session 19.
+- **A location** is found by its name: the field starts with the place's own name and area, and shows the results on the map beside it, with the same numbers. It can also be picked on the map, taken from the device, or read from a link pasted into the same field. Numbers work there too, but nothing asks for them, and they are never shown.
+- **Picking on the map:** a tap sets the pin, and it can be dragged. Nothing changes before "Use this spot". On the phone the map covers the text meanwhile, and what was typed is still there afterwards. While a location's field is open, a long press or a right click sets the pin directly.
 - **"Delete this place"** stands at the very end of the page while editing, and asks once more. Rejected places, if there are any, have a quiet line on Places, and can be restored (D47).
-- **Adding** is still a plain form for the name and the area. The new place opens ready for editing.
+
+## Adding a place
+
+Built in session 19.
+
+- **One search field**, for a name, an address or a link from Google Maps. Below it, in this order: my own places with that name ("Already there"), what the internet found, and "Add “…” as it is", which always works, also offline. Results that arrive later never push away what stands above them. A result that is one of my places says so, and opens it.
+- **A tapped result becomes one card**: name, area, category and location, each a guess that can be changed. Other likely areas stand below the area as buttons. A country that isn't in the collection yet comes along, and one Undo takes both back. Add opens the new page ready for editing.
+- **The guesses** (D66): the area is the open one, unless the place is in another country or names another of my areas; inside it, the area of its city, or where my nearest places are. The category comes from OpenStreetMap's type, or from the name when the type says little. Without a certain answer there is no category.
+- **"Where I am now"** and a spot on the map ask the other way round: what is there? The list shows what is around, and first "This spot", with a name of my own.
+- **The search on Places ends with "Add “…”"**, so that nothing is typed twice.
 
 ## Settings, sync and questions
 
@@ -87,12 +99,10 @@ Licences: Lucide is ISC; Simple Icons is CC0; Literata and IBM Plex Sans are und
 
 ## Still to design
 
-In the app itself, in session 19.
+In the app itself.
 
-- **Adding a place.** A search comes first, not a form. The result brings its location, and with it the area and a likely category; both can be changed on one card. The open area is the default. When nothing is found, the name alone is enough.
-- **The list of categories**, edited on a page of its own.
-- **A location** by searching for it, or by picking it on the map.
-- **The order of a list**, by dragging.
+- **The list of categories**, edited on a page of its own, in session 23.
+- **The order of a list**, by dragging, in session 23.
 - **Editing a trip**, in session 13, in the same way as a place.
 
 ## Why: what the research found

@@ -53,6 +53,13 @@ Not a session of its own. These are questions that can't be answered on paper, o
 - **Try:** both, on the iPad and on the phone.
 - **Then:** remove the other one: `marks` in `web/src/core/prefs.ts`, its switch in `web/src/ui/settings.tsx`, and its rule in `web/src/styles/edit.css`.
 
+## Do the guesses fit?
+
+**Now (D66):** rules choose the area and the category of a new place.
+
+- **Try:** add places as they come, at home and outside.
+- **Look for:** how often the area or the category has to be changed, or is missing, and for which kind of place. That decides about the small model (23).
+
 ## Do these earn their place?
 
 - **Practical details** (opening times, prices, access). Anton isn't sure they are needed beside note and description. They are folded, and there only when a place has some. The import has filled them for the wildlife parks and a few others: look again.

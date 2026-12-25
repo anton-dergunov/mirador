@@ -174,6 +174,11 @@ export class Library {
   /** Its own picture. An area never borrows one from what is in it: that made it unclear which of the two was meant. */
   cover = (p: Place): Picture | undefined => this.picturesOf(p)[0];
   at = (p: Place): [number, number] | undefined => { const l = p.locations?.find((x) => x.lat != null); return l && [l.lon!, l.lat!]; };
+  /** The middle of several places; one far from the others doesn't move it. */
+  middle(places: Place[]): [number, number] | undefined {
+    const all = places.flatMap((p) => { const at = this.at(p); return at ? [at] : []; }), mid = (k: 0 | 1) => all.map((x) => x[k]).sort((a, b) => a - b)[all.length >> 1];
+    return all.length ? [mid(0), mid(1)] : undefined;
+  }
   /** My places nearest to a point, with their distance: in the collection, not areas, and fitting the filter if there is one. */
   nearTo(at: [number, number], { filter, count = 50, exclude }: { filter?: Filter; count?: number; exclude?: string } = {}): { place: Place; km: number }[] {
     const on = !!filter && isFiltering(filter);

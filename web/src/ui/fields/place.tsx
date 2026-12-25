@@ -1,16 +1,20 @@
 // The fields of a place that aren't plain text: categories, areas, links, locations, season, numbers, practical details.
-import { ArrowDown, ArrowUp, Check, LocateFixed, Trash2, X } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Check, LocateFixed, MapPin, Trash2, X } from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { replica } from "../../app";
-import { myPosition } from "../../core/position";
+import { searchNear } from "../../core/guess";
+import { myPosition, usePosition } from "../../core/position";
 import { date, parseDate } from "../../core/format";
 import type { Library } from "../../core/library";
 import { parseSpot } from "../../core/spot";
+import { SOURCE, type Found } from "../../lookup";
 import type { Fact, Link, Location, Page, Place, Season } from "../../model.gen";
 import { atEnd, editRecord, moveOps, removeRecord } from "../../sync/edits";
 import type { Name } from "../../sync/types";
+import { FinderField, FoundList, Status, useFinder } from "../finder";
 import { CategoryIcon, linkIcon, linkKind } from "../icons";
 import { Sheet } from "../lists";
+import { atOf, spotOf, startPlacing, usePicking, type At } from "../picking";
 import { useAction } from "../pieces";
 import { AreaPicker } from "./area";
 import { Box, Choices, useDraft, useRecord } from "./draft";
@@ -26,12 +30,14 @@ const Label = ({ name, children }: { name: string; children: ReactNode }) => <la
 export const Seg = <T extends string>({ label, value, all, set }: { label: string; value: T; all: [T, string][]; set: (v: T) => void }) => <div className="seg" role="group" aria-label={label}>{all.map(([id, name]) => <button type="button" key={id} aria-pressed={value === id} onClick={() => set(id)}>{name}</button>)}</div>;
 
 // ---- what it is
+/** Every category as a button, by broad group. */
+export const CategoryChips = ({ lib, on, tap }: { lib: Library; on: (id: string) => boolean; tap: (id: string) => void }) => { const all = [...lib.categories.values()]; return <>{[...new Set(all.map((c) => c.group))].map((g) => <div key={g} className="of-group"><small>{g}</small><div className="chips">{all.filter((c) => c.group === g).map((c) => <button type="button" key={c.id} className="chip" aria-pressed={on(c.id)} onClick={() => tap(c.id)}><CategoryIcon category={c} size={16} />{c.name}</button>)}</div></div>)}</>; };
 export function CategoriesField({ lib, place, close }: FieldProps) {
-  const { run, problem } = useAction(), all = [...lib.categories.values()], chosen = (place.categoryIds ?? []).filter((id) => lib.categories.has(id)), set = (ids: string[]) => run(() => editRecord(replica, "places", place.id, { categoryIds: ids }, place.name));
+  const { run, problem } = useAction(), chosen = (place.categoryIds ?? []).filter((id) => lib.categories.has(id)), set = (ids: string[]) => run(() => editRecord(replica, "places", place.id, { categoryIds: ids }, place.name));
   return <Choices label="Categories" close={close}>
     {chosen.length > 0 && <ul className="chosen">{chosen.map((id, i) => { const c = lib.categories.get(id)!; return <li key={id}><CategoryIcon category={c} size={17} /><b>{c.name}</b>{i === 0 ? <small>main</small> : <button type="button" className="plain" onClick={() => set([id, ...chosen.filter((x) => x !== id)])}>Make it the main one</button>}
       <button type="button" className="round small" aria-label={`Remove ${c.name}`} onClick={() => set(chosen.filter((x) => x !== id))}><X size={17} /></button></li>; })}</ul>}
-    {[...new Set(all.map((c) => c.group))].map((g) => <div key={g} className="of-group"><small>{g}</small><div className="chips">{all.filter((c) => c.group === g).map((c) => { const on = chosen.includes(c.id); return <button type="button" key={c.id} className="chip" aria-pressed={on} onClick={() => set(on ? chosen.filter((x) => x !== c.id) : [...chosen, c.id])}><CategoryIcon category={c} size={16} />{c.name}</button>; })}</div></div>)}{problem}</Choices>;
+    <CategoryChips lib={lib} on={(id) => chosen.includes(id)} tap={(id) => set(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id])} />{problem}</Choices>;
 }
 
 // ---- where it is listed
@@ -84,19 +90,29 @@ export function PageField({ lib, place, close, page }: FieldProps & { page?: Pag
 }
 
 // ---- where it is
-const shown = (l?: Location) => (l?.lat != null && l.lon != null ? `${l.lat}, ${l.lon}` : "");
-export function LocationField({ place, close, index }: FieldProps & { index?: number }) {
-  const all = place.locations ?? [], present = index === undefined ? undefined : all[index], { busy, run, problem } = useAction(), kept = useRef({ all, index: index ?? all.length });
+const shown = (l?: Location) => (l?.lat != null && l.lon != null ? spotOf([l.lon, l.lat]) : "");
+/** A location: found by its name, picked on the map, taken from the device, or read from what is pasted. Numbers are never shown.
+ *  Without a position yet, it starts looking for the place itself. */
+export function LocationField({ lib, place, close, index }: FieldProps & { index?: number }) {
+  const all = place.locations ?? [], present = index === undefined ? undefined : all[index], { busy, run, problem } = useAction(), kept = useRef({ all, index: index ?? all.length }), me = usePosition()?.at;
   const draft = useDraft({ at: shown(present), label: present?.label ?? "", address: present?.address ?? "", rough: present?.precision === "approximate", source: present?.source ?? "" }, (now) => {
-    const spot = parseSpot(now.at); if (now.at.trim() && !spot) throw new Error("This isn't a position. Type 60.1, 5.2, or paste a link from Google Maps. Short links can't be read yet.");
-    const next: Location = { ...(nothing(now.label) && { label: now.label.trim() }), ...(nothing(now.address) && { address: now.address.trim() }), ...(spot && { lat: spot.lat, lon: spot.lon, precision: now.rough ? "approximate" : "exact" }), ...(spot && now.source && shown(present) === now.at && { source: now.source }) };
-    if (!Object.keys(next).length) throw new Error("It needs a position, a name or an address.");
-    const { all: was, index: at } = kept.current; kept.current = { all: [...was.slice(0, at), next, ...was.slice(at + 1)], index: at };
+    const at = atOf(now.at), next: Location = { ...(nothing(now.label) && { label: now.label.trim() }), ...(nothing(now.address) && { address: now.address.trim() }), ...(at && { lat: at[1], lon: at[0], precision: now.rough ? "approximate" : "exact", ...(now.source && { source: now.source }) }) };
+    if (!Object.keys(next).length) throw new Error("It has no position yet. Choose what was found, or pick it on the map.");
+    const { all: was, index: i } = kept.current; kept.current = { all: [...was.slice(0, i), next, ...was.slice(i + 1)], index: i };
     return put(place, "locations", kept.current.all, was);
   }), { value: v, set } = draft, change = (list: Location[], what: string) => { draft.drop(); close(); void replica.commit(`${place.name}: ${what}`, [{ op: "update", collection: "places", id: place.id, fields: { locations: { old: all, new: list.length ? list : null } } }]); };
+
+  const above = lib.path(place).findLast((p) => lib.category(p)?.builtIn !== "group"), start = present?.lat != null ? "" : [place.name, above?.name].filter(Boolean).join(", "), [text, type] = useState(start), near = useMemo(() => searchNear(lib, place.parentId ? lib.places.get(place.parentId) : undefined, me), [lib, place, me]);
+  const looked = useFinder(text, { near, or: text === start ? place.name : undefined }), results = useMemo(() => looked.found.slice(0, 5), [looked.found]), [said, say] = useState(present?.lat != null ? "as it was" : ""), [chosen, mark] = useState<Found>(), [onView, view] = useState<{ at: At; of: Found[] }>(), at = atOf(v.at);
+  const move = (to: At, words: string, more: Partial<typeof v> = {}, byMap = false) => { say(words); mark(undefined); if (!byMap) view({ at: to, of: results }); set({ ...draft.value, at: spotOf(to), source: "", ...more }); };
+  const take = (f: Found) => { move(f.at, f.name, { source: SOURCE, rough: false, ...(!draft.value.address.trim() && f.address && { address: f.address }) }); mark(f); };
+  const write = (t: string) => { type(t); const spot = parseSpot(t); if (spot) move([spot.lon, spot.lat], spot.name ?? "as pasted", { rough: false }); };
+  usePicking({ results, at, shown: onView, set: (to) => move(to, "a spot on the map", { rough: false }, true), choose: take });
   return <Box label={index === undefined ? "New location" : "Location"} draft={draft} close={close} extra={present && <>{index! > 0 && <button type="button" className="plain" onClick={() => change([present, ...all.filter((l) => l !== present)], "main location")}>Make it the main one</button>}<Remove what="location" act={() => change(all.filter((l) => l !== present), "location removed")} /></>}>
-    <Label name="Position, or a link from a map"><input value={v.at} autoFocus={!present} autoCapitalize="off" autoCorrect="off" placeholder="60.1, 5.2" onChange={(e) => set({ ...v, at: e.target.value })} /></Label>
-    <div className="chips"><button type="button" className="chip" disabled={busy} onClick={() => run(async () => { const at = await myPosition(); set({ ...draft.value, at: `${at.lat}, ${at.lon}`, rough: false }); })}><LocateFixed size={16} />{busy ? "Looking…" : "Where I am now"}</button><button type="button" className="chip" aria-pressed={v.rough} onClick={() => set({ ...v, rough: !v.rough })}>{v.rough && <Check size={15} />}Only approximate</button></div>{problem}
+    <FinderField label="Find it" hint="Name, address, or a link from a map" text={text} set={write} focus={!present} /><FoundList lib={lib} found={results} chosen={chosen?.id} choose={take} /><Status looked={looked} text={text} />
+    <div className="chips"><button type="button" className="chip" onClick={() => startPlacing(at)}><MapPin size={16} />Pick on the map</button><button type="button" className="chip" disabled={busy} onClick={() => run(async () => { const p = await myPosition(); move([p.lon, p.lat], "where you are", { rough: false }); })}><LocateFixed size={16} />{busy ? "Looking…" : "Where I am now"}</button>
+      {at && <button type="button" className="chip" aria-pressed={v.rough} onClick={() => set({ ...v, rough: !v.rough })}>{v.rough && <Check size={15} />}Only approximate</button>}</div>{problem}
+    {at && <p className="spot-is"><MapPin size={17} /><span>On the map: {said}</span><button type="button" className="round small" aria-label="Take the position away" title="Take the position away" onClick={() => { mark(undefined); set({ ...v, at: "", source: "" }); }}><X size={17} /></button></p>}
     <Label name="Which one, if there are several"><input value={v.label} placeholder="Old Town" onChange={(e) => set({ ...v, label: e.target.value })} /></Label><Label name="Address"><input value={v.address} onChange={(e) => set({ ...v, address: e.target.value })} /></Label></Box>;
 }
 

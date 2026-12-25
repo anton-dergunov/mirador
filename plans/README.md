@@ -25,10 +25,11 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 04 | Server, command line, deployment, backups | The server runs beside the other apps, with per-field history, undo, device sign-in, daily snapshots and a nightly Git backup; a restore was done for real: [architecture](../docs/architecture.md), [deployment](../deploy/README.md) | ✅ 2026-12-24 |
 | 05 | Installable app and sync | The app installs on every device, holds all the data and works offline; two versions of the same thing lead to a question: [how it works](../docs/architecture.md#sync), [how it looks](../docs/design.md#settings-sync-and-questions). Checked by Anton on two devices, also without the server and after a restore | ✅ 2026-12-24 |
 | 06 | Browsing | Areas, foldable lists, grouping, the place page, search and filters: [how it works](../docs/design.md) | ✅ 2026-12-24 |
-| 07 | Editing | Everything can be edited in place, with undo, and the pages were tidied after Anton's first feedback: [how it works](../docs/design.md#editing). Quick adding and the categories moved to 19 | ✅ 2026-12-24 |
+| 07 | Editing | Everything can be edited in place, with undo, and the pages were tidied after Anton's first feedback: [how it works](../docs/design.md#editing). Quick adding moved to 19, the categories to 23 | ✅ 2026-12-24 |
 | 08 | Agent access and the UK import | Agents can propose and apply changes ([the guide](../docs/agent-places.md)), pictures are shown, and the UK's places are in the app: [how an import works](../docs/architecture.md#command-line-and-agents) | ✅ 2026-12-25 |
 | 09 | The online map | OpenFreeMap and Protomaps with a switch and a fallback, hills and paths for walking, my position, near me, north kept up, and a list that can follow the map: [how it works](../docs/design.md), [the technical side](../docs/architecture.md#the-app). OpenFreeMap is the default (D64) | ✅ 2026-12-25 |
-| 19 | [Finding and locating places](19-finding-and-locating-places.md) | Adding by search, a location by name or on the map, lists in my own order, the categories. Also adding a place from the map (moved from 09) | ⏭ |
+| 19 | Finding and locating places | A place is found by its name and brings its location, area and category; a location by name or on the map; a new place from the map: [how it works](../docs/design.md#adding-a-place), [the search](../docs/architecture.md#the-app). The order of lists and the categories moved to 23 | ✅ 2026-12-25 |
+| 23 | [Order and categories](23-order-and-categories.md) | Lists in my own order, a page for the categories, adding from a pasted or shared link | ⏭ |
 | 21 | [The map offline](21-offline-map.md) | Downloaded areas, and the map without internet or server, never with grey holes | |
 | 18 | [The whole country](18-whole-country.md) | Opening a country shows all of it on the map, perhaps highlighted | |
 | 10 | [Pictures](10-pictures.md) | Choosing from candidates, and uploading your own | |
@@ -43,7 +44,7 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 
 ## Open questions
 
-- The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 13, 19
+- The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 13, 23
 - Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone → 12
 - How to show a whole country on the map: [18-whole-country.md](18-whole-country.md) → 18
 - What happens to the old notes once everything is moved and checked? Anton decides. → 14

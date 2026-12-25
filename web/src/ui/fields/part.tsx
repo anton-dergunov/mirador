@@ -10,6 +10,9 @@ export const edit = now.set, useEdited = now.use;
 /** How many fields are open: on a narrow screen they need the map's room. */
 const count = lasting(0); let fields = 0;
 export const useFields = count.use;
+/** A part that something outside the page asks for, such as "Set the location" on the map. */
+const wanted = lasting<{ place: string; part: string } | undefined>(undefined);
+export const openPart = (place: string, part: string) => wanted.set({ place, part });
 
 interface Page { on: boolean; opened: string[]; open: (id: string) => void; close: (id: string) => void }
 const Context = createContext<Page>({ on: false, opened: [], open: () => {}, close: () => {} });
@@ -19,6 +22,7 @@ export const usePage = () => useContext(Context);
 export function Editable({ id, children }: { id: string; children: ReactNode }) {
   const on = useEdited() === id, [opened, set] = useState<string[]>([]);
   useEffect(() => { if (!on) set((all) => all.filter((x) => x.startsWith("own:"))); }, [on]);      // Done closes the fields, and each keeps what was typed.
+  const ask = wanted.use(); useEffect(() => { if (ask?.place !== id) return; set((all) => (all.includes(ask.part) ? all : [...all, ask.part])); wanted.set(undefined); }, [ask, id]);
   return <Context value={{ on, opened, open: (x) => set((all) => (all.includes(x) ? all : [...all, x])), close: (x) => set((all) => all.filter((y) => y !== x)) }}>{children}</Context>;
 }
 /** Both states have the same size, so that the title beside it stays as it is. */

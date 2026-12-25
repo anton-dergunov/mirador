@@ -1,22 +1,84 @@
-// Adding a place: a name and an area are enough. Everything else is added on its page, which opens ready for editing.
-import { useState } from "react";
+// Adding a place: found by its name, or by where it is. What is chosen becomes one card with name, area and category, and
+// everything else is added on its page, which opens ready for editing. "As it is" always works, also offline (D23).
+import { LocateFixed, MapPin, PenLine } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { replica } from "../app";
+import { flag } from "../core/continents";
+import { guessArea, guessCategory, searchNear, type NewCountry } from "../core/guess";
 import type { Library } from "../core/library";
 import { back, go } from "../core/nav";
-import type { Place } from "../model.gen";
+import { myPosition, usePosition } from "../core/position";
+import { parseSpot } from "../core/spot";
+import { reverse, SOURCE, type Around, type Found, type Region } from "../lookup";
+import type { Category, Place } from "../model.gen";
 import { addPlace } from "../sync/edits";
 import { AreaPicker } from "./fields/area";
 import { edit } from "./fields/part";
+import { CategoryChips } from "./fields/place";
+import { FinderField, FoundList, regionLine, Status, useFinder } from "./finder";
+import { CategoryIcon } from "./icons";
+import { carried } from "./lists";
+import { atOf, spotOf, startPlacing, usePicking, type At } from "./picking";
 import { useAction } from "./pieces";
+import { Row } from "./tree";
 import { pathOf } from "./words";
 
-/** It starts with the area that was open. `from` is the place it was opened from, for putting the new one inside it. */
-export function AddPage({ lib, area, from }: { lib: Library; area?: Place; from?: Place }) {
-  const [name, setName] = useState(""), [parentId, setParent] = useState<string | undefined>(area?.id), [choosing, choose] = useState(false), { busy, run, problem } = useAction();
-  const save = () => run(async () => { const id = await addPlace(replica, { name: name.trim(), ...(parentId && { parentId }) }); go({ place: id }, "replace"); edit(id); });
-  return <form className="page place form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save(); }}><h1>Add a place</h1>
-    <label>Name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus required /></label>
-    <div><span className="label">Area</span><button type="button" className="btn choose" aria-expanded={choosing} onClick={() => choose(!choosing)}>{pathOf(lib, parentId)}</button>{choosing && <AreaPicker lib={lib} value={parentId} choose={(id) => { setParent(id ?? undefined); choose(false); }} />}
-      {from && parentId !== from.id && !choosing && <button type="button" className="plain" onClick={() => setParent(from.id)}>Put it inside {from.name}</button>}</div>
-    {problem}<div className="actions"><button className="btn main" disabled={busy || !name.trim()}>Add</button><button type="button" className="btn" onClick={() => back({ area: area?.id, place: from?.id })}>Cancel</button></div></form>;
+/** What is about to be added. Without a position it is only a name. */
+interface Start { name: string; at?: At; region?: Region; found?: Found }
+const nobody: Found[] = [];
+
+/** It starts with the area that was open. `from` is the place it was opened from, for putting the new one inside it, and
+ *  `spot` is a position from the map or the device, for what is there. */
+export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: Place; from?: Place; spot?: string; open: (p: Place) => void }) {
+  const here = useMemo(() => atOf(spot), [spot]), [chosen, choose] = useState<Start>(), [text, setText] = useState(carried), [around, setAround] = useState<Around & { state: "" | "looking" | "failed" }>({ found: nobody, state: here ? "looking" : "" });
+  /** A spot from the map, the device or a pasted link: what is around it, and which area that is. */
+  const about = here ?? (chosen?.found ? undefined : chosen?.at);
+  useEffect(() => { if (!about) return; const stop = new AbortController(); reverse(about, { signal: stop.signal }).then((x) => setAround({ ...x, state: "" }), () => { if (!stop.signal.aborted) setAround({ found: nobody, state: "failed" }); }); return () => stop.abort(); }, [about?.[0], about?.[1]]);
+  const me = usePosition()?.at, near = useMemo(() => searchNear(lib, area, me), [lib, area, me]), looked = useFinder(here ? "" : text, { near }), { busy, run, problem } = useAction();
+  const typed = text.trim(), pasted = parseSpot(typed), results = here ? around.found : looked.found, own = useMemo(() => (typed && !here ? lib.search(typed).filter((h) => !h.where).slice(0, 4).map((h) => h.place) : []), [lib, typed, here]);
+  const take = (f: Found) => choose({ name: f.name, at: f.at, region: f, found: f }), locate = () => run(async () => { const p = await myPosition(); go({ view: "add", area: area?.id, place: from?.id, at: spotOf([p.lon, p.lat]) }, "replace"); });
+  // The region of a spot can arrive after the card is open.
+  if (chosen) return <Card lib={lib} start={chosen.at && !chosen.found ? { ...chosen, region: around.region } : chosen} area={area} from={from} leave={() => choose(undefined)} />;
+  return <div className="page place adding"><h1>Add a place</h1>
+    {here ? <><Pins results={results} at={here} choose={take} set={(at) => go({ view: "add", area: area?.id, place: from?.id, at: spotOf(at) }, "replace")} />
+      <p className="under">What is at this spot{around.region && `, in ${regionLine(around.region)}`}?</p><button className="as-it-is" onClick={() => choose({ name: "", at: here })}><MapPin size={20} /><span><b>This spot</b><small>with a name of my own</small></span></button>
+      <FoundList lib={lib} found={results} choose={take} mine={open} />{around.state && <p className="quiet small" role="status">{around.state === "looking" ? "Looking around…" : "The internet can't be asked now. The spot itself is enough."}</p>}</>
+    : <><Pins results={results} choose={take} />
+      <FinderField label="Find a place to add" hint="Name, address, or a link from a map" text={text} set={setText} focus />
+      {!typed && <div className="chips"><button className="chip" disabled={busy} onClick={locate}><LocateFixed size={16} />{busy ? "Looking…" : "Where I am now"}</button></div>}{problem}
+      {own.length > 0 && <section><h4>Already there</h4><div className="rows found">{own.map((p) => <Row key={p.id} lib={lib} place={p} open={open} line={lib.parent(p) ? pathOf(lib, p.parentId) : undefined} />)}</div></section>}
+      {pasted && <button className="as-it-is" onClick={() => choose({ name: pasted.name ?? "", at: [pasted.lon, pasted.lat] })}><MapPin size={20} /><span><b>{pasted.name ?? "This spot"}</b><small>from what was pasted</small></span></button>}
+      {results.length > 0 && <section><h4>On the internet</h4><FoundList lib={lib} found={results} choose={take} mine={open} /></section>}<Status looked={looked} text={text} />
+      {typed && !pasted && !/^https?:/i.test(typed) && <button className="as-it-is" onClick={() => choose({ name: typed })}><PenLine size={20} /><span><b>Add “{typed}” as it is</b><small>the name is enough</small></span></button>}</>}
+    <div className="actions"><button type="button" className="btn" onClick={() => back({ area: area?.id, place: from?.id })}>Cancel</button></div></div>;
+}
+/** What the map beside shows while something is being looked for. */
+function Pins({ results, at, choose, set = () => {} }: { results: Found[]; at?: At; choose: (f: Found) => void; set?: (at: At) => void }) { usePicking({ results, at, set, choose }); return null; }
+
+/** One card to look over: every guess can be changed, and what was changed stays, even when a better guess comes. */
+function Card({ lib, start, area: opened, from, leave }: { lib: Library; start: Start; area?: Place; from?: Place; leave: () => void }) {
+  const [name, setName] = useState(start.name), [at, setAt] = useState(start.at), [moved, setMoved] = useState(false), { busy, run, problem } = useAction();
+  const { region, found } = start, guess = useMemo(() => (start.at && region ? guessArea(lib, { ...region, at: start.at, kind: found?.kind }, opened) : { area: opened, others: [], country: undefined }), [lib, region, found, opened]);
+  /** An area, a country that comes with the place, or none (null). */
+  const [placed, place] = useState<Place | NewCountry | null>(), into = placed !== undefined ? placed : (guess.country ?? guess.area ?? null), isNew = (x: typeof into): x is NewCountry => !!x && !("id" in x), key = (x: typeof into) => (!x ? "" : isNew(x) ? x.countryCode : x.id);
+  const [kind, setKind] = useState<Category | null>(), category = kind !== undefined ? kind : found ? (guessCategory(lib, found) ?? null) : null, [choosing, setChoosing] = useState<"area" | "category">();
+  const others = [guess.country, guess.area, ...guess.others, from && lib.places.get(from.id)].filter((x): x is Place | NewCountry => !!x && key(x) !== key(into)).filter((x, i, all) => all.findIndex((y) => key(y) === key(x)) === i);
+  const shown = useMemo(() => (start.at ? { at: start.at, of: nobody } : undefined), []); usePicking({ results: nobody, at, shown, set: (to) => { setAt(to); setMoved(true); }, choose: () => {} });
+  const save = () => run(async () => {
+    const wide = !!found && /^(place|boundary):/.test(found.kind), exact = found && !moved, country = [...lib.categories.values()].find((c) => c.builtIn === "country");
+    const id = await addPlace(replica, {
+      name: name.trim(), ...(into && !isNew(into) && { parentId: into.id }), ...(category && { categoryIds: [category.id] }), ...(found?.kind === "place:country" && found.countryCode && { countryCode: found.countryCode }),
+      ...(at && { locations: [{ lat: at[1], lon: at[0], precision: wide ? "approximate" as const : "exact" as const, ...(exact && { source: SOURCE }), ...(exact && found.address && { address: found.address }) }] }),
+    }, isNew(into) ? { name: into.name, countryCode: into.countryCode, ...(country && { categoryIds: [country.id] }) } : undefined);
+    go({ place: id }, "replace"); edit(id);
+  });
+  return <form className="page place form adding" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save(); }}><h1>Add a place</h1>
+    <label>Name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus={!start.name} required /></label>
+    <div><span className="label">Area</span><button type="button" className="btn choose" aria-label="Area" aria-expanded={choosing === "area"} onClick={() => setChoosing(choosing === "area" ? undefined : "area")}>{isNew(into) ? <><span className="flag">{flag(into.countryCode)}</span>{into.name}<small>new, added with it</small></> : pathOf(lib, into?.id)}</button>
+      {choosing === "area" ? <AreaPicker lib={lib} value={into && !isNew(into) ? into.id : null} choose={(id) => { place(id ? lib.places.get(id)! : null); setChoosing(undefined); }} />
+        : others.length > 0 && <div className="chips instead">{others.map((x) => <button type="button" className="chip" key={key(x)} onClick={() => place(x)}>{x === from ? `Put it inside ${x.name}` : isNew(x) ? `${x.name}, new` : x.name}</button>)}</div>}</div>
+    <div><span className="label">Category</span><button type="button" className="btn choose" aria-label="Category" aria-expanded={choosing === "category"} onClick={() => setChoosing(choosing === "category" ? undefined : "category")}>{category ? <><CategoryIcon category={category} />{category.name}</> : "None yet"}</button>
+      {choosing === "category" && <div className="field-of kinds-of"><CategoryChips lib={lib} on={(id) => id === category?.id} tap={(id) => { setKind(id === category?.id ? null : lib.categories.get(id)!); setChoosing(undefined); }} /></div>}</div>
+    <div><span className="label">Location</span><p className="spot-is">{at ? <><MapPin size={17} /><span>{moved ? "A spot on the map" : found ? [found.address, regionLine(found)].filter(Boolean)[0] : region ? regionLine(region) : "On the map"}</span></> : <span className="quiet">None yet</span>}<button type="button" className="chip" onClick={() => startPlacing(at)}>Pick on the map</button></p></div>
+    {problem}<div className="actions"><button className="btn main" disabled={busy || !name.trim()}>Add</button><button type="button" className="btn" onClick={leave}>Back to the search</button></div></form>;
 }

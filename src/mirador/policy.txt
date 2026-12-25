@@ -1,5 +1,5 @@
 default-src 'self'
-connect-src 'self' https://tiles.openfreemap.org https://api.protomaps.com https://tiles.mapterhorn.com
+connect-src 'self' https://tiles.openfreemap.org https://api.protomaps.com https://tiles.mapterhorn.com https://photon.komoot.io
 worker-src 'self' blob:
 img-src 'self' data: blob:
 style-src 'self' 'unsafe-inline'

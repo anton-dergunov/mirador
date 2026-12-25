@@ -162,8 +162,8 @@ def test_the_content_policy_is_one_line_from_its_file():
     assert all(line and line == line.strip() and ";" not in line for line in text.strip().split("\n"))
 
 
-def test_the_content_policy_lets_the_map_services_in():
+def test_the_content_policy_lets_the_map_services_and_the_search_in():
     from mirador.api import CSP
     connect = next(p for p in CSP.split(";") if p.strip().startswith("connect-src")).split()
-    assert {"'self'", "https://tiles.openfreemap.org", "https://api.protomaps.com", "https://tiles.mapterhorn.com"} == set(connect[1:])
+    assert {"'self'", "https://tiles.openfreemap.org", "https://api.protomaps.com", "https://tiles.mapterhorn.com", "https://photon.komoot.io"} == set(connect[1:])
     assert "script-src" not in CSP and "'unsafe-eval'" not in CSP

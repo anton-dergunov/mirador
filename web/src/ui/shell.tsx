@@ -1,6 +1,6 @@
 // The whole app in one rule: the text shows one thing, and the map beside it shows the same thing.
 // On a narrow screen the map is above the text. The Map button hides it, and the text gets all the room.
-import { ArrowLeft, FolderInput, Luggage, Map as MapIcon, MapPin, Settings } from "lucide-react";
+import { ArrowLeft, FolderInput, Luggage, Map as MapIcon, MapPin, Plus, Settings, X } from "lucide-react";
 import { Component, lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { replica, useLibrary, useStatus, useWaiting } from "../app";
 import { flag } from "../core/continents";
@@ -10,16 +10,17 @@ import { usable, useOnlineMap } from "../core/online-map";
 import { usePosition } from "../core/position";
 import { setPref, useLook, usePrefs } from "../core/prefs";
 import { track } from "../core/split";
-import type { Bounds, Spot } from "../map/MapView";
+import type { Bounds, Pins, Spot } from "../map/MapView";
 import type { Place } from "../model.gen";
 import { useUpdateReady } from "../pwa";
 import { Divider } from "./divider";
 import { AddPage } from "./add";
-import { edit, useEdited, useFields } from "./fields/part";
+import { edit, openPart, useEdited, useFields } from "./fields/part";
 import { MoveSheet } from "./fields/place";
 import { FilterButton, useFilter, useSearch, useWide } from "./lists";
 import { NearPage } from "./near";
 import { PlacePage } from "./place";
+import { looksAt, movePin, spotOf, stopPlacing, usePicked, usePlacing, type At } from "./picking";
 import { Add, InViewPage, PlacesPage, ProgrammesPage, ProposedPage, RejectedPage, TripsPage, type Found } from "./places";
 import { QuestionPage } from "./question";
 import { SettingsPage } from "./settings";
@@ -52,12 +53,8 @@ function here(lib: Library, w: Where) {
   if (place && !area) area = lib.parent(place);
   return { area, place, gone, trip: w.trip ? lib.trip(w.trip) : undefined };
 }
-function middle(lib: Library, places: Place[]): [number, number] | undefined {
-  const all = places.flatMap((p) => { const at = lib.at(p); return at ? [at] : []; }), mid = (k: 0 | 1) => all.map((x) => x[k]).sort((a, b) => a - b)[all.length >> 1];
-  return all.length ? [mid(0), mid(1)] : undefined;
-}
 let lastOpened: string | undefined;
-const nothing: Place[] = [];
+const nothing: Place[] = [], nobody: Pins["results"] = [];
 const inside = (at: [number, number] | undefined, b: Bounds) => !!at && at[1] >= b[1] && at[1] <= b[3] && (b[0] <= b[2] ? at[0] >= b[0] && at[0] <= b[2] : at[0] >= b[0] || at[0] <= b[2]);
 
 export function Shell() {
@@ -75,13 +72,13 @@ export function Shell() {
   const programmes = useMemo(() => (view === "programmes" ? lib.programmes(area).map((g) => ({ ...g, places: g.places.filter((x) => lib.matches(x.place, filter)) })).filter((g) => g.places.length) : []), [lib, view, area, filter]);
   const proposed = useMemo(() => (view === "proposed" ? lib.proposed(area).filter((p) => lib.matches(p, filter)) : nothing), [lib, view, area, filter]);
   // The places of the present page, for the map.
-  const shown = useMemo(() => (near ? nearby.map((x) => x.place) : found ? found.hits.map((h) => h.place) : tab === "trips" ? (trip ? lib.placesIn(trip.id) : nothing) : view === "programmes" ? programmes.flatMap((g) => g.places.map((x) => x.place)) : view === "proposed" ? proposed : inTurn(list)), [lib, near, nearby, found, tab, trip, view, programmes, proposed, list]);
+  const shown = useMemo(() => (near ? nearby.map((x) => x.place) : found ? found.hits.map((h) => h.place) : tab === "trips" ? (trip ? lib.placesIn(trip.id) : nothing) : view === "programmes" ? programmes.flatMap((g) => g.places.map((x) => x.place)) : view === "proposed" ? proposed : view === "add" ? (area ? lib.below(area.id) : nothing) : inTurn(list)), [lib, area, near, nearby, found, tab, trip, view, programmes, proposed, list]);
   const onMap = useMemo(() => { const all = shown.filter((p) => !lib.isArea(p)), own = place ?? area ?? centre; return own && !lib.isArea(own) && !all.includes(own) ? [...all, own] : all; }, [lib, shown, place, area]);
   /** The first page shows countries, and the trips where they go, each as one disc. */
   const spots = useMemo((): Spot[] | undefined => {
-    if (tab === "trips") return trip ? undefined : lib.trips.flatMap((t) => { const at = middle(lib, lib.placesIn(t.id)); return at ? [{ id: t.id, name: t.name, at, n: 0 }] : []; });
+    if (tab === "trips") return trip ? undefined : lib.trips.flatMap((t) => { const at = lib.middle(lib.placesIn(t.id)); return at ? [{ id: t.id, name: t.name, at, n: 0 }] : []; });
     if (area || place || found || view !== "home" || isFiltering(filter)) return undefined;
-    return lib.children().flatMap((p) => { const below = lib.below(p.id), at = p.countryCode && (lib.at(p) ?? middle(lib, below)); return at ? [{ id: p.id, name: p.name, at, n: below.length }] : []; });
+    return lib.children().flatMap((p) => { const below = lib.below(p.id), at = p.countryCode && (lib.at(p) ?? lib.middle(below)); return at ? [{ id: p.id, name: p.name, at, n: below.length }] : []; });
   }, [lib, tab, trip, area, place, found, view, filter]);
 
   // After the map was moved by hand, the list can follow it (D60). Another page starts with the whole list again.
@@ -94,6 +91,12 @@ export function Shell() {
   // Editing ends with the page.
   const edited = useEdited(), fields = useFields(), target = place ?? area, [moving, setMoving] = useState(false);
   useEffect(() => { if (edited && target?.id !== edited) edit(undefined); setMoving(false); }, [target?.id]);
+
+  // A field about a location shares its results and its pin with the map. Without one, a long press on an empty spot offers to add a place there.
+  const adding = view === "add", picked = usePicked(), placing = usePlacing(), [spot, setSpot] = useState<At>(), offered = browsing && tab === "places" && !picked ? spot : undefined;
+  useEffect(() => { setSpot(undefined); }, [frame, place?.id, !!picked]);
+  const pins = useMemo((): Pins | undefined => (picked ? { results: placing ? nobody : picked.results, at: placing ? placing.at : picked.at, close: looksAt(picked).pin, placing: !!placing, choose: (id) => { const f = picked.results.find((x) => x.id === id); if (f) picked.choose(f); } } : offered ? { results: nobody, at: offered } : undefined), [picked, placing, offered]);
+  useEffect(() => { if (!placing) return; const key = (e: KeyboardEvent) => { if (e.key === "Escape") stopPlacing(); }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [!placing]);
 
   const before = useRef(false); useEffect(() => { before.current = !!place; }, [place]);
   if (!replica.meta.token && !replica.meta.lastSync) return <SignIn />;
@@ -109,30 +112,34 @@ export function Shell() {
     : tab === "trips" ? <TripsPage lib={lib} chosen={trip} /> : gone ? <div className="page"><p className="quiet">This place isn't there any more.</p></div>
     : near ? <NearPage lib={lib} centre={centre} list={following ? nearby.filter((x) => inside(lib.at(x.place), following)) : nearby} open={open} last={lastOpened} />
     : following ? <InViewPage lib={lib} list={onMap.filter((p) => p !== (place ?? area) && inside(lib.at(p), following))} open={open} last={lastOpened} />
-    : view === "add" ? <AddPage lib={lib} area={area} from={place} key={key} /> : view === "rejected" ? <RejectedPage lib={lib} open={open} last={lastOpened} />
+    : view === "add" ? <AddPage lib={lib} area={area} from={place} spot={w.at} open={open} key={key} /> : view === "rejected" ? <RejectedPage lib={lib} open={open} last={lastOpened} />
     : view === "proposed" ? <ProposedPage lib={lib} area={area} list={proposed} open={open} last={lastOpened} />
     : view === "programmes" ? <ProgrammesPage lib={lib} area={area} list={programmes} open={open} last={lastOpened} />
     : place ? <PlacePage lib={lib} place={place} open={open} /> : <PlacesPage lib={lib} area={area} list={list} found={found} open={open} last={lastOpened} />;
 
   const attention = lib.questions.length + replica.refused().length > 0 || ready || ["signedOut", "outdated", "replaced"].includes(status.state);
   const says = ["Settings and sync", waiting > 0 && `${waiting} waiting to be sent`, attention && "something to decide"].filter(Boolean).join(", ");
-  const withMap = prefs.map && browsing && (wide || !(edited || fields)),      // On a phone the field and the keyboard need the room.
-    way = wide ? "wide" : "narrow", split = track(way, prefs.split[way]), unplaced = place && !lib.at(place), leaf = !!place && browsing, keep = leaf ? undefined : tab === "trips" ? "trips" : key;
-  return <div className={`shell ${way} ${withMap ? "with-map" : ""}`} style={{ "--split": split } as CSSProperties}>
+  // On a phone the field and the keyboard need the room, except while a spot is picked: then the map has all of it.
+  const withMap = !!placing || (prefs.map && (browsing ? wide || !(edited || fields) : adding && wide)),
+    way = wide ? "wide" : "narrow", split = track(way, prefs.split[way]), unplaced = browsing && place && !lib.at(place) && !picked ? place : undefined, leaf = !!place && browsing, keep = leaf ? undefined : tab === "trips" ? "trips" : key;
+  return <div className={`shell ${way} ${withMap ? "with-map" : ""} ${placing ? "placing" : ""}`} style={{ "--split": split } as CSSProperties}>
     <header className="top"><nav className="tabs" aria-label="Main">
       <button aria-current={tab === "places" && view !== "settings" && view !== "question" ? "page" : undefined} onClick={() => goTab("places")}><MapPin size={18} />Places</button><button aria-current={tab === "trips" ? "page" : undefined} onClick={() => goTab("trips")}><Luggage size={18} />Trips</button></nav>
-      <span className="gap" />{browsing && <>{tab === "places" && <FilterButton lib={lib} />}<button className="bar-btn" aria-label="Map" aria-pressed={prefs.map} onClick={() => setPref("map", !prefs.map)}><MapIcon size={18} /><span>Map</span></button></>}
+      <span className="gap" />{(browsing || (adding && wide)) && <>{browsing && tab === "places" && <FilterButton lib={lib} />}<button className="bar-btn" aria-label="Map" aria-pressed={prefs.map} onClick={() => setPref("map", !prefs.map)}><MapIcon size={18} /><span>Map</span></button></>}
       <button className={`round ${view === "settings" ? "on" : ""}`} aria-label={says} title={says} onClick={() => go({ view: "settings" })}><Settings size={21} />{waiting > 0 && <i className="waits">{waiting}</i>}{attention && <i className="dot" />}</button></header>
-    <main className="text-side">
+    <main className="text-side" inert={!!placing && !wide}>
       {!top && <div className="up"><button className="round" aria-label="Back" onClick={() => back(up)}><ArrowLeft size={22} /></button>
         <nav className="path" aria-label="Where it is">{browsing && !path.length && <button onClick={() => go({})}>Places</button>}{path.map((p) => <button key={p.id} onClick={() => go({ area: p.id })}>{p.countryCode && <span className="flag">{flag(p.countryCode)} </span>}{p.name}</button>)}</nav>
         {target && view === "home" && <span className="steps"><button className="round" aria-label="Move to another area" title="Move to another area" onClick={() => setMoving(true)}><FolderInput size={20} /></button><Add area={area} place={place} /></span>}</div>}
       {moving && target && <MoveSheet lib={lib} place={target} close={() => setMoving(false)} />}
       <Scroll keep={keep} reveal={!leaf && before.current} key={leaf || !browsing ? key : "list"}>{page}</Scroll></main>
-    {withMap && <aside className="map-side" aria-label="Map"><Guard><Suspense fallback={<div className="map" />}><MapView lib={lib} places={spots ? nothing : onMap} spots={spots} selected={place?.id} names={onMap.length < 25} look={look} size={`${way} ${split}`} frame={frame} onSelect={select}
+    {withMap && <aside className="map-side" aria-label="Map"><Guard><Suspense fallback={<div className="map" />}><MapView lib={lib} places={spots ? nothing : onMap} spots={spots} selected={place?.id} names={onMap.length < 25} look={look} size={`${way} ${split}`} frame={picked ? `${frame}|${looksAt(picked).frame}|${!!placing}` : frame} onSelect={select} pins={pins}
+      onPin={(at) => (placing ? movePin(at) : picked ? picked.set(at) : browsing && tab === "places" && setSpot(at))} onMiss={() => setSpot(undefined)}
       service={usable(prefs.service, online.key)} mapKey={online.key} northUp={prefs.northUp} me={near && !centre ? position?.at : undefined} onMoved={moved} /></Suspense></Guard>
-      {inView && !spots && !place && tab === "places" && <button className="on-map" aria-pressed={only} onClick={() => setOnly(!only)}>{only ? "Show all" : "Only what is on the map"}</button>}
-      {unplaced && <p className="no-spot">{place.name} has no location yet</p>}<Divider key={way} way={way} /></aside>}
+      {inView && !spots && !place && !picked && !offered && tab === "places" && <button className="on-map" aria-pressed={only} onClick={() => setOnly(!only)}>{only ? "Show all" : "Only what is on the map"}</button>}
+      {placing ? <div className="map-bar"><p>Tap the spot, or drag the pin.</p><button className="btn main" disabled={!placing.at} onClick={() => { picked?.set(placing.at!); stopPlacing(); }}>Use this spot</button><button className="btn" onClick={stopPlacing}>Cancel</button></div>
+        : offered ? <div className="map-bar"><button className="btn main" onClick={() => go({ view: "add", area: area?.id, at: spotOf(offered) })}><Plus size={18} />Add a place here</button><button className="round" aria-label="Take the pin away" title="Take the pin away" onClick={() => setSpot(undefined)}><X size={20} /></button></div>
+        : unplaced && <div className="no-spot"><span>{unplaced.name} has no location yet</span><button className="btn" onClick={() => openPart(unplaced.id, unplaced.locations?.length ? "location:0" : "new:location")}>Set the location</button></div>}<Divider key={way} way={way} /></aside>}
     <Toast />
   </div>;
 }

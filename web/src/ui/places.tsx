@@ -9,7 +9,7 @@ import { go } from "../core/nav";
 import { usePrefs } from "../core/prefs";
 import type { Place, Trip } from "../model.gen";
 import { Asks } from "./asks";
-import { FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
+import { carry, FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
 import { Links } from "./links";
 import { Editable, usePage } from "./fields/part";
 import { AreaAbout, areaLine, Ending, Kinds, Proposal, Title, TripRow } from "./place";
@@ -33,7 +33,8 @@ function Results({ lib, found, open, last }: { lib: Library; found: Found; open:
     <div className="rows found">{hits.slice(0, MOST).map(({ place, where, text }) => <Row key={place.id} lib={lib} place={place} open={open} last={last} line={pathLine(lib, place) || lib.category(place)?.name} found={text && `${where}: ${text}`} />)}</div>
     {hits.length > MOST && <p className="quiet">The first {MOST} of {hits.length}. Another word narrows it down.</p>}
     {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section>}
-    {!hits.length && !trips.length && <p className="quiet">Nothing found for “{text}”.</p>}</>;
+    {!hits.length && !trips.length && <p className="quiet">Nothing found for “{text}”.</p>}
+    <button className="quiet-btn add-found" onClick={() => { carry(text); go({ view: "add" }); }}><Plus size={17} />Add “{text}”</button></>;
 }
 
 interface Props { lib: Library; area?: Place; list: Node[]; found?: Found; open: (p: Place) => void; last?: string }

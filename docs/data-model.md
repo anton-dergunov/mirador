@@ -59,7 +59,7 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 
 Four are built in, because the app treats them specially: **Country**, **Region**, **City or town**, and **Group**. A Group is only a heading of mine, such as "Further away": it is never on the map, never counted as a place and can't be visited.
 
-The first list, made from the vault's own headings and category note. Agreed on 2026-12-24 and imported with the UK; what use shows is changed in session 19:
+The first list, made from the vault's own headings and category note. Agreed on 2026-12-24 and imported with the UK; what use shows is changed in session 23:
 
 | Group | Categories |
 |---|---|

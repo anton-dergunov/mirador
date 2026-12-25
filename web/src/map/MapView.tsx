@@ -5,7 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { FeatureCollection, Point } from "geojson";
 import { useEffect, useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Library } from "../core/library";
+import { distance, type Library } from "../core/library";
 import { standIn, type Service } from "../core/online-map";
 import { tellPosition } from "../core/position";
 import type { Place } from "../model.gen";
@@ -18,12 +18,27 @@ maplibregl.setWorkerUrl(workerUrl);
 export interface Spot { id: string; name: string; at: [number, number]; n: number }
 /** West, south, east and north. */
 export type Bounds = [number, number, number, number];
+/** What a field or a new place shows on the map: numbered results, and a pin that can be dragged. */
+export interface Pins {
+  results: { id: string; name: string; at: [number, number] }[]; at?: [number, number];
+  /** A field is open: my own places don't open then, and a tapped result goes to the field. */
+  choose?: (id: string) => void;
+  /** The pin is what the map should look at, and not all the results. */
+  close?: boolean;
+  /** Every tap moves the pin, and without a place of its own it starts in the middle. */
+  placing?: boolean;
+}
 interface Props {
   lib: Library; places: Place[]; spots?: Spot[]; selected?: string; names?: boolean; look: Look;
   /** The online map chosen in Settings, and Protomaps' key. North stays up unless `northUp` is off (R75). */
   service: Service; mapKey?: string; northUp: boolean;
   /** My position, when a page is about it (near me). */
   me?: [number, number];
+  pins?: Pins;
+  /** The pin was dragged, or an empty spot was pressed long or clicked with the right button. */
+  onPin?: (at: [number, number]) => void;
+  /** An empty spot was tapped. */
+  onMiss?: () => void;
   /** The map moves to show all the places again when this changes. */
   frame: string;
   /** The map's part of the screen. When it changes, the places are shown again, unless the map was moved by hand. */
@@ -53,7 +68,7 @@ async function drawMarker(id: string, lib: Library, theme: Look): Promise<ImageD
 const blank = () => ({ width: 1, height: 1, data: new Uint8Array(4) });
 
 export default function MapView(props: Props) {
-  const { lib, places, spots, selected, names, look: theme, frame, size, service, mapKey, northUp, me } = props;
+  const { lib, places, spots, selected, names, look: theme, frame, size, service, mapKey, northUp, me, pins } = props;
   const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props), byHand = useRef(false);
   /** The service under the pins now, if any; and the compass, there only while the map may turn. */
   const used = useRef<Service>(undefined), compass = useRef<maplibregl.NavigationControl>(undefined), refetch = useRef<() => Promise<void>>(undefined);
@@ -71,6 +86,7 @@ export default function MapView(props: Props) {
     }),
   });
   const mine = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: latest.current.me ? [{ type: "Feature", geometry: { type: "Point", coordinates: latest.current.me }, properties: {} }] : [] });
+  const results = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: (latest.current.pins?.results ?? []).map(({ id, name, at }, i) => ({ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { id, name, n: i + 1 } })) });
   const lands = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: (latest.current.spots ?? []).map(({ id, name, at, n }) => (
     { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { id, name, n: n || "", r: 13 + Math.min(11, Math.sqrt(n) * 1.2) } })) });
 
@@ -81,6 +97,7 @@ export default function MapView(props: Props) {
     const label = { "text-font": FONT, "text-size": 12.5, "text-anchor": "top" as const, "text-offset": [0, 1.35] as [number, number], "text-max-width": 9 };
     Object.assign(s.sources, {
       me: { type: "geojson", data: mine() },
+      results: { type: "geojson", data: results() },
       lands: { type: "geojson", data: lands() },
       places: { type: "geojson", data: points(), cluster: true, clusterRadius: 34, clusterMaxZoom: 13 },
     });
@@ -92,9 +109,23 @@ export default function MapView(props: Props) {
       { id: "many-n", type: "symbol", source: "places", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": FONT, "text-size": 14, "text-allow-overlap": true }, paint: { "text-color": main } },
       { id: "one", type: "symbol", source: "places", filter: ["!", ["has", "point_count"]], layout: { "icon-image": ["get", "image"], "icon-size": ["get", "size"], "icon-allow-overlap": true, "symbol-sort-key": ["get", "rank"] } },
       { id: "one-name", type: "symbol", source: "places", minzoom: latest.current.names ? 0 : 12, filter: ["!", ["has", "point_count"]], layout: { ...label, "text-field": ["get", "name"], "symbol-sort-key": ["get", "rank"] }, paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.6 } },
+      { id: "result", type: "circle", source: "results", layout: { "circle-sort-key": ["-", 0, ["get", "n"]] }, paint: { "circle-color": main, "circle-radius": 13, "circle-stroke-width": 2, "circle-stroke-color": halo } },
+      { id: "result-n", type: "symbol", source: "results", layout: { "text-field": ["to-string", ["get", "n"]], "text-font": FONT, "text-size": 14, "text-allow-overlap": true, "symbol-sort-key": ["-", 0, ["get", "n"]] }, paint: { "text-color": halo } },
+      { id: "result-name", type: "symbol", source: "results", layout: { ...label, "text-field": ["get", "name"], "symbol-sort-key": ["get", "n"] }, paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.6 } },
       { id: "me", type: "circle", source: "me", paint: { "circle-color": still ? "#000000" : "#1c7ed6", "circle-radius": 7, "circle-stroke-width": 3, "circle-stroke-color": halo } },
     );
     return s;
+  };
+
+  const pin = useRef<maplibregl.Marker>(undefined), round = ({ lng, lat }: maplibregl.LngLat): [number, number] => { const w = new maplibregl.LngLat(lng, lat).wrap(); return [+w.lng.toFixed(6), +w.lat.toFixed(6)]; };
+  /** The pin is an element over the map, so that it can be dragged and moved with the arrow keys, and stays when the map under it changes. */
+  const drawPin = () => {
+    const m = map.current, at = latest.current.pins?.at; if (!m) return;
+    if (!at) { pin.current?.remove(); pin.current = undefined; return; }
+    if (!pin.current) {
+      const made = (pin.current = new maplibregl.Marker({ draggable: true, scale: 1.25, color: still ? "#000000" : theme === "dark" ? "#8fb7c9" : "#2c5a6e" }).setLngLat(at).addTo(m)); made.getElement().classList.add("the-pin"); made.getElement().setAttribute("aria-label", "The pin. Drag it, or move it with the arrow keys.");
+      made.on("dragend", () => { byHand.current = true; latest.current.onPin?.(round(made.getLngLat())); });
+    } else pin.current.setLngLat(at);
   };
 
   const show = (moving: boolean) => {
@@ -102,6 +133,10 @@ export default function MapView(props: Props) {
     const { selected, places, spots: discs, lib } = latest.current;
     const chosen = selected ? lib.places.get(selected) : undefined, at = chosen && lib.at(chosen);
     const opts = { duration: moving && !still ? 700 : 0, essential: true };
+    const pins = latest.current.pins;
+    if (pins?.at && (pins.placing || pins.close || !pins.results.length)) return void m.easeTo({ center: pins.at, zoom: Math.max(m.getZoom(), 14), padding: PAD, ...opts });
+    // The same name exists on every continent: what is near the best match counts, and not the whole globe.
+    if (pins?.results.length) return void m.fitBounds(pins.results.filter((r) => distance(r.at, pins.results[0].at) < 1500).reduce((x, r) => x.extend(r.at), new maplibregl.LngLatBounds(pins.results[0].at, pins.results[0].at)), { padding: PAD, maxZoom: 15, ...opts });
     if (at) return void m.easeTo({ center: at, zoom: Math.max(m.getZoom(), chosen && lib.holds(chosen) ? 8 : 12.5), padding: PAD, ...opts });
     if (discs && (discs.length > 8 || !discs.length)) return void m.easeTo({ center: [12, 28], zoom: m.getContainer().clientWidth < 600 ? 1.1 : 2, padding: PAD, ...opts });
     let spots = discs ? discs.map((d) => d.at) : places.flatMap((p) => { const a = lib.at(p); return a ? [a] : []; });
@@ -178,32 +213,47 @@ export default function MapView(props: Props) {
     m.on("movestart", (e) => { if (e.originalEvent) byHand.current = true; });
     // A wheel's zoom starts without the wheel, and only its end tells that a person moved the map.
     m.on("moveend", (e) => { if (e.originalEvent) byHand.current = true; if (!byHand.current) return; const b = m.getBounds(); latest.current.onMoved?.([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]); });
+    // A long press comes as the same event as a right click, on every device. Lifting the finger is then not a tap, neither on
+    // the map nor on the button that has appeared under it.
+    let pressed = false, finger = false; m.on("mousedown", () => { pressed = false; }); m.on("touchstart", () => { pressed = false; finger = true; }); m.on("touchend", () => { finger = false; }); m.on("touchcancel", () => { finger = false; });
+    const lifted = () => { const once = new AbortController(), { signal } = once; addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); once.abort(); }, { capture: true, passive: false, signal }); addEventListener("touchcancel", () => once.abort(), { capture: true, signal }); };
+    const under = (e: maplibregl.MapMouseEvent, ...layers: string[]) => m.queryRenderedFeatures([[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]], { layers: layers.filter((l) => m.getLayer(l)) })[0], own = ["one", "many", "land", "one-name", "land-name"];
+    m.on("contextmenu", (e) => { pressed = true; if (finger) lifted(); const { pins, onPin } = latest.current; if (pins?.choose || !under(e, ...own)) onPin?.(round(e.lngLat)); });
     m.on("click", (e) => {
-      const near: [maplibregl.PointLike, maplibregl.PointLike] = [[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]];
-      const [hit] = m.queryRenderedFeatures(near, { layers: ["one", "many", "land", "one-name", "land-name"].filter((l) => m.getLayer(l)) });
-      if (!hit) return;
+      if (pressed) { pressed = false; return; }
+      const { pins, onPin, onMiss } = latest.current;
+      if (pins?.placing) return onPin?.(round(e.lngLat));
+      if (pins?.choose) { const id = under(e, "result", "result-name")?.properties.id as string | undefined; if (id) pins.choose(id); return; }
+      const hit = under(e, ...own);
+      if (!hit) return onMiss?.();
       if (hit.properties.cluster) { byHand.current = true; return void m.easeTo({ center: (hit.geometry as Point).coordinates as [number, number], zoom: m.getZoom() + 2.2, duration: still ? 0 : 500 }); }
       latest.current.onSelect?.(hit.properties.id as string);
     });
-    show(false);
+    show(false); drawPin();
     m.once("load", () => show(false));
     // The credit is shown for a while, and then folds into its small button.
     const fold = setTimeout(() => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), 6000);
     const size = new ResizeObserver(() => { m.resize(); m.redraw(); }); size.observe(box.current!);      // Drawn at once, or it flickers while the border is dragged.
-    return () => { clearTimeout(fold); clearTimeout(look); removeEventListener("online", fetchBase); document.removeEventListener("visibilitychange", fetchBase); size.disconnect(); m.remove(); map.current = undefined; };
+    return () => { clearTimeout(fold); clearTimeout(look); removeEventListener("online", fetchBase); document.removeEventListener("visibilitychange", fetchBase); size.disconnect(); m.remove(); map.current = undefined; pin.current = undefined; };
   }, [theme]);
 
   const update = () => {
     const m = map.current; if (!m?.getSource("places")) return;
-    (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands()); (m.getSource("me") as maplibregl.GeoJSONSource).setData(mine());
+    (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands()); (m.getSource("me") as maplibregl.GeoJSONSource).setData(mine()); (m.getSource("results") as maplibregl.GeoJSONSource).setData(results());
     m.setLayerZoomRange("one-name", latest.current.names ? 0 : 12, 24);
   };
-  useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("styledata", update); }, [lib, places, spots, selected, names, me]);
+  useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("styledata", update); }, [lib, places, spots, selected, names, me, pins?.results]);
+  useEffect(drawPin, [pins?.at?.[0], pins?.at?.[1]]);
   useEffect(() => { if (map.current) lock(map.current); }, [northUp]);
   // Another service chosen, or the key arrived: the chosen one is asked again.
   useEffect(() => { if (refetch.current && used.current !== service) { used.current = undefined; void refetch.current(); } }, [service, mapKey]);
   // Not only when the map is idle: new places make it load again, and it would then stay where it was.
   useEffect(() => { show(true); }, [frame, selected]);
+  // Picking without a pin yet: it starts in the middle, once the map stands still.
+  useEffect(() => {
+    const m = map.current; if (!m || !pins?.placing || pins.at) return; const drop = () => { const { pins, onPin } = latest.current; if (pins?.placing && !pins.at) onPin?.(round(m.getCenter())); };
+    if (!m.isMoving()) { drop(); return; } m.once("moveend", drop); return () => void m.off("moveend", drop);
+  }, [pins?.placing, frame]);
   useEffect(() => { if (!byHand.current && map.current) { map.current.resize(); show(true); } }, [size]);
   return <div className="map" ref={box} />;
 }

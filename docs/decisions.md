@@ -134,6 +134,12 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D64. OpenFreeMap is the default map, and Protomaps stays fully supported** (Anton, 2026-12-25, after comparing both; settles D42 and D58). OpenFreeMap looks nicer: more natural and varied colours, a sense of relief, countries that look good from far out, and better names. Protomaps isn't bad, only simpler, and Anton may prefer it at times; it also helps when something isn't drawn right on the other. So both stay in Settings and are kept working, and the code treats them alike: one description per map, and nothing else asks which one it is. Downloaded areas hold OpenFreeMap's data.
 
+**D65. Photon finds the places, straight from the device** (session 19, 2026-12-25). It has OpenStreetMap's data, is made for searching while typing, needs no key and answers any web app, so it works with internet and without the server (R77). Nominatim, which Obsidian's Map View uses, forbids searching while typing on its public server. Photon stands behind one module (`web/src/lookup/`), because it promises nothing about being available, and session 11 adds other sources.
+
+**D66. Area and category are guessed by rules, and a small model comes only if use shows the need** (Anton, 2026-12-25). The rules run on the device, offline and at once, and the card shows the guess with one tap to change it. The open area is the start. It gives way when the place is in another country, or when its city or region is another of my areas: tried with real data, a castle in Edinburgh otherwise went to London because London was open. The model (`POST /api/suggest`) stays in the brief of session 23.
+
+**D67. A spot on the map is confirmed, not just tapped** (session 19). "Pick on the map" has its own "Use this spot" and "Cancel", because a map is moved with the same finger that sets the pin. A long press on an empty spot is the way to a new place from the map; a tap there does nothing, so that moving around stays safe.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

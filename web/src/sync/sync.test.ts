@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { SCHEMA_VERSION } from "../model.gen";
 import { Db } from "./db";
 import { Library } from "../core/library";
-import { changed, editRecord, removePlace, setSetting, setVisited } from "./edits";
+import { addPlace, changed, editRecord, removePlace, setSetting, setVisited } from "./edits";
 import { undo } from "./undo";
 import { Engine } from "./engine";
 import { Replica } from "./replica";
@@ -104,6 +104,11 @@ test("one tap takes back a bare visit, and never one that says more", async () =
 });
 
 describe("undo", () => {
+  test("a place and the country that came with it go together, and come back together", async () => {
+    const r = await two(), id = await addPlace(r, { name: "Glass Palace" }, { name: "Westmark", countryCode: "FR" }), land = r.get("places", id)!.parentId as string; expect(r.get("places", land)).toMatchObject({ name: "Westmark", countryCode: "FR" });
+    await undo(r, last(r)); expect(last(r).ops.map((op) => [op.op, op.id])).toEqual([["delete", id], ["delete", land]]);
+    await undo(r, last(r)); expect([id, land].map((x) => !!r.get("places", x)!.deleted)).toEqual([false, false]); expect(r.get("places", id)!.parentId).toBe(land);
+  });
   const mill: Rec = { id: "mill", name: "Mill", parentId: "castle", facts: { price: { text: "5" } }, revision: 1 };
   async function two() { const r = await start(); await r.receive(r.toSend(), reply(2, { places: [mill] })); return r; }
   const last = (r: Replica) => r.waiting().at(-1)!;

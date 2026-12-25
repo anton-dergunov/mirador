@@ -23,9 +23,10 @@ export function editRecord(replica: Replica, collection: Name, id: string, value
   const fields = changed(now, values), what = Object.keys(fields).map(fieldName).join(", ");
   return replica.commit(`${name}: ${what}`, Object.keys(fields).length ? [{ op: "update", collection, id, fields }] : []);
 }
-export async function addPlace(replica: Replica, fields: Partial<Place> & { name: string }): Promise<string> {
-  const id = newId();
-  await replica.commit(`${fields.name}: added`, [{ op: "create", collection: "places", id, fields: { ...fields } }]);
+/** `country` is one that isn't in the collection yet: it is made with the place that goes into it, and one Undo takes both back. */
+export async function addPlace(replica: Replica, fields: Partial<Place> & { name: string }, country?: Partial<Place> & { name: string }): Promise<string> {
+  const id = newId(), above = country && newId();
+  await replica.commit(country ? `${fields.name}, and ${country.name}: added` : `${fields.name}: added`, [...(country ? [{ op: "create", collection: "places", id: above!, fields: { ...country } } as Op] : []), { op: "create", collection: "places", id, fields: { ...fields, ...(above && { parentId: above }) } }]);
   return id;
 }
 
