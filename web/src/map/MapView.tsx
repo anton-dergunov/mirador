@@ -87,9 +87,13 @@ const keepButton = (press: () => void): maplibregl.IControl => {
 };
 const blank = () => ({ width: 1, height: 1, data: new Uint8Array(4) });
 
+/** Where the map was when it left the screen, for Settings and back: the same page then finds it as it was. */
+let left: { page: string; center: maplibregl.LngLat; zoom: number; bearing: number; pitch: number; byHand: boolean } | undefined;
+const pageOf = ({ frame, selected }: Props) => `${frame}|${selected}`;
+
 export default function MapView(props: Props) {
   const { lib, places, spots, selected, names, look: theme, frame, size, service, mapKey, northUp, storedOnly, me, pins, box: chosenBox, kept } = props;
-  const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props), byHand = useRef(false);
+  const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props), byHand = useRef(false), stays = useRef<string>(undefined);
   /** The service under the pins now, if any; and the compass, there only while the map may turn. */
   const used = useRef<Service>(undefined), compass = useRef<maplibregl.NavigationControl>(undefined), refetch = useRef<() => Promise<void>>(undefined);
   latest.current = props;
@@ -155,7 +159,7 @@ export default function MapView(props: Props) {
   /** The four corners of a box that is being chosen: elements over the map, like the pin. */
   const corners = useRef<maplibregl.Marker[]>([]);
   const drawBox = () => {
-    const m = map.current, now = latest.current.box; if (!m) return;
+    const m = map.current, now = latest.current.box; if (!m) return; (m.getSource("boxes") as maplibregl.GeoJSONSource | undefined)?.setData(boxes());
     if (!now) { corners.current.forEach((c) => c.remove()); corners.current = []; return; }
     const at = (side: 0 | 2, end: 1 | 3, b = latest.current.box!): [number, number] => [b[side], b[end]], all = [[0, 3], [2, 3], [2, 1], [0, 1]] as const;
     if (!corners.current.length) corners.current = all.map(([side, end]) => {
@@ -164,7 +168,7 @@ export default function MapView(props: Props) {
       made.on("drag", () => { byHand.current = true; latest.current = { ...latest.current, box: moved() }; drawBox(); });
       made.on("dragend", () => latest.current.onBox?.(latest.current.box!)); return made;
     });
-    all.forEach(([side, end], i) => corners.current[i].setLngLat(at(side, end))); (m.getSource("boxes") as maplibregl.GeoJSONSource | undefined)?.setData(boxes());
+    all.forEach(([side, end], i) => corners.current[i].setLngLat(at(side, end)));
   };
 
   const show = (moving: boolean) => {
@@ -257,9 +261,10 @@ export default function MapView(props: Props) {
     });
     // Missing tiles are normal: outside the map's data, and over the sea for heights.
     m.on("error", (e) => { const { error } = e, from = (e as { sourceId?: string }).sourceId; if ((error as { status?: number })?.status !== 404 && from !== "heights" && from !== "contours" && !/\b404\b/.test(String(error?.message))) console.warn("map:", error?.message ?? error); });
+    const tellView = () => { const b = m.getBounds(); latest.current.onMoved?.([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]); };
     m.on("movestart", (e) => { if (e.originalEvent) byHand.current = true; });
     // A wheel's zoom starts without the wheel, and only its end tells that a person moved the map.
-    m.on("moveend", (e) => { if (e.originalEvent) byHand.current = true; if (!byHand.current) return; const b = m.getBounds(); latest.current.onMoved?.([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]); });
+    m.on("moveend", (e) => { if (e.originalEvent) byHand.current = true; if (byHand.current) tellView(); });
     // A long press comes as the same event as a right click, on every device. Lifting the finger is then not a tap, neither on
     // the map nor on the button that has appeared under it.
     let pressed = false, finger = false; m.on("mousedown", () => { pressed = false; }); m.on("touchstart", () => { pressed = false; finger = true; }); m.on("touchend", () => { finger = false; }); m.on("touchcancel", () => { finger = false; });
@@ -276,12 +281,16 @@ export default function MapView(props: Props) {
       if (hit.properties.cluster) { byHand.current = true; return void m.easeTo({ center: (hit.geometry as Point).coordinates as [number, number], zoom: m.getZoom() + 2.2, duration: still ? 0 : 500 }); }
       latest.current.onSelect?.(hit.properties.id as string);
     });
-    show(false); drawPin(); drawBox();
-    m.once("load", () => show(false));
+    const was = left?.page === pageOf(latest.current) ? left : undefined; left = undefined; stays.current = was?.page;
+    if (was) { const { center, zoom, bearing, pitch } = was; m.jumpTo({ center, zoom, ...(latest.current.northUp ? {} : { bearing, pitch }) }); byHand.current = was.byHand; if (was.byHand) tellView(); } else show(false);
+    drawPin(); drawBox();
+    m.once("load", () => { if (!was && !byHand.current) show(false); });
     // The credit is shown for a while, and then folds into its small button.
     const fold = setTimeout(() => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), 6000);
     const size = new ResizeObserver(() => { m.resize(); m.redraw(); }); size.observe(box.current!);      // Drawn at once, or it flickers while the border is dragged.
-    return () => { clearTimeout(fold); clearTimeout(look); deaf(); removeEventListener("online", fetchBase); removeEventListener("offline", fetchBase); document.removeEventListener("visibilitychange", fetchBase); size.disconnect(); m.remove(); map.current = undefined; pin.current = undefined; corners.current = []; };
+    return () => { clearTimeout(fold); clearTimeout(look); deaf(); removeEventListener("online", fetchBase); removeEventListener("offline", fetchBase); document.removeEventListener("visibilitychange", fetchBase); size.disconnect();
+      // On its way to somewhere it isn't anywhere yet.
+      left = m.isMoving() && !byHand.current ? undefined : { page: pageOf(latest.current), center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch(), byHand: byHand.current }; m.remove(); map.current = undefined; pin.current = undefined; corners.current = []; };
   }, [theme]);
 
   const update = () => {
@@ -298,12 +307,12 @@ export default function MapView(props: Props) {
   // The internet may be used again, or not any more.
   const asked = useRef(storedOnly); useEffect(() => { if (asked.current === storedOnly) return; asked.current = storedOnly; void refetch.current?.(); }, [storedOnly]);
   // Not only when the map is idle: new places make it load again, and it would then stay where it was.
-  useEffect(() => { show(true); }, [frame, selected]);
+  useEffect(() => { const same = stays.current === pageOf(latest.current); stays.current = undefined; if (!same) show(true); }, [frame, selected]);
   // Picking without a pin yet: it starts in the middle, once the map stands still.
   useEffect(() => {
     const m = map.current; if (!m || !pins?.placing || pins.at) return; const drop = () => { const { pins, onPin } = latest.current; if (pins?.placing && !pins.at) onPin?.(round(m.getCenter())); };
     if (!m.isMoving()) { drop(); return; } m.once("moveend", drop); return () => void m.off("moveend", drop);
   }, [pins?.placing, frame]);
-  useEffect(() => { if (!byHand.current && map.current) { map.current.resize(); show(true); } }, [size]);
+  const sized = useRef(size); useEffect(() => { if (sized.current === size) return; sized.current = size; if (!byHand.current && map.current) { map.current.resize(); show(true); } }, [size]);
   return <div className="map" ref={box} />;
 }

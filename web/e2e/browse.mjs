@@ -76,8 +76,15 @@ async function use([width, height], code) {
     await hash("#/settings"); await page.getByRole("group", { name: "Turning" }).getByRole("button", { name: "North up" }).click();
     say("only what is on the map"); await hash(`#/area/${place("Capital & Nearby").id}`); await title("Capital & Nearby"); await still(); const before = (await pins()).length;
     const c = await box(".map canvas"); await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2); for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -300); await page.waitForTimeout(120); }
-    await tap("Only what is on the map"); await title("On the map"); const inView = await page.locator(".in-view [data-id]").count(); assert.ok(inView < before, `${inView} of ${before}`);
-    await tap("Show all"); await title("Capital & Nearby");
+    // The button can be there already, from before Settings: the count is only right once the zoom has ended.
+    await page.waitForTimeout(400); await still(); await tap("Only what is on the map"); await title("On the map"); const inView = await page.locator(".in-view [data-id]").count(); assert.ok(inView < before, `${inView} of ${before}`);
+    const settingsAndBack = async (what) => {
+      await still(); const at = await spot(); const page1 = page.url();
+      await page.getByRole("button", { name: /^Settings and sync/ }).click(); await page.getByRole("heading", { name: "Maps on this device" }).waitFor(); await page.evaluate(() => { globalThis.mapNow = undefined; }); await tap("Back"); await still(); assert.equal(page.url(), page1); await page.waitForTimeout(900); await still();
+      const now = await spot(); assert.ok(now.every((x, i) => Math.abs(x - at[i]) < 0.001), `${what}: ${at} became ${now}`);
+    };
+    say("Settings and back leave the map and the list as they were"); await settingsAndBack("moved, with the list following"); await title("On the map"); assert.equal(await page.locator(".in-view [data-id]").count(), inView);
+    await tap("Show all"); await title("Capital & Nearby"); await settingsAndBack("moved"); await page.getByRole("button", { name: "Only what is on the map" }).waitFor();
     say("near a place"); await row("Harbour Castle").click(); await title("Harbour Castle"); await tap("My places nearby", false); await tap("All nearby, on the map"); await title("Near Harbour Castle");
     const km = await page.locator(".near-page [data-id]").allInnerTexts(); assert.ok(km.length > 1 && km.every((t) => /\d( m| km)/.test(t)), km.join("|"));
     say("near me"); const castle = place("Harbour Castle").locations[0]; await context.grantPermissions(["geolocation"]); await context.setGeolocation({ latitude: castle.lat + 0.01, longitude: castle.lon });

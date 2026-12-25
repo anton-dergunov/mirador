@@ -89,7 +89,8 @@ export function Shell() {
   // After the map was moved by hand, the list can follow it (D60). Another page starts with the whole list again.
   const frame = [tab, view, area?.id, trip?.id, centre?.id, near && !centre && !!position, JSON.stringify(filter), found?.text].join("|");
   const [inView, setInView] = useState<Bounds>(), [only, setOnly] = useState(false);
-  useEffect(() => { setInView(undefined); setOnly(false); }, [frame]);
+  // Settings and back is no other page: the map is then where it was, and so is the list.
+  const framed = useRef(frame); useEffect(() => { if (!(browsing || (view === "add" && wide)) || framed.current === frame) return; framed.current = frame; setInView(undefined); setOnly(false); }, [frame]);
   const moved = (b?: Bounds) => { setInView(b); if (!b) setOnly(false); };
   const following = only && inView && !place && !spots ? inView : undefined;
 
