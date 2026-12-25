@@ -178,6 +178,14 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D86. Wikimedia is told how to reach the owner** (Anton, 2026-12-25), because it answers an unknown program only 10 times a minute, about three places. The contact is a public page, set in the deploy profile, and no other site gets it.
 
+**D87. What a model read keeps a mark** (Anton, 2026-12-25). Facts and the visit length carry `byModel` until somebody edits or confirms them, because Anton checks them again before a real visit. A summary has no mark: nobody misses a train because of it. Two versions that differ only in the mark lead to no question, and the one without it wins.
+
+**D88. Google's free calls are divided in advance** (2026-12-25). Anton's limit is 1,000 a month, never more. The server takes at most 900, `mirador serve` on the Mac 40, and experiments and agents 50, so nobody has to know what the others used. This replaces the idea that the server's counter starts from the sum of the experiments. Settings show the total and what is left, and a switch turns Google off (Anton).
+
+**D89. Opening times are ticked only when nothing speaks against them** (Anton, 2026-12-25). OpenStreetMap's were the same as the site's for 5 of 11 places, so alone they are shown and not ticked. Where two sources differ, or can't be compared because one names a season, all are shown and none is ticked.
+
+**D90. Only the app looks things up** (Anton, 2026-12-25). A plan of an agent, an import or accepting a place asks nobody: what is in them is exact already. Agents use Google's API only when Anton asks for it.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

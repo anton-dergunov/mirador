@@ -93,6 +93,8 @@ export class Library {
 
   /** The same places with the proposed ones where they would stand: for lists, search and the map. Everything that decides
    *  something, such as a guess for a new place, asks the collection. */
+  /** Whether Google may be asked when details are looked up: one switch for all devices, and on unless it was turned off. */
+  get asksGoogle(): boolean { return this.data.settings.find((s) => s.key === "googleLookups" && !s.deleted)?.value !== false; }
   withProposals = (): Library => (this.own !== this ? this : (this.sibling ??= new Library(this.data, this.groupAbove, this.month, this.grouped, this)));
   private hidden = (p: Place) => !!p.state && !(p.state === "proposed" && this.own !== this);
 

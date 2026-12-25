@@ -69,7 +69,7 @@ def collect(export: str, names: str, out: Path) -> None:
               f"pages {[len(p['text']) for p in d['pages']]} {d['why']}")
 
 
-LEDGER, MOST = Path(__file__).parents[2] / "private/google-calls.md", 900  # 1,000 a month are free
+LEDGER, MOST = Path(__file__).parents[2] / "private/google-calls.md", 50  # of the 1,000 free ones a month; the server has its own share
 
 
 def book(calls: int, why: str, ledger: Path = LEDGER) -> None:
@@ -84,12 +84,19 @@ def book(calls: int, why: str, ledger: Path = LEDGER) -> None:
     print(f"{made + calls} of {MOST} calls to Google this month")
 
 
+class Booked:
+    """`book` wrote the calls down already."""
+
+    def take(self) -> None:
+        pass
+
+
 def google(export: str, out: Path) -> None:
     """Asks once for each place and keeps the answers, so that how one is chosen can be changed without asking again."""
     records = json.loads(Path(export).read_text())["records"]
     byid, there = {p["id"]: p for p in records["places"]}, out / "google.json"
     said = json.loads(there.read_text()) if there.exists() else {}
-    client = Google(os.environ["GOOGLE_MAPS_API_KEY"])
+    client = Google(os.environ["GOOGLE_MAPS_API_KEY"], Booked())
 
     def about(name: str) -> tuple[list[str], str, tuple[float, float] | None]:
         p = next(p for p in byid.values() if p["name"] == name and not p.get("deleted"))

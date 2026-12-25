@@ -28,5 +28,9 @@ MIRADOR_PROTOMAPS_KEY_FILE=
 # How Wikimedia can reach you: an email address, a web page or a wiki user. It then answers 200 questions a minute instead
 # of 10 when pictures are looked for. Only Wikimedia gets it. Empty = no contact.
 MIRADOR_CONTACT=
+# The keys for looking up a place's details: a local KEY=value file holding GEMINI_API_KEY (a small model reads the place's
+# own site) and GOOGLE_MAPS_API_KEY (opening times and sites, at most 900 calls a month). A relative path is from the
+# repository; empty = .env. Deploy copies them into mirador.env, and they never leave the server. Without a key its source is off.
+MIRADOR_LOOKUP_KEYS_FILE=
 # The name this computer signs in with, for the command line.
 MIRADOR_DEVICE_NAME=laptop

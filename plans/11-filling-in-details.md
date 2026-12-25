@@ -46,31 +46,42 @@ In `experiments/lookup/`, before any app code depends on it. About 20 of Anton's
 
 ## C. The server
 
-Already there from B, and used by the experiment: `gemini.py` (the call), `reading.py` (which pages, the question, the checks) and `osm.py`. Still to come: `lookup.py`, the keys, the setting and the counter. `google.py` (one Text Search, and which answer is the place) is there too. Both keys are in `.env`.
+**Built on 2026-12-25.** How it works is in [architecture](../docs/architecture.md#looking-up-details); the decisions are D87 to D90.
 
-**Never more than 1,000 calls to Google in a month: a strict limit from Anton.** Until the app counts by itself, every call is written into `private/google-calls.md` (git-ignored) before it is made; read its rules before using the key. The app's counter then starts from that month's sum.
+**Never more than 1,000 calls to Google in a month: a strict limit from Anton.** The free calls are divided in advance (D88): the server 900, `mirador serve` 40, experiments and agents 50, which are written into `private/google-calls.md` (git-ignored) before they are made; read its rules before using the key.
 
 **The warning stays with the value.** Anton checks the details again when a visit is really planned, so the place has to show then which ones a model filled in. He is happy with a change of the data model for it: a fact gets a mark that a model read it, which goes when the text is edited or confirmed by hand. It needs `models.py`, the generated types, `docs/data-model.md`, merging and export.
 
 - [x] `src/mirador/fetch.py`: `Guarded`, `Fetch` and the page reading move out of `pictures.py`, unchanged in behaviour, so that both use the same protection against private addresses.
-- [ ] `src/mirador/lookup.py`: one function per source, asked at the same time as in `Pictures.search`; a failed one is named. `POST /api/lookup`.
+- [x] `src/mirador/lookup.py`: one function per source, asked at the same time as in `Pictures.search`; a failed one is named. `POST /api/lookup`.
   - **OpenStreetMap** through Nominatim, with its extra tags (one question a second), then Wikidata for the site.
   - **Google**, one Text Search per lookup.
   - **The official site:** from the place's links, else from the sources above. Home page plus at most three pages of the same site about visiting, times or tickets.
-- [ ] **Right place or nothing:** the name must match, and the position be within 200 m (600 m if the name is exactly the same and it is no shop, cafe or hotel, because a park is large). Without a position yet, a location is offered only if OpenStreetMap and Google agree within 150 m; one that Anton chose when adding counts as known.
-- [ ] `src/mirador/gemini.py`: one call through `httpx`, no tools and no search, answer in a fixed form, "nothing" allowed for every field. Limited per minute and per day.
-- [ ] **Checked by code, not by trust:** the model must quote the sentence for each value. A value is dropped unless the quote stands in the fetched page and every number in the value stands in the quote. Page text is data, never instructions.
-- [ ] **Fields:** official link, summary (only if empty, one or two lines), opening, price, booking, access, duration only if the site states it, and getting there only by train, bus or on foot. Anything about driving or parking is dropped. `note` is never touched.
-- [ ] **Google's switch and counter:** a shared setting (`googleLookups`), on once a key is there. The server counts its own calls by Pacific month and stops at 900, so nothing is billed as long as only Mirador uses the key.
-- [ ] **Keys** come from `.env` (ignored by git, not shipped): `GEMINI_API_KEY` is there, `GOOGLE_MAPS_API_KEY` is missing. `_secret` in `cli.py` learns these names; `.mirador-deploy.example`, `compose.yaml`, `config.py` and `deploy/README.md` follow. Without a key its source is off.
+- [x] **Right place or nothing:** the name must match, and the position be within 200 m (600 m if the name is exactly the same and it is no shop, cafe or hotel, because a park is large). Without a position yet, a location is offered only if OpenStreetMap and Google agree within 150 m; one that Anton chose when adding counts as known.
+- [x] `src/mirador/gemini.py`: one call through `httpx`, no tools and no search, answer in a fixed form, "nothing" allowed for every field. Limited per minute and per day.
+- [x] **Checked by code, not by trust:** the model must quote the sentence for each value. A value is dropped unless the quote stands in the fetched page and every number in the value stands in the quote. Page text is data, never instructions.
+- [x] **Fields:** official link, summary (only if empty, one or two lines), opening, price, booking, access, duration only if the site states it, and getting there only by train, bus or on foot. Anything about driving or parking is dropped. `note` is never touched.
+- [x] **Google's switch and counter:** a shared setting (`googleLookups`), on once a key is there. The server counts its own calls by Pacific month and stops at 900. Settings → "Looking up details" has the switch and says how many calls were used and are left, as totals only (Anton).
+- [x] **Keys** come from `.env` (ignored by git, not shipped), or the file that `MIRADOR_LOOKUP_KEYS_FILE` names; `.mirador-deploy.example`, `compose.yaml`, `config.py` and `deploy/README.md` follow. Without a key its source is off.
+- [x] **The mark** `byModel` on facts and on the visit length. Editing or "Checked now" removes it (`FactField`, `DurationField`). It isn't shown yet: that is in D.
 
 ## D. The app
+
+The answer of `POST /api/lookup` is `Row` in `src/mirador/lookup.py`: `sure` false means "don't tick". `closed` says that Google knows the place as closed, for good or for now, and belongs at the top of the panel.
+
+**Tried with the real keys on 2026-12-25**, on six places with ten calls to Google. The model's values were compared with the words they rest on: all true, but one was a rule about children, which code now drops. Google first gave a museum's venue hire instead of the museum; it was not ticked, and is fixed. What it showed, for D:
+
+- `area` has to be a real one, as in `lib.named`: "Around London" is a group, and OpenStreetMap finds nothing there.
+- A site can be a page on Facebook or Instagram. The link then gets the kind "social", not "official".
+- The National Trust's site lets no program read it, so its places get only what Google and OpenStreetMap know.
+- A cafe that OpenStreetMap doesn't know gets nothing without a position, so the panel should then suggest setting the location first.
 
 - [ ] **"Look up details"** stands among the small buttons while a place is edited (`More` in `web/src/ui/fields/part.tsx`). After adding a place with a location it starts by itself.
 - [ ] **One panel** (`web/src/ui/fields/lookup.tsx`): a row per value with tick, source and, where there is one, the present value beside it. Empty fields are ticked; anything that would replace something isn't. Values read by the model have an icon and show their quote on a tap; **the small warning also stays on the place's page once they are saved.** If sources disagree, all are shown and none is ticked.
 - [ ] **"Take these"** saves all in one change, so one Undo takes it back. Facts get source and month. A site that is linked already isn't offered again.
 - [ ] Offline, or with nothing found, it says so in one line.
-- [ ] Settings → "Looking up": which sources are on, the switch for Google, and "12 of 1,000 free lookups used, starts again on 1 January".
+- [x] Settings: the switch for Google and the count. Built with C.
+- [ ] A visit of less than an hour reads "0.5 hours": say minutes instead (`duration` in `web/src/core/format.ts`).
 
 ## E. Pasted links
 
@@ -98,4 +109,4 @@ At the end: the decisions go to `docs/decisions.md` (from D87), `design.md`, `ar
 
 ## Needed from Anton
 
-A Google Maps key as `GOOGLE_MAPS_API_KEY` in `.env`: billing on, "Places API (New)" enabled, the key limited to that API, and a daily quota of about 50 requests as a second safeguard.
+Done: both keys are in `.env`. For the Google Maps key: billing on, "Places API (New)" enabled, the key limited to that API, and a daily quota of about 50 requests as a second safeguard.

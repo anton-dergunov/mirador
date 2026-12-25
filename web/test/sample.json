@@ -134,15 +134,18 @@
    "duration": {
     "min": 2,
     "max": 3,
-    "unit": "h"
+    "unit": "h",
+    "byModel": true
    },
    "facts": {
     "opening": {
      "text": "Tue to Sun, 10 to 17",
-     "checkedAt": "2026-12"
+     "checkedAt": "2026-12",
+     "byModel": true
     },
     "price": {
-     "text": "12 EUR, garden free"
+     "text": "12 EUR, garden free",
+     "byModel": true
     }
    }
   },

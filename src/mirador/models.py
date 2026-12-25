@@ -107,6 +107,7 @@ class Duration(M):
     min: float = Field(ge=0)
     max: float | None = Field(None, ge=0)
     unit: Literal["h", "d"]
+    byModel: bool | None = None  # as for a fact
 
     @model_validator(mode="after")
     def max_after_min(self):
@@ -119,6 +120,7 @@ class Fact(M):
     text: str
     source: str | None = None
     checkedAt: Date | None = None
+    byModel: bool | None = None  # a model read it on a page, and nobody has edited or confirmed it since
 
 
 class Place(Record):

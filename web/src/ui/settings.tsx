@@ -9,7 +9,7 @@ import { setPref, usePrefs, type Marks, type Theme } from "../core/prefs";
 import { checkForUpdate, update, useUpdateReady } from "../pwa";
 import { setSetting } from "../sync/edits";
 import { missing, type Missing } from "../sync/restore";
-import type { Everything } from "../sync/server";
+import type { AboutLookups, Everything } from "../sync/server";
 import { Section, useAction } from "./pieces";
 import { Ask } from "./asks";
 import { StoredMaps } from "./maps";
@@ -66,6 +66,16 @@ function Pictures({ lib }: { lib: Library }) {
     {refused.map((why, i) => <p key={i} className="problem">The server didn't take a picture: {why}. It is only on this device.</p>)}
     {(none > 0 || small > 0) && <div className="actions">{none > 0 && <button className="btn" onClick={() => go({ view: "pictures" })}>Choose for {count(none)} without one</button>}{small > 0 && <button className="btn" onClick={() => go({ view: "small-pictures" })}>Look for larger ones ({small})</button>}</div>}</Section>;
 }
+/** Whether Google is asked when details are looked up, and how much of its free month is left. */
+function Lookups({ lib }: { lib: Library }) {
+  const [said, setSaid] = useState<AboutLookups["google"]>(), { busy, run, problem } = useAction(), away = ["offline", "signedOut", "outdated"].includes(useStatus().state), on = lib.asksGoogle;
+  useEffect(() => { let mine = true; const token = replica.meta.token; if (away || !token) setSaid(undefined); else engine.server.aboutLookups(token).then((x) => { if (mine) setSaid(x.google); }, () => { if (mine) setSaid(undefined); }); return () => { mine = false; }; }, [away]);
+  const calls = !said ? "How many calls were used this month isn't known now." : !said.key ? "Google needs a key on the server." : said.used === null ? "The server can't count the calls, so it doesn't ask Google."
+    : said.used >= said.most ? `All ${said.most} calls of this month are used. Google is left out until the next one.` : `${said.used} of ${said.most} calls used this month, ${said.most - said.used} left.`;
+  return <Section title="Looking up details"><h4>Google</h4><p className="quiet">It often knows opening times and sites that the others lack. Without it, OpenStreetMap and the place's own site are asked. The same on every device.</p>
+    <div className="seg" role="group" aria-label="Google">{([[true, "On"], [false, "Off"]] as const).map(([yes, name]) => <button key={name} aria-pressed={on === yes} disabled={busy || said?.key === false} onClick={() => on !== yes && run(() => setSetting(replica, "googleLookups", yes, "Google for details"))}>{name}</button>)}</div>
+    <p className="small" role="status">{calls}</p>{problem}</Section>;
+}
 export function SettingsPage({ lib }: { lib: Library }) {
   const status = useStatus(), waiting = useWaiting(0), ready = useUpdateReady(), { theme, marks } = usePrefs(), refused = replica.refused(), { busy, run, problem } = useAction(), { meta } = replica;
   const state = { idle: `In step with the server${meta.lastSync ? `, ${when(meta.lastSync)}` : ""}.`, syncing: "Syncing…", offline: `The server can't be reached. Everything works, and changes are sent when it is back.${meta.lastSync ? ` Last synced ${when(meta.lastSync)}.` : ""}`,
@@ -81,7 +91,7 @@ export function SettingsPage({ lib }: { lib: Library }) {
     <Section title="Sync"><p>{state}</p>
       {waiting.length > 0 && <><h4>Waiting to be sent ({waiting.length})</h4><ul className="changes">{waiting.slice(-50).reverse().map((c) => <li key={c.id}>{c.message}<small>{when(c.at)}</small></li>)}</ul></>}
       {["idle", "syncing", "offline"].includes(status.state) && <div className="actions"><button className="btn" disabled={status.state === "syncing"} onClick={() => void engine.syncNow()}>Sync now</button></div>}</Section>
-    <Pictures lib={lib} /><MapSettings /><StoredMaps />
+    <Pictures lib={lib} /><Lookups lib={lib} /><MapSettings /><StoredMaps />
     <Section title="Look"><div className="seg" role="group" aria-label="Look">{themes.map(([id, name]) => <button key={id} aria-pressed={theme === id} onClick={() => setPref("theme", id)}>{name}</button>)}</div></Section>
     <Section title="Edit marks"><p className="quiet">How the parts that can be changed are marked while editing. Two ways to compare; one of them will go.{theme === "contrast" && " E-ink always has the outline."}</p>
       <div className="seg" role="group" aria-label="Edit marks">{marking.map(([id, name]) => <button key={id} aria-pressed={marks === id} onClick={() => setPref("marks", id)}>{name}</button>)}</div></Section>

@@ -81,6 +81,13 @@ class Merged:
     settled: list[tuple[str, Any]] = field(default_factory=list)  # (field path, old): new is the present value
 
 
+def _but_for_the_mark(a: Any, b: Any) -> bool:
+    """Whether two values are the same, except that one says that a model read it."""
+    def bare(v: Any) -> Any:
+        return {k: x for k, x in v.items() if k != "byModel"} if isinstance(v, dict) else v
+    return a != b and bare(a) == bare(b)
+
+
 def _one(path: str, present: Any, old: Any, new: Any) -> Merged:
     if old is not UNKNOWN and new == old:
         return Merged(present)  # the device left it as it was
@@ -88,6 +95,8 @@ def _one(path: str, present: Any, old: Any, new: Any) -> Merged:
         return Merged(present, settled=[(path, old)])
     if present == old or (old is UNKNOWN and present is None):
         return Merged(new)
+    if _but_for_the_mark(present, new):  # nothing to ask: somebody has looked at the one without it
+        return Merged(new if present.get("byModel") else present)
     return Merged(present, clashes=[(path, present, new)])
 
 

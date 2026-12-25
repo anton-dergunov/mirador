@@ -84,6 +84,15 @@ def test_secrets_come_from_their_file_and_are_checked(tmp_path, capsys):
     assert "spaces" not in capsys.readouterr().err
 
 
+def test_a_missing_key_for_details_is_no_error(tmp_path):
+    from mirador import cli
+    f, key = tmp_path / "keys.env", "AbCdEf-1234567890_xyz"
+    cfg = {"MIRADOR_LOOKUP_KEYS_FILE": str(f)}
+    assert cli._lookup_keys(cfg) == {"GEMINI_API_KEY": "", "GOOGLE_MAPS_API_KEY": ""}
+    f.write_text(f"GEMINI_API_KEY={key}\n")
+    assert cli._lookup_keys(cfg) == {"GEMINI_API_KEY": key, "GOOGLE_MAPS_API_KEY": ""}
+
+
 def test_a_category_by_its_former_name():
     c = lambda id, name, *was, **more: {"id": id.ljust(15, "0"), "name": name, "group": "Sights", "otherNames": list(was), **more}
     ix = Index(StubApi([], [c("forts", "Forts", "Castles & palaces", "Museums"), c("museums", "Museums"),

@@ -42,4 +42,4 @@ uv run python experiments/lookup/run.py google EXPORT.json private/lookup/fourth
 uv run python experiments/lookup/run.py ask private/lookup/fourth gemini-3.5-flash-lite
 ```
 
-`collect` asks Nominatim once a second and takes about half a minute. `google` asks once for each place, keeps the answers and never asks again for the same set. `ask` takes about 4 seconds for each place, because of the limit.
+`collect` asks Nominatim once a second and takes about half a minute. `google` asks once for each place, keeps the answers and never asks again for the same set; it stops at 50 calls a month, because the rest belongs to the app. `ask` takes about 4 seconds for each place, because of the limit.

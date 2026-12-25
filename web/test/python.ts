@@ -13,6 +13,8 @@ export class TestServer {
   private process?: ChildProcess;
   url = "";
   env: Record<string, string | undefined> = { ...process.env, MIRADOR_ROOT: this.root, MIRADOR_JOBS: "off", PYTHONPATH: join(repo, "src"), MIRADOR_WEB: join(repo, "web/dist"), MIRADOR_BACKUP_REPO: "", MIRADOR_PROTOMAPS_KEY: "",
+    // Nor does any use a real key, whatever the shell holds.
+    GEMINI_API_KEY: "", GOOGLE_MAPS_API_KEY: "",
     // No test looks for maps or pictures on the real internet.
     MIRADOR_PICTURE_SOURCE: join(this.root, "found"),
     MIRADOR_MAP_SOURCE: join(this.root, "no-map.pmtiles"), MIRADOR_HEIGHT_SOURCE: join(this.root, "no-heights.pmtiles") };

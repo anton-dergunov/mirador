@@ -21,6 +21,9 @@ export interface PictureAsk { text: string; links: { url: string; kind?: string 
 /** A picture as the server stored it, and where it is from. */
 export interface TakenPicture { checksum: string; width: number; height: number; source?: string | null; credit?: string | null }
 
+/** What can be looked up, and the calls to Google of this month. `used` is null when the server can't count them. */
+export interface AboutLookups { reads: boolean; google: { key: boolean; on: boolean; used: number | null; most: number } }
+
 export class Server {
   constructor(private root = "", private get: typeof fetch = (...a) => fetch(...a)) {}
 
@@ -47,6 +50,7 @@ export class Server {
   updateMap = (token: string, id: string) => this.ask<Area>(`/api/maps/${id}/update`, 20_000, token, {});
   removeMap = (token: string, id: string) => this.ask<unknown>(`/api/maps/${id}`, 20_000, token, undefined, "DELETE");
   mapFile = (name: string) => `${this.root}/api/maps/files/${name}`;
+  aboutLookups = (token: string) => this.ask<AboutLookups>("/api/lookup", 10_000, token);
   // Pictures. The server finds them, and fetches the one that is chosen; every device keeps the size it shows.
   findPictures = (token: string, ask: PictureAsk) => this.ask<PictureRound>("/api/pictures/search", 30_000, token, ask);
   takePicture = (token: string, which: { id: string } | { url: string }) => this.ask<TakenPicture>("/api/pictures/take", 60_000, token, which);

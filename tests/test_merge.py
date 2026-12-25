@@ -72,6 +72,18 @@ def test_each_fact_is_a_field_of_its_own():
     assert m.value == {"opening": opening} and not m.clashes
 
 
+def test_only_the_mark_of_a_model_is_no_question():
+    """One device took a value that a model read, another has the same without the mark, because somebody looked at it."""
+    read, seen = {"text": "12 EUR", "byModel": True}, {"text": "12 EUR"}
+    for present, new in ((read, seen), (seen, read)):
+        m = merge("places", "facts", {"price": present}, None, {"price": new})
+        assert m.value == {"price": seen} and not m.clashes
+    m = merge("places", "duration", {"min": 2, "unit": "h", "byModel": True}, None, {"min": 2, "unit": "h"})
+    assert m.value == {"min": 2, "unit": "h"} and not m.clashes
+    m = merge("places", "facts", {"price": read}, None, {"price": {"text": "15 EUR", "byModel": True}})
+    assert m.clashes
+
+
 def test_the_last_order_wins_and_an_untouched_field_stays():
     assert merge("places", "position", 3, 1, 2).value == 2
     m = merge("places", "note", "theirs", "old", "old")

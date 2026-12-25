@@ -53,6 +53,8 @@ def test_what_the_page_says_is_believed(kind, value, quotes):
     ("booking", "Cannot be booked, not needed", ["Tickets are sold on the day of your visit"], "not"),
     ("transport", "A five-minute walk from Mill Street", ["The closest one is Mill Street, a five-minute walk"], "no station"),
     ("transport", "Bus or car park at Mill Street", ["Bus stop and car park at Mill Street"], "driving"),
+    ("access", "Children under 16 must be accompanied by an adult", ["Children under 16 must be accompanied by an adult."], "ordinary adult"),
+    ("access", "No dogs, except assistance dogs", ["No dogs, except assistance dogs"], "ordinary adult"),
     ("duration", "A couple of hours", ["Spent a couple of hours wandering around"], "no time"),
     ("summary", "A church with windows by Astrid Holm", ["A church with famous windows"], "a name"),
 ])

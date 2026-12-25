@@ -18,6 +18,7 @@ from .reading import KINDS, words
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 WIKIDATA = "https://www.wikidata.org/w/api.php"
 CLOSE = 200  # metres
+GAP = 1.1  # seconds between two questions to Nominatim
 # They carry the name of what they belong to.
 NOT_IT = {"station", "halt", "stop", "bus_stop", "tram_stop", "platform", "subway_entrance", "parking", "bicycle_parking",
           "information", "guidepost", "vending_machine", "toilets", "atm", "crossing", "ticket", "residential", "service"}
@@ -28,13 +29,17 @@ def metres(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 12_742_000 * asin(sqrt(h))
 
 
+# The words that say what kind of place it is, without those that make another place of it: "Mill Wood Cafe" isn't the wood.
+SOFT = KINDS - words("cafe coffee restaurant bar farm")
+
+
 def same_name(mine: list[str], its: list[str], area: str = "") -> bool:
     """All words of one of my names are in one of its. The other way round only the area may be missing: "Mill Wood" is
     the wood, and not the "Mill Wood Cafe". A name of several words may also lack one that says what kind of place it is."""
-    around, soft = words(area), KINDS - words("cafe coffee restaurant bar farm")
+    around = words(area)
     for a in map(words, mine):
         for b in map(words, its):
-            if a and b and (a <= b or (b < a and (a - b <= around or len(b) > 2 and a - b <= around | soft))):
+            if a and b and (a <= b or (b < a and (a - b <= around or len(b) > 2 and a - b <= around | SOFT))):
                 return True
     return False
 
@@ -48,6 +53,7 @@ class Spot:
     tags: dict[str, str] = field(default_factory=dict)
     address: str = ""
     site: str | None = None
+    url: str = ""  # its page at the source, for people
 
 
 class Osm:
@@ -61,7 +67,7 @@ class Osm:
                 got = self.fetch(NOMINATIM, MAX_PAGE, seconds=8, params={
                     "format": "jsonv2", "extratags": 1, "namedetails": 1, "accept-language": "en", "limit": 8, **q})
             finally:
-                self._next = time.monotonic() + 1.1
+                self._next = time.monotonic() + GAP
         try:
             return json.loads(got.data)
         except ValueError as e:
@@ -86,7 +92,8 @@ class Osm:
             # A garden or a park is large: my position may be anywhere in it.
             if at and metres(at, here) > CLOSE and not (box[0] <= at[0] <= box[1] and box[2] <= at[1] <= box[3]):
                 continue
-            fits.append(Spot(its, here, x.get("extratags") or {}, x.get("display_name", "")))
+            page = f"https://www.openstreetmap.org/{x['osm_type']}/{x['osm_id']}" if x.get("osm_type") and x.get("osm_id") else ""
+            fits.append(Spot(its, here, x.get("extratags") or {}, x.get("display_name", ""), url=page))
         if not at and any(metres(fits[0].at, f.at) > CLOSE for f in fits[1:]):
             return None  # there are several, and nothing says which
         # A building and what is in it are often two entries.

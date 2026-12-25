@@ -23,6 +23,7 @@ Mirador runs as one Docker container on any Linux host you can reach with ssh. I
 4. **The Git backup** (optional, recommended). Create a private repository, empty, and a fine-grained token that may read and write only its contents. Put the token in a local file as `MIRADOR_BACKUP_TOKEN=…`, and set `MIRADOR_BACKUP_REPO` (the https address) and `MIRADOR_BACKUP_TOKEN_FILE` in the profile. `deploy` copies the token into the server's `mirador.env`, mode 600. When the token expires, renew it, update the file and deploy again.
 5. **The Protomaps key** (optional). Create Protomaps' free key for non-commercial use, limited to the app's address, and put it in a local file as `MIRADOR_PROTOMAPS_KEY=…`; set `MIRADOR_PROTOMAPS_KEY_FILE` in the profile (a relative path is from the repository). `deploy` copies it into `mirador.env`, and the server hands it to signed-in devices, which ask Protomaps directly. Without it the map offers only OpenFreeMap. `mirador serve` reads it too.
 6. **A contact for Wikimedia** (optional, recommended). Wikipedia and Wikimedia Commons answer 200 questions a minute from a program that says how to reach its owner, and 10 from any other; looking for one picture takes about three. Set `MIRADOR_CONTACT` in the profile to an email address, a web page or a Wikimedia user name. It is sent to Wikimedia only.
+7. **The keys for looking up details** (optional). Put `GEMINI_API_KEY=…` (Google AI Studio; a small model reads places' own sites) and `GOOGLE_MAPS_API_KEY=…` (Google Cloud, with billing on, limited to "Places API (New)", and a daily quota of about 50 requests as a second safeguard) into `.env` in the repository, or into a file that `MIRADOR_LOOKUP_KEYS_FILE` names. `deploy` copies them into `mirador.env`. Without a key its source is off. Google gives 1,000 of these calls a month for free: the server makes at most 900, and `mirador serve` on this computer 40.
 
 ## Every time
 
@@ -41,11 +42,12 @@ The first command that needs the API signs this computer in by itself: it asks t
 | On the server | Holds | In a backup |
 |---|---|---|
 | `ROOT/data/mirador.db` | the database | snapshots, Git |
+| `ROOT/data/google-calls.json` | how many calls were made to Google in each month. Don't delete it: the count would start again | no |
 | `ROOT/files/` | pictures and GPX files, by checksum | Git |
 | `ROOT/maps/` | the map areas that were cut for the devices | no, they can be cut again |
 | `ROOT/snapshots/` | copies of the database | only on this server |
 | `ROOT/backup/` | the Git backup's working copy | can always be fetched again |
-| `ROOT/mirador.env` | settings, the backup token and the Protomaps key (mode 600) | no |
+| `ROOT/mirador.env` | settings, the backup token and the keys (mode 600) | no |
 | `ROOT/app/` | the code, replaced by each deploy | the repository |
 
 **Snapshots** are taken by the server itself: at every start (so before every update; the newest 5 are kept), daily at 03:00 server time when something changed (the newest 14, and the first of each of the last 12 months), and on request (`bin/mirador snapshot`, never pruned). **The Git backup** runs nightly at 03:30 when something changed, or now with `bin/mirador backup`. `bin/mirador status` says when it last ran, and why it failed if it did; a failed run is tried again an hour later.

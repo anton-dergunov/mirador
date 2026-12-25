@@ -128,14 +128,16 @@ export function SeasonField({ lib, place, close }: FieldProps) {
 const number = (s: string, what: string) => { if (!s.trim()) return null; const n = Number(s.trim().replace(",", ".")); if (!Number.isFinite(n) || n < 0) throw new Error(`${what} is a number.`); return n; };
 const Num = ({ label, value, set, focus }: { label: string; value: string; set: (s: string) => void; focus?: boolean }) => <input className="num" inputMode="decimal" aria-label={label} value={value} autoFocus={focus} onChange={(e) => set(e.target.value)} />;
 export function DurationField({ place, close }: FieldProps) {
-  const d = place.duration, draft = useDraft({ min: d ? String(d.min) : "", max: d?.max != null ? String(d.max) : "", unit: (d?.unit ?? "h") as "h" | "d" }, (now, was) => {
+  // `read`: a model filled it in. Whatever is saved here was looked at, so the mark goes; the value it started from still has it.
+  const d = place.duration, kept = useRef<Place["duration"]>(d), draft = useDraft({ min: d ? String(d.min) : "", max: d?.max != null ? String(d.max) : "", unit: (d?.unit ?? "h") as "h" | "d", read: !!d?.byModel }, async (now, was) => {
     const make = (v: typeof was) => {
       const a = number(v.min, "How long it takes"), b = number(v.max, "How long it takes"), min = a ?? b, max = a === null || b === a ? null : b;
       if (min !== null && max !== null && max < min) throw new Error("The second number is the larger one."); return min === null ? null : { min, ...(max !== null && { max }), unit: v.unit };
     };
-    return put(place, "duration", make(now), make(was));
+    const next = make(now); await put(place, "duration", next, kept.current ?? null); kept.current = next;
   }), { value: v, set } = draft;
-  return <Box label="How long it takes" draft={draft} close={close}><div className="inline"><Num label="From" value={v.min} set={(min) => set({ ...v, min })} focus /><span>to</span><Num label="To" value={v.max} set={(max) => set({ ...v, max })} /><Seg label="Unit" value={v.unit} all={[["h", "hours"], ["d", "days"]]} set={(unit) => set({ ...v, unit })} /></div></Box>;
+  return <Box label="How long it takes" draft={draft} close={close}><div className="inline"><Num label="From" value={v.min} set={(min) => set({ ...v, min })} focus /><span>to</span><Num label="To" value={v.max} set={(max) => set({ ...v, max })} /><Seg label="Unit" value={v.unit} all={[["h", "hours"], ["d", "days"]]} set={(unit) => set({ ...v, unit })} /></div>
+    {v.read && <button type="button" className="plain" onClick={() => set({ ...v, read: false })}>Checked now</button>}</Box>;
 }
 export function NumberField({ place, close, field, label, unit }: FieldProps & { field: "distanceKm" | "ascentM"; label: string; unit: string }) {
   const draft = useDraft(place[field] != null ? String(place[field]) : "", (now, was) => put(place, field, number(now, label), number(was, label)));
@@ -149,7 +151,7 @@ export function CountryField({ place, close }: FieldProps) {
 // ---- practical details
 export const factNames: Record<string, string> = { opening: "Open", price: "Price", booking: "Booking", access: "Access", transport: "Getting there", facilities: "Facilities" };
 export function FactField({ place, close, name }: FieldProps & { name?: string }) {
-  const facts = place.facts ?? {}, fact = name ? facts[name] : undefined, kept = useRef({ facts, name }), draft = useDraft({ name: name ?? "", text: fact?.text ?? "", source: fact?.source ?? "", checked: date(fact?.checkedAt) }, (now) => {
+  const facts = place.facts ?? {}, fact = name ? facts[name] : undefined, kept = useRef({ facts, name }), draft = useDraft({ name: name ?? "", text: fact?.text ?? "", source: fact?.source ?? "", checked: date(fact?.checkedAt), read: !!fact?.byModel }, (now) => {
     // A dot would divide the name where sync names a field.
     const key = (Object.entries(factNames).find(([, n]) => n.toLowerCase() === now.name.trim().toLowerCase())?.[0] ?? now.name.trim()).replaceAll(".", " ").trim(), checked = now.checked.trim() ? parseDate(now.checked) : null;
     const { facts: was, name: old } = kept.current;
@@ -163,5 +165,5 @@ export function FactField({ place, close, name }: FieldProps & { name?: string }
   return <Box label={label} draft={draft} close={close} extra={name && <Remove what={label} act={() => { const { [name]: _, ...rest } = facts; draft.drop(); close(); void put(place, "facts", rest, facts); }} />}>
     {!(name && factNames[name]) && !name && <Label name="What it is about"><input value={v.name} autoFocus onChange={(e) => set({ ...v, name: e.target.value })} /></Label>}
     <Lines label={label} value={v.text} set={(text) => set({ ...v, text })} focus={!!name} /><Label name="Where it is from"><input value={v.source} autoCapitalize="off" placeholder="https://…" onChange={(e) => set({ ...v, source: e.target.value })} /></Label>
-    <Label name="Checked"><input value={v.checked} placeholder={today} onChange={(e) => set({ ...v, checked: e.target.value })} /></Label>{v.checked !== today && <button type="button" className="plain" onClick={() => set({ ...v, checked: today })}>Checked now</button>}</Box>;
+    <Label name="Checked"><input value={v.checked} placeholder={today} onChange={(e) => set({ ...v, checked: e.target.value })} /></Label>{(v.checked !== today || v.read) && <button type="button" className="plain" onClick={() => set({ ...v, checked: today, read: false })}>Checked now</button>}</Box>;
 }

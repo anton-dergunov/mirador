@@ -55,7 +55,7 @@ PROFILE = REPO / ".mirador-deploy"
 TOKENS = REPO / ".mirador-token"
 KEYS = ("MIRADOR_TARGET", "MIRADOR_ROOT", "MIRADOR_PORT", "MIRADOR_URL", "MIRADOR_UID", "MIRADOR_GID",
         "MIRADOR_HELPER", "MIRADOR_TZ", "MIRADOR_BACKUP_REPO", "MIRADOR_BACKUP_TOKEN_FILE", "MIRADOR_PROTOMAPS_KEY_FILE",
-        "MIRADOR_CONTACT", "MIRADOR_DEVICE_NAME")
+        "MIRADOR_CONTACT", "MIRADOR_LOOKUP_KEYS_FILE", "MIRADOR_DEVICE_NAME")
 DEFAULTS = {"MIRADOR_TARGET": "local", "MIRADOR_PORT": "8765", "MIRADOR_HELPER": "sudo -n /usr/local/sbin/deploy-mirador",
             "MIRADOR_DEVICE_NAME": "laptop"}
 ID = re.compile(r"^[a-z0-9]{15}$")
@@ -139,6 +139,10 @@ def _local_env(cfg) -> dict:
         env["MIRADOR_PROTOMAPS_KEY"] = key
     if cfg.get("MIRADOR_CONTACT"):
         env.setdefault("MIRADOR_CONTACT", cfg["MIRADOR_CONTACT"])
+    for k, v in _lookup_keys(cfg).items():
+        if v:
+            env.setdefault(k, v)
+    env.setdefault("MIRADOR_GOOGLE_MOST", "40")  # its share of the free calls; the server has the rest (google.py)
     return env
 
 
@@ -392,10 +396,18 @@ def _secret(cfg, name: str, shape: str) -> str:
     path = cfg.get(f"{name}_FILE")
     if not path:
         return ""
-    f = Path(path).expanduser()
-    f = f if f.is_absolute() else REPO / f
+    f = _here(path)
     if not f.is_file():
         die(f"{name}_FILE: no file at {f}")
+    return _line(f, name, shape) or die(f"no {name} line in {f}")
+
+
+def _here(path: str) -> Path:
+    f = Path(path).expanduser()
+    return f if f.is_absolute() else REPO / f
+
+
+def _line(f: Path, name: str, shape: str) -> str:
     for line in f.read_text(encoding="utf-8").splitlines():
         k, sep, v = line.strip().partition("=")
         if sep and k.strip().removeprefix("export ").strip() == name:
@@ -403,7 +415,14 @@ def _secret(cfg, name: str, shape: str) -> str:
             if not re.match(shape, v):
                 die(f"{name} in {f} doesn't look like a key")
             return v
-    die(f"no {name} line in {f}")
+    return ""
+
+
+def _lookup_keys(cfg) -> dict[str, str]:
+    """The keys for looking up details, by the names that their services give them. One that is missing turns only its
+    source off."""
+    f = _here(cfg.get("MIRADOR_LOOKUP_KEYS_FILE") or ".env")
+    return {k: _line(f, k, r"^[A-Za-z0-9_.-]{20,255}$") if f.is_file() else "" for k in ("GEMINI_API_KEY", "GOOGLE_MAPS_API_KEY")}
 
 
 def _backup_token(cfg) -> str:
@@ -437,7 +456,7 @@ def cmd_deploy(cfg, a):
            "MIRADOR_GID": cfg["MIRADOR_GID"], "MIRADOR_VERSION": version,
            "TZ": cfg.get("MIRADOR_TZ") or _local_tz(),
            "MIRADOR_BACKUP_REPO": cfg.get("MIRADOR_BACKUP_REPO") or "", "MIRADOR_BACKUP_TOKEN": _backup_token(cfg),
-           "MIRADOR_PROTOMAPS_KEY": _protomaps_key(cfg), "MIRADOR_CONTACT": cfg.get("MIRADOR_CONTACT") or ""}
+           "MIRADOR_PROTOMAPS_KEY": _protomaps_key(cfg), "MIRADOR_CONTACT": cfg.get("MIRADOR_CONTACT") or "", **_lookup_keys(cfg)}
     for k, v in env.items():
         if "\n" in v or "'" in v:
             die(f"{k} must be one line without quotes")
@@ -449,6 +468,10 @@ def cmd_deploy(cfg, a):
         print("Map: no Protomaps key (MIRADOR_PROTOMAPS_KEY_FILE); only OpenFreeMap is offered.")
     if not env["MIRADOR_CONTACT"]:
         print("Pictures: no contact for Wikimedia (MIRADOR_CONTACT); it answers only a few questions a minute.")
+    if not env["GEMINI_API_KEY"]:
+        print("Details: no GEMINI_API_KEY (MIRADOR_LOOKUP_KEYS_FILE); places' own sites aren't read.")
+    if not env["GOOGLE_MAPS_API_KEY"]:
+        print("Details: no GOOGLE_MAPS_API_KEY (MIRADOR_LOOKUP_KEYS_FILE); Google isn't asked.")
     print("Code shipped; rebuilding the container…")
     _helper(cfg, "up")
     for _ in range(60):

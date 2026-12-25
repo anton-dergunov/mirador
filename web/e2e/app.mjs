@@ -1,6 +1,6 @@
 //   npm run e2e    (it builds the app and the "new version" first)
 // The app as a device uses it: without a server, with one that never answers, with a second device, after an update and after a restore.
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -58,6 +58,15 @@ try {
   await pad.page.locator("article", { hasText: "stay for lunch" }).getByRole("button", { name: "Keep this one" }).click();
   await pad.sync(); await phone.sync();
   check("answered on one, gone on both", !(await pad.text()).includes("two versions") && !(await phone.text()).includes("two versions"));
+  step = "Google's switch and count"; // with a key that isn't one, and nothing here looks anything up
+  const google = (d) => d.page.getByRole("group", { name: "Google" }), calls = (d, text) => d.page.getByText(text).waitFor(), month = new Intl.DateTimeFormat("sv", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit" }).format(new Date());
+  await calls(pad, "Google needs a key on the server."); const locked = await google(pad).getByRole("button", { name: "Off" }).isDisabled();
+  await server.stop(); server.env.GOOGLE_MAPS_API_KEY = "not-a-key-of-anybody"; writeFileSync(join(server.root, "data/google-calls.json"), JSON.stringify({ [month]: 24, "2020-01": 900 })); await server.start(); await pad.page.reload(); await phone.page.reload();
+  await pad.sync(); await phone.sync(); await calls(pad, "24 of 900 calls used this month, 876 left."); await pad.shot(`${browser}-google-pad`); await phone.shot(`${browser}-google-phone`);
+  await google(pad).getByRole("button", { name: "Off" }).click(); await pad.sync(); await phone.sync(); await google(phone).locator('[aria-pressed="true"]', { hasText: "Off" }).waitFor();
+  const cli = (await (await fetch(`${server.url}/api/pair`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: server.code("laptop", "cli") }) })).json()).token, about = await (await fetch(`${server.url}/api/lookup`, { headers: { Authorization: `Bearer ${cli}` } })).json();
+  check("Google is switched off on every device and on the server", locked && about.google.on === false && about.google.used === 24, JSON.stringify(about.google));
+  await google(phone).getByRole("button", { name: "On" }).click(); await phone.sync(); await pad.sync(); await google(pad).locator('[aria-pressed="true"]', { hasText: "On" }).waitFor();
   await visit(phone, "Harbour Castle"); const kept = await phone.text(); check("and the chosen version is on both", kept.includes("stay for lunch") && kept.includes("Visited"));
 
   step = "an update";

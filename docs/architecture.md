@@ -140,6 +140,17 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 - **Map areas** aren't records and don't sync (`src/mirador/maps.py`). The server cuts a box out of OpenFreeMap's world file (zoom 7 to 14) and out of Mapterhorn's heights (5 to 12) with [`pmtiles extract`](https://docs.protomaps.com/pmtiles/cli), which reads only the parts it needs. The world overview (zoom 0 to 6) is one more area. One cut runs at a time, in a thread of its own; one that a restart broke off starts again. An area holds at most 2 GB, and 1 GB of the disk stays free.
 - **The files** lie in `ROOT/maps/` with one JSON file per area, and in no backup, because they can always be cut again. The date of the build is part of the name, so pieces of two builds never mix. The device downloads pieces of 4 MB, each with its checksum, and an interrupted download goes on after the last good one.
 
+## Looking up details
+
+`POST /api/lookup` finds the site, opening times, prices, access and the like for one place, and stores nothing: the app shows what was found, and what is taken is saved like any edit. Only the app asks for it. **Applying a plan, an import, a sync and accepting a proposal look nothing up**; they write what they are given.
+
+- **Three sources at the same time** (`src/mirador/lookup.py`): OpenStreetMap through Nominatim, with Wikidata for the site (`osm.py`); Google, one Text Search (`google.py`); and the place's own site. One that fails is named, and after 45 seconds the rest is shown without it.
+- **The right place or nothing.** The name has to match, and the position be within 200 m, or 600 m for a large place with exactly this name. Without a position, OpenStreetMap and Google have to agree within 150 m; then a location is offered too.
+- **The own site** is read by a small model (`gemini.py`, `reading.py`). It gets the home page and at most three more, never answers from memory, and quotes the words behind each value. Code drops a value whose quote isn't on the page or lacks one of its numbers, days or months, and pages that don't name the place. [How well that works](../experiments/lookup/README.md). What it read carries `byModel`, until somebody edits or confirms it.
+- **Opening times** are compared as a week (`hours.py`; OpenStreetMap's notation is read by `opening-hours-py`, MIT or Apache-2.0). `sure` in the answer says what may be ticked: not times on which sources differ, nor those that can't be compared, nor those that only OpenStreetMap gives (D89).
+- **Google's calls** are counted in `data/google-calls.json` before each one is made, by the month in California, and end at 900 (D88). The file isn't part of the database, so restoring a snapshot doesn't set it back, and one that can't be read stops Google. The shared setting `googleLookups` turns it off; `GET /api/lookup` says how it stands. An answer is remembered for a day.
+- **The keys** `GEMINI_API_KEY` and `GOOGLE_MAPS_API_KEY` stay on the server and travel only in headers. Without one, its source is off.
+
 ## The app
 
 | In `web/` | Does |

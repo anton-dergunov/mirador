@@ -19,10 +19,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from . import apply as changes_mod
-from . import auth, db, fetch, files, importing, jobs, maps, pictures, snapshots, sync
+from . import auth, db, fetch, files, gemini, google, importing, jobs, lookup, maps, pictures, snapshots, sync
 from .apply import Refused
 from .config import Settings
-from .models import SCHEMA_VERSION, TYPES
+from .models import SCHEMA_VERSION, TYPES, setting_id
 
 log = logging.getLogger("mirador")
 COOKIE = "mirador"
@@ -98,6 +98,13 @@ class LookIn(BaseModel):
     like: str | None = None  # the checksum of the picture that is there: the same photo in a better size comes first
 
 
+class DetailsIn(BaseModel):
+    names: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(min_length=1, max_length=10)  # its own first
+    area: str = Field("", max_length=200)
+    links: list[LinkIn] = Field([], max_length=20)
+    at: tuple[Annotated[float, Field(ge=-90, le=90)], Annotated[float, Field(ge=-180, le=180)]] | None = None  # latitude, longitude
+
+
 class TakeIn(BaseModel):
     id: str | None = None  # one of those found
     url: str | None = Field(None, max_length=4000)  # or an address of a picture, or of a page that names one
@@ -123,7 +130,11 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     lock = threading.RLock()
     timetable = jobs.Jobs(conn, lock, settings)
     areas = maps.Maps(settings.maps, settings.map_source, settings.height_source)
-    finder = pictures.Pictures(settings.picture_source, contact=settings.contact)
+    internet = fetch.Fetch(contact=settings.contact)  # one for both, so that Wikimedia's limits are kept
+    finder = pictures.Pictures(settings.picture_source, fetch=internet)
+    calls = google.Calls(settings.data / "google-calls.json", settings.google_most)
+    details = lookup.Lookup(internet, gemini.Gemini(settings.gemini_key) if settings.gemini_key else None,
+                            google.Google(settings.google_key, calls) if settings.google_key else None)
     pair_failures: list[float] = []
 
     @asynccontextmanager
@@ -135,12 +146,13 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
         timetable.stop()
         areas.stop()
         finder.stop()
+        details.stop()
 
     app = FastAPI(title="Mirador", version=settings.version, lifespan=lifespan, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)
     app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)  # the highest takes ten times as long for the borders, and saves little
     app.state.conn, app.state.lock, app.state.settings, app.state.jobs = conn, lock, settings, timetable
-    app.state.maps, app.state.pictures = areas, finder
+    app.state.maps, app.state.pictures, app.state.lookup = areas, finder, details
 
     @app.exception_handler(Refused)
     async def refused(_: Request, e: Refused):
@@ -362,6 +374,24 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
         data = got.pop("data")
         with lock:
             return {**files.store(conn, settings.files, hashlib.sha256(data).hexdigest(), data), **got}
+
+    # --- looking up details --------------------------------------------------------------------------------
+
+    def google_wanted() -> bool:
+        """The owner's switch, the same for all devices. On unless it was turned off."""
+        with lock:
+            rec = changes_mod.get(conn, "settings", setting_id("googleLookups"))
+        return rec is None or bool(rec.get("deleted")) or rec.get("value") is not False
+
+    @app.get("/api/lookup")
+    def about_lookups(_: Device):
+        return {"reads": details.gemini is not None, "google": {
+            "key": details.google is not None, "on": google_wanted(), "used": calls.used(), "most": calls.most}}
+
+    @app.post("/api/lookup")
+    def look_up(_: Device, body: DetailsIn):
+        """Finds details of a place and stores nothing. What the owner takes is saved by the app, like any edit."""
+        return details.look(lookup.Asked(body.names, body.area, body.at, [(x.url, x.kind) for x in body.links]), google_wanted())
 
     # --- map areas -----------------------------------------------------------------------------------------
 

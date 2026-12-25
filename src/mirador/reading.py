@@ -229,6 +229,7 @@ TELLING = {"closed": r"clos|shut", "free": r"\bfree|no (admission )?charge", "da
            "(only|required?|must|essential|necessary|mandatory)": r"\bonly|requir|\bmust|essential|necessary|mandatory|need to|have to|not possible|has to|cannot|can't",
            "(advised|recommended|advisable)": r"advis|recommend|suggest|encourag|should",
            "(not|no|without)": r"\bnot?\b|n't\b|without|never"}
+WITH_IT = re.compile(r"accompan|supervis|\b(dogs?|pets?|bags?|luggage|rucksacks?|backpacks?|prams?|pushchairs?|buggies|picnics?|smoking|drones?)\b")
 CAR = re.compile(r"(?i)\b(driv(e|es|ing)|cars?|car park|parking|motorway|by road|park and ride|sat ?nav|taxi|junction|[AM]\d{1,4})\b")
 
 
@@ -313,6 +314,8 @@ def why_not(kind: str, value: str, quotes: list[str], text: str, today: date) ->
         return "is about driving"
     if kind == "transport" and not STOPS.search(f"{v} {said}"):
         return "names no station or stop"
+    if kind == "access" and WITH_IT.search(v):
+        return "doesn't keep an ordinary adult out"
     if kind == "duration" and (not re.search(r"hour|minute|day|\bmins?\b|\bhrs?\b", v) or re.search(r"\bspent\b", said)):
         return "says no time"
     return None

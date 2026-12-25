@@ -296,8 +296,8 @@ def looks(data: bytes) -> int | None:
 class Pictures:
     KEPT, PREVIEWS = 3000, 300
 
-    def __init__(self, folder: Path | None = None, source: Internet | Folder | None = None, contact: str | None = None):
-        self.source = source or (Folder(folder) if folder else Internet(Fetch(contact=contact)))
+    def __init__(self, folder: Path | None = None, source: Internet | Folder | None = None, fetch: Fetch | None = None):
+        self.source = source or (Folder(folder) if folder else Internet(fetch))
         self._found: OrderedDict[str, Candidate] = OrderedDict()
         self._previews: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
         self._late: OrderedDict[str, dict[str, Future]] = OrderedDict()  # what was asked and had not answered yet
