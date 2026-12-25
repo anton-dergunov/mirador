@@ -65,6 +65,13 @@ bin/mirador undo CHANGE
 
 For a single field, `bin/mirador edit "Harbour Castle" "summary=Sea fort of 1540." --seen 412` does the same.
 
+## Locations and borders
+
+- **Look at what a search found before writing it.** The first result can be a street of that name, another branch of a chain, or a district around the town. Two services that agree are no proof: most of them read OpenStreetMap (D81).
+- **For many places at once,** `scripts/vault/missing.py` looks up those without coordinates, and `scripts/vault/borders.py` the borders of towns and regions. Both write a list to be read, and a change for `bin/mirador apply`. How to use them is at the top of each.
+- **A moor, a river or a walk** is `approximate`. What stands for several places, such as "Secret bars", gets no location.
+- **`border`** is only for a region or a town, and only where the official one is what the owner means. A group of the owner's own has none.
+
 ## When somebody else edits meanwhile
 
 `seen` says which revision the plan was written against. If one of the fields it changes has another value now, the whole plan is refused as `stale`, and nothing is overwritten. Other fields, and other facts of the same place, don't matter. Without `seen`, only edits made in the very moment of applying are noticed, so always give it.

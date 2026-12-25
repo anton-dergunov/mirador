@@ -1,15 +1,20 @@
 """The scripts that turn old Markdown notes into a file for the import, tried with invented notes."""
 
 import json
+import math
 import sys
 from pathlib import Path
 
 import pytest
 
+from mirador.merge import check as valid
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/vault"))
 
+import borders
 import check
 import locate
+import missing
 import notes
 import records
 
@@ -196,3 +201,30 @@ def test_locations():
     here = (60.1, 5.2)
     assert locate.verdict(here, {"a": (60.101, 5.2), "b": (61, 5)}) == ("ok", "a", 111)
     assert locate.verdict(here, {"b": (60.2, 5.2)})[0] == "doubtful" and locate.verdict(here, {})[0] == "unknown"
+
+
+def test_a_missing_location_is_clear_only_with_the_name_and_in_its_area():
+    here, box = (60.1, 5.2, "Reed Castle"), [60.0, 60.2, 5.1, 5.3]
+    assert missing.decide("The Reed Castle", False, {"a": [here], "b": [(60.101, 5.2, "Reed Castle")]}, box)["metres"] == 111
+    assert missing.decide("Reed Castle", False, {"a": [here], "b": []}, box) is None  # only one has it
+    assert missing.decide("Reed Castle", False, {"a": [here], "b": [(60.11, 5.2, "Reed Castle")]}, box) is None  # too far apart
+    assert missing.decide("Reed Castle", True, {"a": [here], "b": [(60.11, 5.2, "Reed Castle")]}, box)  # fine for a moor
+    assert missing.decide("Quay Theatre", False, {"a": [here], "b": [here]}, box) is None  # something else
+    assert missing.decide("Reed Castle", False, {"a": [here], "b": [here]}, [58, 58.1, 5, 5.1]) is None  # elsewhere
+    assert missing.decide("Reed Castle", False, {"a": [here, (58, 5, "Reed Castle")], "b": [here]}) is None  # which of the two?
+
+
+def test_a_pick_is_a_candidate_a_spot_or_a_reason():
+    found = {"nominatim": [(60.1, 5.2, "Mill")], "photon": [], "wikipedia": [(60.2, 5.3, "Mill")]}
+    assert missing.pick("n0", found) == {"lat": 60.1, "lon": 5.2, "precision": "exact", "source": "OpenStreetMap"}
+    assert missing.pick("w0~", found) == {"lat": 60.2, "lon": 5.3, "precision": "approximate", "source": "Wikipedia"}
+    assert missing.pick([60, 5], found)["lat"] == 60 and missing.pick("a chain", found) is None
+
+
+def test_a_border_is_made_small_and_stays_closed():
+    ring = [[5 + math.cos(i / 500 * math.pi) / 10, 60 + math.sin(i / 500 * math.pi) / 20 + (i % 2) * 1e-5] for i in range(1000)]
+    ring.append(ring[0])
+    speck = [[6, 61], [6.0001, 61], [6.0001, 61.0001], [6, 61]]
+    out = borders.small([[ring], [speck]])
+    assert len(out) == 1 and 8 < len(out[0][0]) <= borders.POINTS and out[0][0][0] == out[0][0][-1]
+    assert valid("places", "border", {"polygons": out})

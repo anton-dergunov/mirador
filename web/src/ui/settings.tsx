@@ -46,14 +46,16 @@ const marking: [Marks, string][] = [["tint", "Tint"], ["line", "Outline"]];
 
 /** Which online map, and whether it may turn (R75). */
 function MapSettings() {
-  const { service, northUp } = usePrefs(), { key, standIn } = useOnlineMap(), chosen = usable(service, key);
+  const { service, northUp, tint } = usePrefs(), { key, standIn } = useOnlineMap(), chosen = usable(service, key);
   const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return <Section title="Map"><h4>Online map</h4><p className="quiet">Straight from the internet. When the chosen one doesn't answer, the other steps in by itself.</p>
     <div className="seg" role="group" aria-label="Online map">{serviceIds.map((id) => <button key={id} aria-pressed={chosen === id} disabled={!canUse(id, key)} onClick={() => setPref("service", id)}>{services[id].name}</button>)}</div>
     {!key && <p className="quiet small">Protomaps needs a key on the server, and is offered once this device has synced with it.</p>}
     {standIn && standIn.chosen === chosen && <p className="small">{services[standIn.chosen].name} didn't answer at {time(standIn.at)}, so {services[standIn.used].name} is shown. It is tried again when the app comes back to the front.</p>}
     <h4>Turning</h4><p className="quiet">With north up, two fingers only zoom, and never turn or tilt the map.</p>
-    <div className="seg" role="group" aria-label="Turning">{([[true, "North up"], [false, "Free"]] as const).map(([up, name]) => <button key={name} aria-pressed={northUp === up} onClick={() => setPref("northUp", up)}>{name}</button>)}</div></Section>;
+    <div className="seg" role="group" aria-label="Turning">{([[true, "North up"], [false, "Free"]] as const).map(([up, name]) => <button key={name} aria-pressed={northUp === up} onClick={() => setPref("northUp", up)}>{name}</button>)}</div>
+    <h4>My countries on the globe</h4><p className="quiet">The first page can colour the countries of the collection.</p>
+    <div className="seg" role="group" aria-label="My countries on the globe">{([[true, "Tinted"], [false, "Off"]] as const).map(([on, name]) => <button key={name} aria-pressed={tint === on} onClick={() => setPref("tint", on)}>{name}</button>)}</div></Section>;
 }
 export function SettingsPage({ lib }: { lib: Library }) {
   const status = useStatus(), waiting = useWaiting(0), ready = useUpdateReady(), { theme, marks } = usePrefs(), refused = replica.refused(), { busy, run, problem } = useAction(), { meta } = replica;

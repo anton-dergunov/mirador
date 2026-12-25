@@ -127,6 +127,18 @@ From session 21, 2026-12-25.
 - **`sparse` in MapLibre 6.23 works:** a tile that answers "not there" (404) is drawn from the nearest coarser one. `refreshTiles` asks again only for tiles in view, and passes over those for which it is still looking for something coarser, so it may have to be called again.
 - **A temporary profile of WebKit stores no files** (OPFS fails there, as in a private window). Tests that download maps need a profile on disk.
 
+### Borders
+
+From session 18, 2026-12-25.
+
+- **Natural Earth 1:10m** (`ne_10m_admin_0_countries`, v5.1.2) is in the public domain. Its default gives an area to whoever controls it; 31 other versions follow the view of one country each. `ne_10m_admin_0_disputed_areas` lists 99 disputed areas, among them whole countries (Israel, Belize) and leases.
+- **It is drawn for a world map:** Luxembourg's border is up to 2 km off, and Malta has 55 points. So the border fades close up, and the smallest countries have a glow and no line.
+- **Réunion, Martinique, Guadeloupe, Guiana, Mayotte and Svalbard** are parts of France and Norway there, without a shape of their own. They have only a frame.
+- **Towns and regions** are OpenStreetMap's (ODbL, credited on the map), through Nominatim's `lookup` with `polygon_geojson`. The first result for a town is often a district.
+- **Limits:** Nominatim allows one request a second. Wikipedia refused searches after a few dozen (429); asking for 50 titles in one request is fine.
+- **Used to make and read the file:** `mapshaper` (MPL-2.0, only while building it) and `topojson-client` (ISC, in the app).
+- **MapLibre doesn't fade a paint value that depends on the feature.** One that depends only on the zoom does fade, so the highlight's strength is set per layer.
+
 ## What to reuse from Anton's other projects
 
 Paths are from `~/projects`. What was taken from each, and what was left behind, is in [architecture.md](architecture.md#what-came-from-the-other-projects).

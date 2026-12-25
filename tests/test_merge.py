@@ -4,7 +4,7 @@ import pytest
 
 from mirador import db
 from mirador.apply import Refused, apply, changes, get, history, records, undo
-from mirador.merge import UNKNOWN, check, combine, merge, norm
+from mirador.merge import UNKNOWN, Merged, check, combine, merge, norm
 
 A, B, C = "device:iPad", "device:Phone", "device:Laptop"
 
@@ -488,3 +488,18 @@ def test_refusal_codes_around_deleting(conn, norland):
 def test_an_agent_leaves_questions_alone(conn, norland, asked):
     with pytest.raises(Refused, match="unless the owner asked"):
         apply(conn, [{"op": "delete", "collection": "conflicts", "id": asked["id"]}], "agent")
+
+
+def test_a_border_never_asks_and_the_later_one_wins():
+    a, b, c = ({"polygons": [[[[x, 60], [x + 1, 60], [x, 61], [x, 60]]]]} for x in (5, 6, 7))
+    assert merge("places", "border", b, a, c) == Merged(c)
+
+
+@pytest.mark.parametrize("polygons, why", [
+    ([], "at least one ring"), ([[]], "at least one ring"), ([[[[5, 60], [6, 60], [5, 60]]]], "four points"),
+    ([[[[5, 60], [6, 60], [6, 61], [5, 61]]]], "ends where it starts"), ([[[[5, 95], [6, 60], [6, 61], [5, 95]]]], "longitude and a latitude"),
+    ([[[[5, 60], *[[6, 60]] * 2000, [5, 60]]]], "too many"),
+])
+def test_a_wrong_border_is_refused(polygons, why):
+    with pytest.raises(ValueError, match=why):
+        check("places", "border", {"polygons": polygons})

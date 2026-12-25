@@ -9,7 +9,8 @@
     "test": "vitest run",
     "e2e": "node e2e/all.mjs",
     "look": "node e2e/look.mjs",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "borders": "node scripts/borders.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -31,15 +32,19 @@
     "pmtiles": "^4.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "simple-icons": "^16.41.0"
+    "simple-icons": "^16.41.0",
+    "topojson-client": "^3.1.0"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
     "@vitejs/plugin-react": "^6.4.0",
     "fake-indexeddb": "^6.2.9",
+    "mapshaper": "^0.8.31",
     "playwright": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",

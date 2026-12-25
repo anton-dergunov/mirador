@@ -533,6 +533,8 @@ def cmd_show(cfg, a):
             v = ", ".join(names)
         elif k == "categoryIds":
             v = ", ".join(ix.categories[c]["name"] if c in ix.categories else c for c in v)
+        elif k == "border":
+            v = f"{sum(len(ring) for poly in v['polygons'] for ring in poly)} points, from {v.get('source', 'somewhere')}"
         elif not isinstance(v, str):
             v = json.dumps(v, ensure_ascii=False)
         print(f"  {k}: {v}")

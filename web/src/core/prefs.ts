@@ -12,8 +12,10 @@ interface Prefs {
   service: Service; northUp: boolean;
   /** Only the maps stored on this device, to save mobile data (R76); and how much of what was seen online is kept, in MB. */
   storedOnly: boolean; seenMb: number;
+  /** My countries in colour on the first page's globe. */
+  tint: boolean;
 }
-const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {}, marks: "tint", grouped: {}, service: serviceIds[0], northUp: true, storedOnly: false, seenMb: 200 };
+const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {}, marks: "tint", grouped: {}, service: serviceIds[0], northUp: true, storedOnly: false, seenMb: 200, tint: true };
 let now: Prefs = start;
 try { now = { ...start, ...JSON.parse(globalThis.localStorage?.getItem(KEY) ?? "{}") }; } catch { /* start fresh */ }
 const listeners = new Set<() => void>();

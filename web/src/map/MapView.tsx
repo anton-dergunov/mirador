@@ -6,11 +6,13 @@ import type { FeatureCollection, LineString, Point } from "geojson";
 import { Download } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { landOf, viewOf } from "../core/land";
 import { distance, type Library } from "../core/library";
 import { standIn, type Service } from "../core/online-map";
 import { tellPosition } from "../core/position";
 import type { Place } from "../model.gen";
 import { CategoryIcon, groupColour } from "../ui/icons";
+import { borders, loadBorders, nothing, spotlight, tinted } from "./borders";
 import { base, chooseBase, chooseStored, other, plainGround, sourceOf, type Chosen, type Look } from "./base";
 import { internet, keeper } from "../offline";
 import { withCorner, type Box } from "../offline/box";
@@ -39,6 +41,10 @@ interface Props {
   service: Service; mapKey?: string; northUp: boolean;
   /** Only the maps on this device (R76). */
   storedOnly?: boolean;
+  /** The open area: without places to show, its border is shown whole, and its border is highlighted (D77, D78). */
+  area?: Place;
+  /** The first page: my countries, by code, and whether they are in colour. */
+  tint?: boolean; countries?: string[];
   /** My position, when a page is about it (near me). */
   me?: [number, number];
   pins?: Pins;
@@ -64,6 +70,15 @@ const MISSES = 4, PATIENCE = 10_000;
 const shows = (k: Kind) => k === "heights" ? ["heights", "contours"] : k === "relief" ? ["ne2_shaded"] : [sourceOf(k === "map" ? "openfreemap" : "protomaps")];
 const kindOf = (s: Service): Kind => (s === "openfreemap" ? "map" : "protomaps");
 const PAD = { top: 40, right: 40, bottom: 40, left: 40 }, FONT = ["IBM Plex Sans", "Noto Sans Medium"];
+/** The room around the places of a list: this part of the map on each side, and never less than `PAD`. */
+const AROUND = 0.15;
+const roomy = (m: maplibregl.Map) => { const { clientWidth: w, clientHeight: h } = m.getContainer(), x = Math.max(PAD.left, w * AROUND), y = Math.max(PAD.top, h * AROUND); return { top: y, bottom: y, left: x, right: x }; };
+/** The highlight's layers, how strong each is, and how long it takes to appear. Without a strength a look doesn't have the layer. */
+const VEIL = { light: 0.5, dark: 0.5, contrast: 0 }, LIFT = { light: 0, dark: 0.11, contrast: 0 }, GLOW = { light: 0.32, dark: 0.35, contrast: 1 }, APPEARS = 900;
+/** A country's border is coarse and is drawn from afar: closer, it would no longer lie on the map's own. A small country is seen
+ *  whole only from near, so it keeps its light longer, and the smallest have no line, which would be plainly wrong. */
+const fading = (strength: number, from: number): maplibregl.ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], from, strength, from + 2, 0];
+const OWN = 14, FAR = 8, SMALLEST = 9.5, wholeAt = ([w, s, e, n]: number[]) => Math.log2(360 / Math.max(e - w, (n - s) / Math.cos((((s + n) / 2) * Math.PI) / 180)));
 
 /** One marker as an image: a disc in the group's colour, the category's icon, and a tick when visited. */
 async function drawMarker(id: string, lib: Library, theme: Look): Promise<ImageData | undefined> {
@@ -92,7 +107,7 @@ let left: { page: string; center: maplibregl.LngLat; zoom: number; bearing: numb
 const pageOf = ({ frame, selected }: Props) => `${frame}|${selected}`;
 
 export default function MapView(props: Props) {
-  const { lib, places, spots, selected, names, look: theme, frame, size, service, mapKey, northUp, storedOnly, me, pins, box: chosenBox, kept } = props;
+  const { lib, places, spots, selected, names, look: theme, area, tint, countries, frame, size, service, mapKey, northUp, storedOnly, me, pins, box: chosenBox, kept } = props;
   const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props), byHand = useRef(false), stays = useRef<string>(undefined);
   /** The service under the pins now, if any; and the compass, there only while the map may turn. */
   const used = useRef<Service>(undefined), compass = useRef<maplibregl.NavigationControl>(undefined), refetch = useRef<() => Promise<void>>(undefined);
@@ -126,8 +141,18 @@ export default function MapView(props: Props) {
       results: { type: "geojson", data: results() },
       lands: { type: "geojson", data: lands() },
       boxes: { type: "geojson", data: boxes() },
+      veil: { type: "geojson", data: nothing, tolerance: 1 }, edge: { type: "geojson", data: nothing, tolerance: 1 }, mine: { type: "geojson", data: nothing }, "mine-edge": { type: "geojson", data: nothing },
       places: { type: "geojson", data: points(), cluster: true, clusterRadius: 34, clusterMaxZoom: 13 },
     });
+    // The highlight lies on the ground and below its names, so that they can still be read.
+    const names = s.layers.findIndex((l) => l.type === "symbol"), round = { "line-join": "round", "line-cap": "round" } as const;
+    s.layers.splice(names < 0 ? s.layers.length : names, 0,
+      { id: "mine", type: "fill", source: "mine", paint: { "fill-color": main, "fill-antialias": false, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, still ? 0.12 : 0.28, 8, 0] } },
+      { id: "mine-edge", type: "line", source: "mine-edge", layout: round, paint: { "line-color": main, "line-width": still ? 1.6 : 1.1, "line-opacity": ["interpolate", ["linear"], ["zoom"], 5, still ? 1 : 0.75, 8, 0] } },
+      { id: "lift", type: "fill", source: "veil", filter: ["==", ["get", "land"], 1], paint: { "fill-color": main, "fill-antialias": false, "fill-opacity": 0 } },
+      { id: "veil", type: "fill", source: "veil", filter: ["==", ["get", "land"], 0], paint: { "fill-color": dark ? "#0c0e11" : "#f4efe4", "fill-antialias": false, "fill-opacity": 0 } },
+      { id: "edge-glow", type: "line", source: "edge", layout: round, paint: still ? { "line-color": halo, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3, 8, 6], "line-opacity": 0 } : { "line-color": main, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 3, 5, 6, 8, 16], "line-blur": ["interpolate", ["linear"], ["zoom"], 2, 2, 5, 5, 8, 14], "line-opacity": 0 } },
+      { id: "edge", type: "line", source: "edge", layout: round, paint: { "line-color": main, "line-width": ["interpolate", ["linear"], ["zoom"], 2, still ? 1.4 : 0.8, 5, still ? 1.8 : 1.1, 8, still ? 2.8 : 2.2], "line-opacity": 0 } });
     s.layers.push(
       { id: "box", type: "line", source: "boxes", paint: { "line-color": main, "line-width": ["case", ["==", ["get", "now"], 1], 3, 1.5], "line-opacity": ["case", ["==", ["get", "now"], 1], 1, 0.7] } },
       { id: "land", type: "circle", source: "lands", layout: { "circle-sort-key": ["get", "r"] }, paint: { "circle-color": main, "circle-radius": ["get", "r"], "circle-stroke-width": 2, "circle-stroke-color": halo } },
@@ -171,6 +196,19 @@ export default function MapView(props: Props) {
     all.forEach(([side, end], i) => corners.current[i].setLngLat(at(side, end)));
   };
 
+  /** Highlights the open area, or tints my countries. A new highlight appears slowly, while the map moves there. */
+  const lit = useRef<string>(undefined), waits = useRef(false);
+  const highlight = () => {
+    const m = map.current; if (!m?.getSource("veil")) return; const { lib, area, countries, tint, pins, box } = latest.current, set = (id: string, data: GeoJSON.GeoJSON) => (m.getSource(id) as maplibregl.GeoJSONSource).setData(data);
+    const land = pins || box ? undefined : landOf(lib, area), codes = tint ? (countries ?? []) : [], now = !land ? codes.join() : "code" in land ? `land ${land.code}` : `area ${land.place.id} ${land.place.revision}`;
+    if (lit.current === now) return; lit.current = now;
+    const mine = tinted(codes); set("mine", mine.land); set("mine-edge", mine.edge);
+    const light = spotlight(land), size = land && "code" in land ? wholeAt(borders()?.frames[land.code] ?? [0, 0, 1, 1]) : 0, from = land && "place" in land ? OWN : Math.max(FAR, size + 1), strengths = [["veil", "fill-opacity", VEIL[theme]], ["lift", "fill-opacity", LIFT[theme]], ["edge-glow", "line-opacity", still && size > SMALLEST ? 0 : GLOW[theme]], ["edge", "line-opacity", size > SMALLEST ? 0 : 1]] as const;
+    const put = (on: boolean, duration: number) => { for (const [id, property, strength] of strengths) { m.setPaintProperty(id, `${property}-transition`, { duration, delay: 0 }); m.setPaintProperty(id, property, on ? fading(strength, from) : 0); } };
+    put(false, 0); set("veil", light?.veil ?? nothing); set("edge", light?.edge ?? nothing);
+    if (light) { if (still) put(true, 0); else requestAnimationFrame(() => { if (map.current === m && lit.current === now && m.getLayer("veil")) put(true, APPEARS); }); }
+  };
+
   const show = (moving: boolean) => {
     const m = map.current; if (!m) return; if (byHand.current) latest.current.onMoved?.(undefined); byHand.current = false;
     const { selected, places, spots: discs, lib } = latest.current;
@@ -183,17 +221,25 @@ export default function MapView(props: Props) {
     // The same name exists on every continent: what is near the best match counts, and not the whole globe.
     if (pins?.results.length) return void m.fitBounds(pins.results.filter((r) => distance(r.at, pins.results[0].at) < 1500).reduce((x, r) => x.extend(r.at), new maplibregl.LngLatBounds(pins.results[0].at, pins.results[0].at)), { padding: PAD, maxZoom: 15, ...opts });
     if (at) return void m.easeTo({ center: at, zoom: Math.max(m.getZoom(), chosen && lib.holds(chosen) ? 8 : 12.5), padding: PAD, ...opts });
-    if (discs && (discs.length > 8 || !discs.length)) return void m.easeTo({ center: [12, 28], zoom: m.getContainer().clientWidth < 600 ? 1.1 : 2, padding: PAD, ...opts });
+    // A few countries are shown whole; many, or those around the world, as the globe.
+    const frames = borders()?.frames, { countries } = latest.current, whole = (countries ?? []).flatMap((c) => (frames?.[c] ? [frames[c]] : [])), side = (i: number, most: (...n: number[]) => number) => most(...whole.map((b) => b[i])); waits.current = !!countries && !frames;
+    if (discs && whole.length && whole.length <= 8 && side(2, Math.max) - side(0, Math.min) < 150) return void m.fitBounds([side(0, Math.min), side(1, Math.min), side(2, Math.max), side(3, Math.max)], { padding: PAD, ...opts });
+    if (discs && (whole.length || discs.length > 8 || !discs.length)) return void m.easeTo({ center: [12, 28], zoom: m.getContainer().clientWidth < 600 ? 1.1 : 2, padding: PAD, ...opts });
     let spots = discs ? discs.map((d) => d.at) : places.flatMap((p) => { const a = lib.at(p); return a ? [a] : []; });
     if (latest.current.me && !discs) spots = [latest.current.me, ...spots];
-    if (!spots.length) return;
+    if (!spots.length) {
+      const view = discs ? undefined : viewOf(lib, latest.current.area, places, frames ?? {}); waits.current = !discs && !frames; if (!view) return;
+      if ("at" in view) return void m.easeTo({ center: view.at, zoom: 11.5, padding: PAD, ...opts });
+      if ("box" in view) return void m.fitBounds(view.box, { padding: PAD, ...opts });
+      spots = view.places;
+    }
     if (spots.length > 8) {          // One place far from the others shouldn't shrink the map to nothing.
       const mid = (k: 0 | 1) => spots.map((s) => s[k]).sort((a, b) => a - b)[spots.length >> 1]; const c = [mid(0), mid(1)];
       const far = (s: [number, number]) => Math.hypot((s[0] - c[0]) * Math.cos((c[1] * Math.PI) / 180), s[1] - c[1]); const d = spots.map(far).sort((a, b) => a - b);
       spots = spots.filter((s) => far(s) <= d[Math.floor(d.length * 0.92)] + 0.01);
     }
     const b = spots.reduce((x, s) => x.extend(s), new maplibregl.LngLatBounds(spots[0], spots[0]));
-    m.fitBounds(b, { padding: PAD, maxZoom: discs ? 6 : 14, ...opts });
+    m.fitBounds(b, { padding: discs ? PAD : roomy(m), maxZoom: discs ? 6 : 14, ...opts });
   };
 
   /** Turning and tilting by touch, mouse and keys only when north needn't stay up; the compass then turns it back. */
@@ -213,7 +259,7 @@ export default function MapView(props: Props) {
     used.current = undefined; compass.current = undefined; lock(m);
     // The pins are there at once. The map comes under them when it arrives, or when the internet is back.
     let asking: string | undefined;
-    const put = ({ style, used: now }: Chosen) => { if (map.current !== m || used.current === now) return; used.current = now; answered(); none = true; m.setStyle(over(style), { diff: false }); };
+    const put = ({ style, used: now }: Chosen) => { if (map.current !== m || used.current === now) return; used.current = now; answered(); none = true; lit.current = undefined; m.setStyle(over(style), { diff: false }); };
     const fetchBase = async () => {
       const chosen = latest.current.service, online = internet(), want = `${chosen}|${online}`; if (asking === want) return; asking = want;
       try {
@@ -245,7 +291,9 @@ export default function MapView(props: Props) {
       bad: (kind) => { if (!used.current || kind !== kindOf(used.current)) return; misses++; if (enough() && !look) stepIn(); },
       redraw: (kind, list) => { for (const id of shows(kind)) if (m.getSource(id)) m.refreshTiles(id, id === "contours" ? undefined : list); },
     });
-    refetch.current = fetchBase;
+    refetch.current = fetchBase; lit.current = undefined; m.on("styledata", highlight);
+    // A page that has nothing but a border to show waits for the file.
+    void loadBorders().then((file) => { if (!file || map.current !== m) return; lit.current = undefined; highlight(); if (waits.current && !byHand.current) show(true); waits.current = false; });
     void fetchBase(); addEventListener("online", fetchBase); addEventListener("offline", fetchBase); document.addEventListener("visibilitychange", fetchBase);
     m.on("moveend", () => { if (!internet()) void fetchBase(); });
     (globalThis as { mapNow?: maplibregl.Map }).mapNow = m;
@@ -299,6 +347,7 @@ export default function MapView(props: Props) {
     m.setLayerZoomRange("one-name", latest.current.names ? 0 : 12, 24);
   };
   useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("styledata", update); }, [lib, places, spots, selected, names, me, pins?.results]);
+  useEffect(highlight, [lib, area, countries, tint, !pins, !chosenBox]);
   useEffect(drawPin, [pins?.at?.[0], pins?.at?.[1]]);
   useEffect(drawBox, [chosenBox?.join(), kept]);
   useEffect(() => { if (map.current) lock(map.current); }, [northUp]);

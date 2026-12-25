@@ -1,0 +1,24 @@
+{
+  "about": "What scripts/borders.mjs does differently from Natural Earth. Names are those of its list of disputed areas (BRK_NAME).",
+  "version": "v5.1.2",
+  "notDisputed": {
+    "Israel": "on the list as a whole country; its disputed parts are entries of their own",
+    "Belize": "on the list as a whole country",
+    "Korean Demilitarized Zone (north)": "a buffer, and no dispute about who owns it",
+    "Korean Demilitarized Zone (south)": "a buffer, and no dispute about who owns it",
+    "Korean islands under UN jurisdiction": "patrolled, and no dispute about who owns them",
+    "UNDOF Zone": "patrolled by the UN, and no dispute about who owns it",
+    "Diego Garcia NSF": "a lease; the islands around it are an entry of their own",
+    "Baykonur": "a lease"
+  },
+  "frames": {
+    "EH": { "box": [-17.1, 20.7, -8.6, 27.7], "why": "Natural Earth's own shape is only the eastern part" },
+    "GF": { "box": [-54.6, 2.1, -51.6, 5.8], "why": "part of France there, as are the next four" },
+    "GP": { "box": [-61.85, 15.8, -61.0, 16.55] },
+    "MQ": { "box": [-61.25, 14.35, -60.8, 14.9] },
+    "RE": { "box": [55.2, -21.4, 55.85, -20.85] },
+    "YT": { "box": [45.0, -13.02, 45.32, -12.62] },
+    "SJ": { "box": [10.4, 76.4, 33.6, 80.9], "why": "part of Norway there" },
+    "TK": { "box": [-172.55, -9.45, -171.15, -8.5], "why": "not there" }
+  }
+}

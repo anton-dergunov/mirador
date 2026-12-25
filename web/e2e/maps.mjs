@@ -54,7 +54,7 @@ try {
   say("the internet, but no server, in an area never opened before"); await hash(`#/area/${id("Lower Lakes")}`); await pad.page.getByRole("heading", { name: "Lower Lakes" }).first().waitFor(); await ready(); await look([7.6, 61.2], 12); await drawn("meadow 12"); await pad.click("Keep a part of the map on this device"); await pad.page.getByText("The server can't be reached now").waitFor(); await pad.page.locator(".keeping").getByRole("button", { name: "Cancel" }).click();
 
   say("remove"); await pad.context.unroute(/\/api\//); await maps(); for (const name of ["Capital & Nearby", "World overview"]) { await row(name).getByRole("button", { name: "Remove", exact: true }).click(); await pad.click(`Remove ${name} from this device`); await pad.page.locator(".stored li", { hasText: name }).getByText(/Map of/).waitFor({ state: "detached" }); }
-  await pad.page.waitForTimeout(300); assert.deepEqual(await files(), []); await pad.page.getByText("On the server, for other devices").waitFor({ timeout: 10_000 }); await pad.click("Off"); await pad.page.getByText("Nothing is kept.").waitFor(); check("nothing is left on the device", true);
+  await pad.page.waitForTimeout(300); assert.deepEqual(await files(), []); await pad.page.getByText("On the server, for other devices").waitFor({ timeout: 10_000 }); await pad.page.getByRole("group", { name: "Room for what was seen online" }).getByRole("button", { name: "Off", exact: true }).click(); await pad.page.getByText("Nothing is kept.").waitFor(); check("nothing is left on the device", true);
   check("no errors in the page", !pad.errors.length, pad.errors.join(" | "));
 
   if (browser === "chromium") {

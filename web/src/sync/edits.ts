@@ -9,7 +9,7 @@ export function changed(now: Rec, values: Record<string, unknown>): Record<strin
 }
 const label: Record<string, string> = {
   name: "name", otherNames: "other names", parentId: "area", alsoIn: "other areas", categoryIds: "categories", state: "state", stateReason: "reason", summary: "description",
-  note: "note", rating: "rating", locations: "location", season: "season", duration: "how long it takes", distanceKm: "distance", ascentM: "ascent", facts: "practical details",
+  note: "note", rating: "rating", locations: "location", border: "border", season: "season", duration: "how long it takes", distanceKm: "distance", ascentM: "ascent", facts: "practical details",
   countryCode: "country code", position: "order", alsoPositions: "order", group: "group", icon: "icon", date: "date", areaIds: "areas", outcome: "outcome", text: "text", url: "address", title: "title", body: "text", kind: "kind", value: "value",
   placeId: "place", tripId: "trip", visitId: "visit", caption: "caption", time: "time", timeEnd: "end", day: "day", dayEnd: "last day", nights: "nights", done: "done", ifTime: "if there is time",
 };

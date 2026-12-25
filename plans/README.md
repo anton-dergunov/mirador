@@ -47,7 +47,6 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 
 - The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 13, 24
 - Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone → 12
-- How to show a whole country on the map: [18-whole-country.md](18-whole-country.md) → 18
 - What happens to the old notes once everything is moved and checked? Anton decides. → 14
 
 ## Later

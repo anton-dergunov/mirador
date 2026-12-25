@@ -42,6 +42,7 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 | `note` | what I think of it, Markdown. Only I write here |
 | `rating` | see [Rating](#rating) |
 | `locations` | a list, the main one first. Each has any of: `label` ("Old Town"), `address`, `lat` and `lon`, `precision` (exact, approximate), `source` |
+| `border` | for a region or a town: its outline as `polygons`, longitude before latitude, and its `source`. Looked up, never typed. A country has none, because the app knows it by `countryCode` |
 | `season` | `months` for filtering, `text` for the details ("peak in early July") |
 | `duration` | how long it takes: `min`, `max`, in hours or days |
 | `distanceKm`, `ascentM` | for walks, trails and cycling, when known without a GPX file |

@@ -66,6 +66,12 @@ Not a session of its own. These are questions that can't be answered on paper, o
 - **The large text editor.** Is it needed, or is writing in place enough?
 - **"What's on".** Is the list of programmes used?
 
+## The highlight of a country
+
+- **Is it too much, too little, or right?** On each device: light, dark, and e-ink on the Boox. The strengths are four numbers at the top of `web/src/map/MapView.tsx`.
+- **Is the room around the places enough** (15% on each side)?
+- **The colours on the first page:** do they stay on?
+
 ## Not checked on the devices yet
 
 Left from session 07: typing on the Boox; an edit in airplane mode, then online again; browsing in airplane mode.

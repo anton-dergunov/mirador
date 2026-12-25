@@ -104,6 +104,7 @@ For each field in a change, the server compares its present value with the `old`
 | a list of ids or names: `categoryIds`, `alsoIn`, `otherNames`, `areaIds` | additions and removals from both sides are combined |
 | `facts` | each fact is a field of its own |
 | `position`, and `alsoPositions` area by area | the later one to arrive wins. Order is never worth a question, and never brings back a deleted record |
+| `border` | the later one to arrive wins, because it is looked up and nobody's words |
 | anything else | **a conflict, for this field only** |
 
 Links, visits, pictures, pages and trip items are records of their own, so adding some on two devices never conflicts. That is a reason for keeping them apart from the place.
@@ -166,6 +167,8 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 - **Nothing that is slow holds the map up.** The server gets 1.5 seconds, and after a failure five minutes of rest. The internet gets 4 seconds; then the coarser tile is shown, and the late one still replaces it. After failures it rests 10 seconds, up to a minute. Tiles that were drawn coarser are asked for again when the internet is back.
 - **Which look is drawn without internet:** a kept area is drawn in OpenFreeMap's look, also with Protomaps chosen (D58), unless Protomaps' own seen tiles are there. It changes only when the present look has nothing at that spot.
 - **Seen tiles are in an IndexedDB database of their own** (`mirador-map`), so that nothing about maps can harm the records (D75, D76). Kept areas are files in OPFS, read with the `pmtiles` library (BSD-3-Clause).
+- **What the map shows of an area, and which border is highlighted,** is worked out in `src/core/land.ts` (D77); `src/map/borders/` turns it into the veil and the line. A country's border is in `countries.json`, which the app loads with the first map and stores with its other files. It also holds the frame of each country, worked out once (`src/core/mainland.ts`).
+- **The file is made by `npm run borders`** from [Natural Earth](references.md#borders), at the version named in `scripts/borders.json`, which also holds our exceptions to its list of disputed areas (D79) and frames that it lacks. The app knows nothing about disputes: it draws what is in the file. To change something, edit that list, run `npm run borders -- SHEET.png`, look at the sheet of all countries, and deploy.
 - **The Protomaps key** is in the server's settings (`MIRADOR_PROTOMAPS_KEY`, written by deploy from a private file), handed to signed-in devices by `GET /api/map`, and kept on each device, so that the map works with internet and without the server (D61). Without a key only OpenFreeMap is offered.
 - **Places are looked up with Photon** (D65), straight from the device, so it works without the server. It is asked while somebody types, after a pause of 350 ms; a newer text cancels the older question, a refusal is tried once more, and answers are kept while the app is open. It gets the text and a position rounded to 0.1 degrees (about 10 km), which prefers what is near; for "what is here" it gets the exact spot. Opening the field of a place without a location sends that place's name. Nothing else about the places leaves the device.
 - **Area and category are worked out on the device** by rules (`src/core/guess.ts`). What a category means is read from its name in one place (`src/core/kinds.ts`), for the guesses and for its icon: the first pattern that fits is its meaning, so "Attractions & theme parks" is no park. The order of the categories never matters. A present name counts before a former one (`otherNames`).
@@ -207,6 +210,8 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 | `notes.py` | reads a note with properties, and bullets in a longer note: name, where, text, details, links, pictures |
 | `records.py` | puts them together after a short description in YAML, which says what each line is: its area, category, and what the line doesn't say by itself. The format is at the top of the file. Writes `import.json`, then runs the check |
 | `check.py` | compares every line with the records made from it, and every record with its lines. So a lost line and an invented word are both found. What is left out on purpose stands in `leftovers.yaml`, with the reason |
+| `missing.py` | looks up places without coordinates, in the same three. Somebody reads what was found and writes the choices in `picks.yaml`; then it makes the change, and a list of what is left (D81) |
+| `borders.py` | the same for the borders and locations of towns and regions, with the choices in `borders.yaml` |
 | `locate.py` | compares coordinates with Nominatim, Photon and Wikipedia. More than 300 m from all of them is doubtful; for walks and large parks that is normal |
 
 The copied notes, the YAML and the results of a source stay together in `private/import/NAME/`. A changed line in the notes needs only a new copy and the same commands. The categories are a source of their own (`categories`), so that every country refers to the same ones.

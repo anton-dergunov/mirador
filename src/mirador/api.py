@@ -117,7 +117,7 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
 
     app = FastAPI(title="Mirador", version=settings.version, lifespan=lifespan, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)
-    app.add_middleware(GZipMiddleware, minimum_size=1000)
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)  # the highest takes ten times as long for the borders, and saves little
     app.state.conn, app.state.lock, app.state.settings, app.state.jobs = conn, lock, settings, timetable
     app.state.maps = areas
 

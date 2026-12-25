@@ -74,6 +74,30 @@ class Location(M):
         return self
 
 
+BORDER_POINTS = 2000
+
+
+class Border(M):
+    """The outline of a town or a region, as GeoJSON has it: polygons, each with its outer ring first and then its
+    holes, and a point is longitude and latitude."""
+
+    polygons: list[list[list[list[float]]]]
+    source: str | None = None
+
+    @model_validator(mode="after")
+    def rings_of_points(self):
+        rings = [r for p in self.polygons for r in p]
+        if not self.polygons or not all(self.polygons):
+            raise ValueError("a border has at least one ring")
+        if any(len(at) != 2 or not (abs(at[0]) <= 180 and abs(at[1]) <= 90) for r in rings for at in r):
+            raise ValueError("a point is a longitude and a latitude")
+        if any(len(r) < 4 or r[0] != r[-1] for r in rings):
+            raise ValueError("a ring has at least four points and ends where it starts")
+        if (n := sum(map(len, rings))) > BORDER_POINTS:
+            raise ValueError(f"{n} points are too many: at most {BORDER_POINTS}, because every device holds them")
+        return self
+
+
 class Season(M):
     months: list[Annotated[int, Field(ge=1, le=12)]] = []
     text: str | None = None
@@ -109,6 +133,7 @@ class Place(Record):
     note: str | None = None
     rating: Literal[1, 2, 3, 4, 5] | None = None
     locations: list[Location] = []
+    border: Border | None = None  # of an area; a country's comes with the app
     season: Season | None = None
     duration: Duration | None = None
     distanceKm: float | None = Field(None, ge=0)

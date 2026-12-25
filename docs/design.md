@@ -6,7 +6,7 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 
 1. **Text on one side, the map on the other.** The text shows one thing at a time: a list, a place or a trip. Tapping a place puts it where the list was. Back returns to the list, where it was left. With enough width the map is on the right, otherwise above the text.
 2. **Two tabs, Places and Trips, and a Map button.** The button shows or hides the map for whatever is open. Without the map the text gets all the room. **The border between them can be dragged**, and a double tap puts it back. Each device remembers both, with one size for side by side and one for map above text.
-3. **The map always shows what the text shows.** An area is framed; a place is centred and marked, among its neighbours. Tapping a pin opens that place in the text. A place without a location says so on the map.
+3. **The map always shows what the text shows.** An area is framed and highlighted; a place is centred and marked, among its neighbours. Tapping a pin opens that place in the text. A place without a location says so on the map.
 4. **A tap on a name opens it. The small arrow before a heading only folds.** There are no other arrows in lists. The path above a title leads up.
 
 **The rule for adding anything:** start with the least that works, and add a control only when its absence was felt. One way to each thing, not three.
@@ -38,6 +38,9 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 - **A place without a location** says so on the map, with "Set the location" beside it.
 - **Only what is on the map** (D60): once the map is moved by hand, a button over the map offers it. Pressed, the list shows only the places in view, flat, and follows the map; the button then says "Show all". Another page, or the map framing the places again, ends it.
 - **Settings and back** leave the map where it was, and the list with it. Only another page frames its places anew.
+- **What the map shows of an area** (D77): its places, with some room around them; without a located place, the area's border; then its own location; then what is above it. A country without places is shown whole, without what lies far from its main part. So opening an area always shows something.
+- **The highlight** (D78): the open area keeps its colours, and everything else lies under a thin veil. A line with a soft glow follows the border, and appears while the map moves there. On e-ink it is a black line and nothing else. The veil is below the map's names and my pins. A country's border fades when the map gets close, where it would no longer lie on the map's own. While a location is searched for or a part of the map is chosen, there is no highlight.
+- **The first page colours my countries.** Settings → Map → "My countries on the globe" turns it off. Up to eight countries are shown whole; more, or those around the world, as the globe.
 - **The map's own buttons**, at the top right: my position (after a tap; it then follows me), and the compass only while the map may turn. North stays up by default (D62); Settings → Map → Turning sets it free. Settings → Map also chooses the online map, and says when the other one stands in.
 - **Keeping a part of the map** (D74): the button with the arrow down puts a box on the map, around the open area's places, or in what is in view once the map was moved. Its corners can be dragged, or moved with the arrow keys. The bar below has a name, says how large the download is, and holds "Keep on this device" and Cancel. The map goes on working while it downloads.
 - **Directions in Google Maps** sit next to "Open in Google Maps", for a place with a location.

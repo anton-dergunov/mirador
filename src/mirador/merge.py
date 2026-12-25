@@ -95,7 +95,7 @@ def merge(collection: str, name: str, present: Any, old: Any, new: Any) -> Merge
     """All three values normalized."""
     if old is not UNKNOWN and new == old:
         return Merged(present)
-    if name == "position":
+    if name == "position" or (collection == "places" and name == "border"):  # looked up, not written by anybody
         return Merged(new)
     if collection == "places" and name == "alsoPositions":  # each area by itself, and the later one wins
         o, n = {} if old is UNKNOWN else old or {}, new or {}

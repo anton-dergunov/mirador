@@ -24,7 +24,8 @@ export default defineConfig({
       // Mirador in Android's share menu. iPhone and iPad don't offer this to web apps.
       share_target: { action: "/share", method: "GET", params: { title: "title", text: "text", url: "url" } },
     },
-    workbox: { globPatterns: ["**/*.{html,js,css,svg,png,woff2,webmanifest}"], navigateFallbackDenylist: [/^\/api\//, /^\/health/], cleanupOutdatedCaches: true,
+    workbox: { globPatterns: ["**/*.{html,js,css,svg,png,woff2,webmanifest}", "assets/countries-*.json"], maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // the borders are 2.3 MB
+      navigateFallbackDenylist: [/^\/api\//, /^\/health/], cleanupOutdatedCaches: true,
       // A picture that was seen once stays on the device. Its address never changes its meaning.
       runtimeCaching: [{ urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/api/files/"), handler: "CacheFirst", options: { cacheName: "pictures", cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 5000, purgeOnQuotaError: true } } }] },
   })],
