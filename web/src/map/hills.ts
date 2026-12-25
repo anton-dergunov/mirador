@@ -1,35 +1,21 @@
 // Hills for either online map: shading and height lines from Mapterhorn's height tiles, the same look as the offline map
-// test (D11). Height lines are worked out on the device, in a worker, from the same tiles as the shading.
-import * as maplibregl from "maplibre-gl";
-import contour from "maplibre-contour";
+// test (D11). Height lines are worked out on the device, in a worker (`heights.worker.ts`), from the same tiles.
 import type { LayerSpecification, SourceSpecification } from "maplibre-gl";
+import { CONTOURS, TILES } from "./address";
 import type { Look } from "./base";
 
-export const HEIGHTS = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
 const CREDIT = '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>';
-
-let dem: InstanceType<typeof contour.DemSource> | undefined;
-/** One source of heights for the whole app, set up the first time a map asks for hills. */
-function heights() {
-  if (!dem) {
-    // Over the sea Mapterhorn has no tiles: `sparse` takes the nearest coarser one, or leaves the tile out.
-    dem = new contour.DemSource({ url: HEIGHTS, encoding: "terrarium", minzoom: 5, maxzoom: 12, sparse: true, worker: typeof Worker !== "undefined" });
-    dem.setupMaplibre(maplibregl);
-  }
-  return dem;
-}
 
 export interface Hills { sources: Record<string, SourceSpecification>; under: LayerSpecification[]; labels: LayerSpecification[] }
 
 /** Nothing on E-ink: shading turns into grey noise there. */
 export function hills(look: Look): Hills {
   if (look === "contrast") return { sources: {}, under: [], labels: [] };
-  const h = heights(), dark = look === "dark", line = dark ? "#8d7455" : "#a0774a";
+  const dark = look === "dark", line = dark ? "#8d7455" : "#a0774a";
   return {
     sources: {
-      heights: { type: "raster-dem", tiles: [h.sharedDemProtocolUrl], encoding: "terrarium", tileSize: 512, maxzoom: 12, attribution: CREDIT },
-      contours: { type: "vector", minzoom: 11, maxzoom: 14, tiles: [h.contourProtocolUrl({
-        thresholds: { 11: [100, 500], 12: [50, 250], 13: [20, 100], 14: [10, 50] }, contourLayer: "contours", elevationKey: "ele", levelKey: "level", overzoom: 1 })] },
+      heights: { type: "raster-dem", tiles: [`${TILES}heights/{z}/{x}/{y}`], encoding: "terrarium", tileSize: 512, maxzoom: 12, attribution: CREDIT },
+      contours: { type: "vector", minzoom: 11, maxzoom: 14, tiles: [`${CONTOURS}{z}/{x}/{y}`] },
     },
     under: [
       { id: "shading", type: "hillshade", source: "heights", minzoom: 6, paint: {

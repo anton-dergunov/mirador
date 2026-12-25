@@ -4,6 +4,7 @@ import { layers, namedFlavor } from "@protomaps/basemaps";
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 import type { Look, OnlineMap } from "../base";
 import { hills, pathPaint, sky } from "../hills";
+import { TILES } from "../address";
 
 const PROTOMAPS = "https://api.protomaps.com/tiles/v4";
 const LEFT_OUT = new Set(["pois", "roads_shields"]);
@@ -17,7 +18,10 @@ export function plainNames<T>(value: T): T {
   return (typeof value === "string" && value.startsWith("pgf:") ? value.slice(4) : value) as T;
 }
 
-export function protomapsStyle(look: Look, key: string): StyleSpecification {
+/** One tile's address at the service. The key reaches only this request, and never the style. */
+export const protomapsTile = (z: number, x: number, y: number, key: string) => `${PROTOMAPS}/${z}/${x}/${y}.mvt?key=${encodeURIComponent(key)}`;
+
+export function protomapsStyle(look: Look): StyleSpecification {
   const flavor = namedFlavor(look === "dark" ? "dark" : look === "contrast" ? "white" : "light");
   const all = (layers("protomaps", flavor, { lang: "en" }) as LayerSpecification[]).filter((l) => !LEFT_OUT.has(l.id)).map(plainNames)
     .flatMap((l): LayerSpecification[] => l.id !== "roads_other" ? [l] : [l, {
@@ -29,7 +33,7 @@ export function protomapsStyle(look: Look, key: string): StyleSpecification {
   return {
     version: 8, projection: { type: "globe" }, ...(sky(look) ? { sky: sky(look) as StyleSpecification["sky"] } : {}),
     sources: {
-      protomaps: { type: "vector", tiles: [`${PROTOMAPS}/{z}/{x}/{y}.mvt?key=${encodeURIComponent(key)}`], maxzoom: 15,
+      protomaps: { type: "vector", tiles: [`${TILES}protomaps/{z}/{x}/{y}`], maxzoom: 15, sparse: true,
         attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>' },
       ...h.sources,
     },
@@ -40,5 +44,5 @@ export function protomapsStyle(look: Look, key: string): StyleSpecification {
 export const protomaps: OnlineMap = {
   source: "protomaps",
   // Its style is part of the app; asking for the description of its tiles shows whether the service answers.
-  load: async (get, look, key) => (await get(`${PROTOMAPS}.json?key=${encodeURIComponent(key!)}`, true)).ok ? protomapsStyle(look, key!) : undefined,
+  load: async (ask, look, key, stored) => stored || (await ask.answers(`${PROTOMAPS}.json?key=${encodeURIComponent(key!)}`)) ? protomapsStyle(look) : undefined,
 };

@@ -38,6 +38,7 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 - **A place without a location** says so on the map, with "Set the location" beside it.
 - **Only what is on the map** (D60): once the map is moved by hand, a button over the map offers it. Pressed, the list shows only the places in view, flat, and follows the map; the button then says "Show all". Another page, or the map framing the places again, ends it.
 - **The map's own buttons**, at the top right: my position (after a tap; it then follows me), and the compass only while the map may turn. North stays up by default (D62); Settings → Map → Turning sets it free. Settings → Map also chooses the online map, and says when the other one stands in.
+- **Keeping a part of the map** (D74): the button with the arrow down puts a box on the map, around the open area's places, or in what is in view once the map was moved. Its corners can be dragged, or moved with the arrow keys. The bar below has a name, says how large the download is, and holds "Keep on this device" and Cancel. The map goes on working while it downloads.
 - **Directions in Google Maps** sit next to "Open in Google Maps", for a place with a location.
 - **The number above which lists are grouped** is in Settings, and is the same on every device.
 - **A picture** on top of a page is never larger than it is, because many of the old ones are small. On a narrow screen its height is the same with and without the map, so that nothing moves when editing starts. Without one, or while it can't be loaded, a list shows the icon of the category.
@@ -86,6 +87,7 @@ Built in session 05.
 
 - **One round button at the top right, Settings and sync.** A small number on it counts the changes that wait, and a dot says that something needs an answer. Being offline shows neither an error nor a message.
 - **The page behind it**, from the top: a new version, signing in again, a restored server, questions, refused changes, then sync, the look, and this device. What doesn't apply isn't shown.
+- **Maps on this device**, in Settings: each kept part with its size, the date of its map and its progress, to pause, update or remove; what the server has cut for other devices; "Only stored maps", to save mobile data; and what was seen online, with its size, its limit and a button to clear it. The last line adds everything up.
 - **A question has one screen for every kind of field.** Both versions stand side by side, or one above the other on the phone, each with its device and time and its own "Keep this one". In texts the differing words are marked, and "Combine them" puts both into one field to edit. "Delete or keep?" says what would happen to the places inside.
 - **A place with an open question** carries a small sign in lists and a line at the top of its page. It works normally otherwise.
 - **The first screen of a new device** asks for the code. In Safari on an iPhone or iPad it explains installing first, because the installed app keeps its own data and a code works once.

@@ -68,4 +68,11 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 ## Not checked on the devices yet
 
-Left from session 07: typing on the Boox; an edit in airplane mode, then online again; browsing in airplane mode, where everything but the map under the pins should be there.
+Left from session 07: typing on the Boox; an edit in airplane mode, then online again; browsing in airplane mode.
+
+Left from session 21, the map without internet:
+
+- **Keep a small area** on the iPad, the iPhone and the Boox. Then airplane mode, close the app and open it: are the area, the coarse map around it, and the names there? Names are drawn with the device's own fonts; if they are missing somewhere, the packed fonts of the test app come in (D11).
+- **Internet, but not the server:** map, places and edits, also in an area never opened before.
+- **From the globe to a street on the old iPhone:** is the pause of up to 0.9 s gone?
+- **Do the files stay for days?** In the installed test app of session 01: Report → Check the files.

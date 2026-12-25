@@ -12,7 +12,9 @@ export class TestServer {
   readonly root = mkdtempSync(join(tmpdir(), "mirador-test-"));
   private process?: ChildProcess;
   url = "";
-  env: Record<string, string | undefined> = { ...process.env, MIRADOR_ROOT: this.root, MIRADOR_JOBS: "off", PYTHONPATH: join(repo, "src"), MIRADOR_WEB: join(repo, "web/dist"), MIRADOR_BACKUP_REPO: "", MIRADOR_PROTOMAPS_KEY: "" };
+  env: Record<string, string | undefined> = { ...process.env, MIRADOR_ROOT: this.root, MIRADOR_JOBS: "off", PYTHONPATH: join(repo, "src"), MIRADOR_WEB: join(repo, "web/dist"), MIRADOR_BACKUP_REPO: "", MIRADOR_PROTOMAPS_KEY: "",
+    // No test looks for maps on the real internet.
+    MIRADOR_MAP_SOURCE: join(this.root, "no-map.pmtiles"), MIRADOR_HEIGHT_SOURCE: join(this.root, "no-heights.pmtiles") };
 
   async start(port?: number) {
     mkdirSync(join(this.root, "data"), { recursive: true });
@@ -25,7 +27,7 @@ export class TestServer {
   }
   /** If the tests end early, the server must not outlive them. */
   private end = () => void this.process?.kill("SIGKILL");
-  stop() { return new Promise<void>((done) => { if (!this.process || this.process.exitCode !== null) return done(); this.process.on("exit", () => done()); this.process.kill(); }); }
+  stop() { return new Promise<void>((done) => { if (!this.process || this.process.exitCode !== null || this.process.signalCode) return done(); this.process.on("exit", () => done()); this.process.kill(); }); }
   async remove() { await this.stop(); process.off("exit", this.end); rmSync(this.root, { recursive: true, force: true }); }
   admin(...args: string[]) { return JSON.parse(execFileSync(python, ["-m", "mirador.admin", ...args], { env: this.env, encoding: "utf8" })); }
   code = (name: string, kind = "app") => this.admin("pair", name, "--kind", kind).code as string;

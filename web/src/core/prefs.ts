@@ -10,8 +10,10 @@ interface Prefs {
   theme: Theme; map: boolean; layout: "rows" | "tiles"; split: Split; marks: Marks; grouped: Record<string, boolean>;
   /** The online map, and whether two fingers may turn it (R75). */
   service: Service; northUp: boolean;
+  /** Only the maps stored on this device, to save mobile data (R76); and how much of what was seen online is kept, in MB. */
+  storedOnly: boolean; seenMb: number;
 }
-const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {}, marks: "tint", grouped: {}, service: serviceIds[0], northUp: true };
+const KEY = "mirador-prefs", start: Prefs = { theme: "auto", map: true, layout: "rows", split: {}, marks: "tint", grouped: {}, service: serviceIds[0], northUp: true, storedOnly: false, seenMb: 200 };
 let now: Prefs = start;
 try { now = { ...start, ...JSON.parse(globalThis.localStorage?.getItem(KEY) ?? "{}") }; } catch { /* start fresh */ }
 const listeners = new Set<() => void>();
@@ -20,7 +22,8 @@ export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
   try { localStorage.setItem(KEY, JSON.stringify(now)); } catch { /* private window */ }
   applyTheme(); listeners.forEach((f) => f());
 }
-export const usePrefs = () => useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), () => now);
+export const prefs = () => now, onPrefs = (f: () => void) => { listeners.add(f); return () => void listeners.delete(f); };
+export const usePrefs = () => useSyncExternalStore(onPrefs, prefs);
 
 const dark = () => matchMedia("(prefers-color-scheme: dark)"), theLook = () => (now.theme === "auto" ? (dark().matches ? "dark" : "light") : now.theme);
 /** The look in use now, with "automatic" worked out. */

@@ -192,7 +192,7 @@ def test_backup_refuses_a_token_in_the_address(conn, tmp_path):
 
 @needs_git
 def test_the_timetable(conn, norland, tmp_path, remote):
-    s = Settings(data=tmp_path, files=tmp_path / "files", snapshots=tmp_path / "s", backup_work=tmp_path / "w",
+    s = Settings(data=tmp_path, files=tmp_path / "files", snapshots=tmp_path / "s", backup_work=tmp_path / "w", maps=tmp_path / "maps",
                  backup_repo=str(remote), daily_at="03:00", backup_at="03:30")
     clock = {"now": datetime(2026, 12, 24, 2, 0)}
     j = Jobs(conn, threading.RLock(), s, clock=lambda: clock["now"])
@@ -216,7 +216,7 @@ def test_the_timetable(conn, norland, tmp_path, remote):
 
 
 def test_a_failed_backup_is_retried_an_hour_later(conn, norland, tmp_path):
-    s = Settings(data=tmp_path, files=tmp_path / "files", snapshots=tmp_path / "s", backup_work=tmp_path / "w",
+    s = Settings(data=tmp_path, files=tmp_path / "files", snapshots=tmp_path / "s", backup_work=tmp_path / "w", maps=tmp_path / "maps",
                  backup_repo=str(tmp_path / "missing.git"))
     clock = {"now": datetime(2026, 12, 24, 3, 40)}
     j = Jobs(conn, threading.RLock(), s, clock=lambda: clock["now"])

@@ -12,6 +12,7 @@ import { missing, type Missing } from "../sync/restore";
 import type { Everything } from "../sync/server";
 import { Section, useAction } from "./pieces";
 import { Ask } from "./asks";
+import { StoredMaps } from "./maps";
 import { SignInForm } from "./signin";
 import { recordName, when } from "./words";
 
@@ -43,7 +44,7 @@ const numbers: [number, string][] = [[10, "10"], [20, "20"], [30, "30"], [50, "5
 const themes: [Theme, string][] = [["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"], ["contrast", "E-ink"]];
 const marking: [Marks, string][] = [["tint", "Tint"], ["line", "Outline"]];
 
-/** Which online map, and whether it may turn (R75). Stored maps come in session 21. */
+/** Which online map, and whether it may turn (R75). */
 function MapSettings() {
   const { service, northUp } = usePrefs(), { key, standIn } = useOnlineMap(), chosen = usable(service, key);
   const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -69,7 +70,7 @@ export function SettingsPage({ lib }: { lib: Library }) {
     <Section title="Sync"><p>{state}</p>
       {waiting.length > 0 && <><h4>Waiting to be sent ({waiting.length})</h4><ul className="changes">{waiting.slice(-50).reverse().map((c) => <li key={c.id}>{c.message}<small>{when(c.at)}</small></li>)}</ul></>}
       {["idle", "syncing", "offline"].includes(status.state) && <div className="actions"><button className="btn" disabled={status.state === "syncing"} onClick={() => void engine.syncNow()}>Sync now</button></div>}</Section>
-    <MapSettings />
+    <MapSettings /><StoredMaps />
     <Section title="Look"><div className="seg" role="group" aria-label="Look">{themes.map(([id, name]) => <button key={id} aria-pressed={theme === id} onClick={() => setPref("theme", id)}>{name}</button>)}</div></Section>
     <Section title="Edit marks"><p className="quiet">How the parts that can be changed are marked while editing. Two ways to compare; one of them will go.{theme === "contrast" && " E-ink always has the outline."}</p>
       <div className="seg" role="group" aria-label="Edit marks">{marking.map(([id, name]) => <button key={id} aria-pressed={marks === id} onClick={() => setPref("marks", id)}>{name}</button>)}</div></Section>

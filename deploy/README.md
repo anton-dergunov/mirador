@@ -41,6 +41,7 @@ The first command that needs the API signs this computer in by itself: it asks t
 |---|---|---|
 | `ROOT/data/mirador.db` | the database | snapshots, Git |
 | `ROOT/files/` | pictures and GPX files, by checksum | Git |
+| `ROOT/maps/` | the map areas that were cut for the devices | no, they can be cut again |
 | `ROOT/snapshots/` | copies of the database | only on this server |
 | `ROOT/backup/` | the Git backup's working copy | can always be fetched again |
 | `ROOT/mirador.env` | settings, the backup token and the Protomaps key (mode 600) | no |

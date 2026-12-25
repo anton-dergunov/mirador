@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { serviceIds, usable } from "../core/online-map";
-import { base, chooseBase, sourceOf } from "./base";
+import { base, chooseBase, chooseStored, sourceOf } from "./base";
 import { openfreemapStyle } from "./styles/openfreemap";
-import { protomapsStyle } from "./styles/protomaps";
+import { protomapsStyle, protomapsTile } from "./styles/protomaps";
 
 // A small stand-in for OpenFreeMap's style: a raster, its vector source, land, a path, signs and names.
 const ofm = (): StyleSpecification => ({ version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
@@ -18,7 +18,7 @@ const ofm = (): StyleSpecification => ({ version: 8, glyphs: "https://tiles.open
 const ids = (s: StyleSpecification) => s.layers.map((l) => l.id);
 
 describe("the two online maps", () => {
-  for (const [name, make] of [["Protomaps", (look: "light" | "dark" | "contrast") => protomapsStyle(look, "k-123")], ["OpenFreeMap", (look: "light" | "dark" | "contrast") => openfreemapStyle(look, ofm())]] as const) {
+  for (const [name, make] of [["Protomaps", (look: "light" | "dark" | "contrast") => protomapsStyle(look)], ["OpenFreeMap", (look: "light" | "dark" | "contrast") => openfreemapStyle(look, ofm())]] as const) {
     it(`${name}: hills under the roads, paths for walking, no signs, no glyphs`, () => {
       const s = make("light"), all = ids(s);
       expect(s.glyphs).toBeUndefined();
@@ -31,7 +31,11 @@ describe("the two online maps", () => {
     });
     it(`${name}: no hills on E-ink`, () => expect(ids(make("contrast"))).not.toContain("shading"));
   }
-  it("puts the key into Protomaps' tiles", () => expect(JSON.stringify(protomapsStyle("light", "k-123").sources.protomaps)).toContain("key=k-123"));
+  it("asks Protomaps with the key, which isn't in the style", () => { expect(protomapsTile(3, 4, 2, "k-123")).toBe("https://api.protomaps.com/tiles/v4/3/4/2.mvt?key=k-123"); expect(JSON.stringify(protomapsStyle("light"))).not.toContain("key="); });
+  it("reaches everything by addresses that are looked for on the device first", () => {
+    for (const s of [openfreemapStyle("light", { ...ofm(), sprite: "https://tiles.openfreemap.org/sprites/x/ofm" }), protomapsStyle("light")]) expect(JSON.stringify([s.sprite, Object.values(s.sources).map((x) => ("tiles" in x ? x.tiles : "url" in x ? x.url : ""))])).not.toContain("https://");
+    expect(openfreemapStyle("light", ofm()).sources.openmaptiles).toMatchObject({ sparse: true, maxzoom: 14, attribution: expect.stringContaining("OpenStreetMap") });
+  });
   it("keeps height labels below the names of towns", () => { const all = ids(openfreemapStyle("light", ofm())); expect(all.indexOf("height-labels")).toBeLessThan(all.indexOf("label_city")); });
 });
 
@@ -63,5 +67,10 @@ describe("choosing the service", () => {
   it("gives nothing when neither answers, so the pins stay on plain ground", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
     expect(await chooseBase("contrast", "openfreemap", "k3")).toBeUndefined();
+  });
+  it("without internet asks nobody, and draws the one that has something here", async () => {
+    const get = vi.fn(); vi.stubGlobal("fetch", get); const only = (s: string) => async (x: string) => x === s;
+    expect((await chooseStored("dark", "openfreemap", only("protomaps"), undefined, "k5"))?.used).toBe("protomaps"); expect((await chooseStored("dark", "protomaps", async () => false, undefined, "k5"))?.used).toBe("protomaps"); expect((await chooseStored("dark", "openfreemap", async () => false, "protomaps", "k5"))?.used).toBe("protomaps");
+    expect(await chooseStored("dark", "openfreemap", only("openfreemap"))).toBeUndefined(); expect(get).not.toHaveBeenCalled();          // No style was ever kept here, and no key either.
   });
 });

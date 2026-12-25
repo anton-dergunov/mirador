@@ -61,15 +61,15 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | # | Requirement | Sessions |
 |---|---|---|
 | R35 | The whole database, pictures included, can be read with no internet and no server ◐ | 05, 10 |
-| R36 | Map areas can be downloaded and used offline | 01, 21 |
+| R36 | Map areas can be downloaded and used offline ✅ | 01, 21 |
 | R37 | Adding and editing work offline and sync when the device is online again ✅ | 05, 07 |
 | R38 | If two devices changed the same thing, the app shows both versions and asks which to keep. This will be rare ✅ | 05 |
 | R39 | **"Open in Google Maps"** on every place ✅ | 06, 09 |
 | R40 | The app's own map shows what Google Maps can't: my other places nearby, my notes on them, and the route of a walk or trail. I can read about a place, and add a note, while moving around on the map | 09, 12 |
 | R41 | Show where I am, on the map and on a route. **The app may use my location freely:** it is my own app and I control the code ◐ | 01, 09, 12 |
 | R75 | **Lock the map's orientation**, as an option, for example in Settings: zooming with two fingers then no longer turns the map, and north stays up ✅ | 09 |
-| R76 | **Where no area is downloaded, the map comes from the internet**, straight to the device and in full detail. The app looks on the device first, then on the server if it can be reached, then on the internet. An option turns the internet off, to save mobile data: the app then uses only the maps stored on the device. Where nothing is found, the coarse overview stays; the map never shows an error ◐ | 09, 21 |
-| R77 | **Internet but no server is a normal situation.** The app then works fully, the map included, with the database saved on the device. Once the server can be reached again, both sides exchange what is new ◐ | 05, 09, 21 |
+| R76 | **Where no area is downloaded, the map comes from the internet**, straight to the device and in full detail. The app looks on the device first, then on the server if it can be reached, then on the internet. An option turns the internet off, to save mobile data: the app then uses only the maps stored on the device. Where nothing is found, the coarse overview stays; the map never shows an error ✅ | 09, 21 |
+| R77 | **Internet but no server is a normal situation.** The app then works fully, the map included, with the database saved on the device. Once the server can be reached again, both sides exchange what is new ✅ | 05, 09, 21 |
 | R80 | **Look at a place in 3D**, as an option: tilt the map, go around it and see it from the other side. Low priority, after everything else that matters | 22 |
 | R42 | Store the GPX file of a walk or trail, and hand it to other GPS apps | 12 |
 | R43 | **Record my route as I walk or cycle, if a web app can do it reliably**, so that I don't need a separate tracker. The recorded route is saved with the visit or trip, and can be exported as GPX | 01, 12 |

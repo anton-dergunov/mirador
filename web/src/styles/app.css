@@ -67,3 +67,9 @@
 .spot-is { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 40px; color: var(--ink); } .spot-is svg { color: var(--accent); flex: none; } .spot-is span { min-width: 0; overflow-wrap: anywhere; } .add-found { margin-top: 8px; }
 /* What was just saved stands above the bar and never covers it. */
 .shell:has(.map-bar) .toasts { bottom: calc(92px + var(--safe-b)); } @media (max-width: 480px) { .shell:has(.map-bar) .toasts { bottom: calc(142px + var(--safe-b)); } }
+/* A part of the map to keep: its corners, and the bar with its name and size. */
+.map-side .corner { width: 44px; height: 44px; display: grid; place-items: center; cursor: move; touch-action: none; z-index: 2; } .map-side .corner::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 4px solid var(--accent); box-shadow: var(--shadow); } .map-side .corner:focus-visible { outline: 3px solid var(--accent); border-radius: 50%; }
+.shell:has(.map-bar.keeping) .toasts { bottom: calc(210px + var(--safe-b)); }
+.map-bar.keeping { width: min(430px, calc(100% - 24px)); } .map-bar.keeping > :is(input, p) { flex-basis: 100%; text-align: center; } .map-bar.keeping input { min-height: 40px; min-width: 0; font: 600 16px var(--ui); color: inherit; background: var(--sunk); border: 0; border-radius: 10px; padding: 0 10px; }
+.placing .keep-map { display: none; } .map-side .keep-map button { display: grid; place-items: center; color: #333; } [data-theme="dark"] .map-side .keep-map button { color: #ccc; }
+.stored progress { width: 100%; max-width: 420px; height: 8px; accent-color: var(--accent); }

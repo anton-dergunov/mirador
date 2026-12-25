@@ -11,7 +11,7 @@ from mirador.config import Settings
 @pytest.fixture
 def app(tmp_path):
     s = Settings(data=tmp_path / "data", files=tmp_path / "files", snapshots=tmp_path / "snapshots",
-                 backup_work=tmp_path / "backup", jobs=False)
+                 backup_work=tmp_path / "backup", maps=tmp_path / "maps", jobs=False)
     return create_app(s)
 
 
@@ -144,7 +144,7 @@ def test_status_and_manual_snapshot(app):
 
 def test_the_map_key_is_for_signed_in_devices(tmp_path):
     s = Settings(data=tmp_path / "data", files=tmp_path / "files", snapshots=tmp_path / "snapshots",
-                 backup_work=tmp_path / "backup", jobs=False, protomaps_key="invented-key-123")
+                 backup_work=tmp_path / "backup", maps=tmp_path / "maps", jobs=False, protomaps_key="invented-key-123")
     app = create_app(s)
     assert TestClient(app).get("/api/map").status_code == 401
     assert paired(app, "iPad").get("/api/map").json() == {"protomapsKey": "invented-key-123"}

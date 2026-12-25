@@ -424,7 +424,7 @@ def cmd_deploy(cfg, a):
     _need_server(cfg)
     root, version = cfg["MIRADOR_ROOT"].rstrip("/"), _version()
     _build_web(version)
-    dirs = " ".join(shlex.quote(f"{root}/{d}") for d in ("", "app", "data", "files", "snapshots", "backup"))
+    dirs = " ".join(shlex.quote(f"{root}/{d}") for d in ("", "app", "data", "files", "snapshots", "backup", "maps"))
     # chmod: a parent that hands down ACLs (as on a NAS) would keep the container's user from writing.
     _ssh(cfg, f"mkdir -p {dirs} && chmod 755 {dirs}")
     subprocess.run(["rsync", "-rt", "--delete", "--exclude=__pycache__", "--exclude=.DS_Store",

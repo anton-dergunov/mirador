@@ -26,4 +26,5 @@ services:
       - ${MIRADOR_HOST_ROOT}/files:/srv/mirador/files
       - ${MIRADOR_HOST_ROOT}/snapshots:/srv/mirador/snapshots
       - ${MIRADOR_HOST_ROOT}/backup:/srv/mirador/backup
+      - ${MIRADOR_HOST_ROOT}/maps:/srv/mirador/maps
     mem_limit: 512m

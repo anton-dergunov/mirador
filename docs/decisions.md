@@ -116,7 +116,7 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D55. The UK was imported without waiting for a review** (Anton, 2026-12-25), so that the next sessions have real data. An import can be undone and run again, and the review list is there to be read afterwards. For the other countries it is asked again (14).
 
-**D56. The map before finding places, and in two sessions** (Anton, 2026-12-25). Session 09 goes before 19 and builds the online map; downloads and the map without internet move to a new session, [21](../plans/21-offline-map.md), because one session couldn't hold both. Adding a place from the map waits for 19, which builds picking a location on the map.
+**D56. The map before finding places, and in two sessions** (Anton, 2026-12-25). Session 09 goes before 19 and builds the online map; downloads and the map without internet move to a new session, 21, because one session couldn't hold both. Adding a place from the map waits for 19, which builds picking a location on the map.
 
 **D57. Map areas are chosen in two ways** (Anton, 2026-12-25, settles P2): on one of my areas, as "Keep this map on the device", whose box is its places plus a margin; and as a box drawn on the map, for anywhere else. Official regions would need borders shipped with the app, and a country is often too large (2.5 GB for the UK).
 
@@ -149,6 +149,14 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 **D71. A shared link can go to a place that is there already** (session 23). Reels are often about places that are in the collection, and adding would have made a double.
 
 **D72. No model for the guesses for now** (Anton, 2026-12-25). The rules work better than expected, and Anton wants to test them more. The idea has a brief of its own, [24](../plans/24-guesses-by-a-model.md).
+
+**D73. The world overview goes to zoom 6, about 121 MB** (Anton, 2026-12-25, session 21). It comes along with the first area that a device keeps, and can be had alone in Settings. The brief's 45 MB were Protomaps' data; OpenFreeMap's take 112 MB, and its styles, icons and relief 9 MB. The app says how much room everything takes.
+
+**D74. One button on the map keeps a part of it** (Anton, 2026-12-25, refines D57). The box starts around the open area's places, or in what is in view, and its corners can be dragged. So there is one way for my areas and for anywhere else.
+
+**D75. What was seen online stays on the device, from both services** (Anton, 2026-12-25). 200 MB unless changed: Off, 100, 200 or 500 MB, or 1 GB, with the room used and a button to clear it. We looked whether the services allow it: neither OpenFreeMap nor Protomaps says that it is allowed, and neither forbids it ([what we found](references.md#keeping-maps-on-the-device)). This is a personal app that asks only for what somebody looks at, so it is done, and nobody is written to. Both services, because it isn't clear which one will last.
+
+**D76. Age never deletes a stored tile, only size does** (Anton, 2026-12-25). Up to 30 days old it is drawn without asking the internet, which also saves mobile data. An older one is drawn at once and renewed behind. Without internet any age will do, because an old map is better than none. What was used longest ago goes first when there is too much. Kept areas show the date of their map, and offer "Update" when one at least 30 days newer is out. Nothing large is downloaded by itself.
 
 ## Proposed, not settled
 

@@ -87,14 +87,14 @@ Looked at on 2026-12-24, for R76. For a town that is empty in the mockup, OpenFr
 - **One schema for online and stored maps** means one map style. Both candidates allow it, since each offers its world file. The present style is made for Protomaps' schema; OpenFreeMap's needs another.
 - **Protomaps' world file is for downloading and cutting.** [Reading it directly from an app is discouraged](https://docs.protomaps.com/basemaps/downloads).
 - Obsidian's Maps plugin uses OpenFreeMap [by default](https://github.com/obsidianmd/obsidian-maps).
-- **Holes between areas of different detail:** MapLibre has an experimental option for vector sources, `sparse`, that fills a missing tile from the nearest coarser one instead of leaving it empty. Read in the source of version 6.23, not tried.
+- **Holes between areas of different detail:** MapLibre has an experimental option for vector sources, `sparse`, that fills a missing tile from the nearest coarser one instead of leaving it empty. Used since session 21.
 - Heights: [Mapterhorn](https://mapterhorn.com) also serves single tiles that a web app may request.
 
 **Learned while building it** (session 09, 2026-12-25):
 - **Protomaps' hosted tiles** are at `api.protomaps.com/tiles/v4/{z}/{x}/{y}.mvt?key=…`, up to zoom 15; `v4.json?key=…` describes them and serves as a cheap check that the service answers. The key also answered from `localhost`, which helps development.
 - **Mapterhorn's tiles** (`tiles.mapterhorn.com/{z}/{x}/{y}.webp`, terrarium, 512 px) answer any web app and are cached for a week. They go to zoom 14 at least; the app asks up to 12, as the offline map test did. Over the sea there are none (404), so the height source is `sparse`.
 - **OpenFreeMap's `liberty`** includes Natural Earth's shaded relief up to zoom 6, which is part of why it looks good from afar. Its schema doesn't tell pavements from other footways, so in a city the walking paths are denser than with Protomaps.
-- **`maplibre-contour` builds its worker from a `blob:` address**, which a strict content policy has to allow (`worker-src 'self' blob:`).
+- **`maplibre-contour` builds its worker from a `blob:` address**, which a strict content policy has to allow (`worker-src 'self' blob:`). Since session 21 its `LocalDemManager` runs in a worker of our own, and the policy no longer needs it.
 - **In MapLibre 6.23 a wheel zoom starts without its original event**; only the end of the move has it. To know that a person moved the map, look at both.
 - **Playwright can't intercept requests in WebKit from a page that a service worker controls**: they reach the real services. Tests that play the map services block the service worker.
 
@@ -114,6 +114,18 @@ From session 23.
 
 - **dnd-kit's keyboard sensor needs Space to pick up and drop.** With it left out, its texts for screen readers would be wrong too, so `Accessibility` is left out with it, and the grip is a plain button.
 - **Chrome reads `share_target` when it installs the app**, and looks for a new manifest only now and then. After an update the app may have to be installed again before it is in the share menu. Not tried on a device yet.
+
+### Keeping maps on the device
+
+From session 21, 2026-12-25.
+
+- **Sizes** of OpenFreeMap's data from zoom 7: central London 18 MB, Greater London 102, Chamonix 6, Savoy 193, south-east England 376, Switzerland 674, the UK 2,000. Heights, zoom 5 to 12: Greater London about 11, Savoy 92, the UK 859. The world to zoom 4, 5 and 6: 29, 56 and 112 MB; its relief to zoom 3: 9 MB. `pmtiles extract --dry-run` tells the size in 1 to 3 seconds.
+- **How often the maps change:** OpenFreeMap about weekly. Protomaps' hosted map irregularly, less than weekly; its files daily. Mapterhorn's world file was from 11 September 2026.
+- **Whether seen tiles may be kept:** checked, and neither service says so or forbids it. [OpenFreeMap's terms](https://openfreemap.org/tos/) (19 December 2026) allow downloads for offline use that a user starts, up to 3,000 tiles and 50 MB, and forbid collecting tiles automatically. They don't mention keeping what was looked at, the world files, or reading parts of them. Its tiles come with permission to cache them for ten years, Mapterhorn's for a week.
+- **The newest world file of OpenFreeMap** is found in `https://btrfs.openfreemap.com/files.txt`; only a build with a `done` file is complete.
+- **`pmtiles extract` ends without an error for a box that holds nothing**, and makes the file at its full size at the start, so neither tells how far it is.
+- **`sparse` in MapLibre 6.23 works:** a tile that answers "not there" (404) is drawn from the nearest coarser one. `refreshTiles` asks again only for tiles in view, and passes over those for which it is still looking for something coarser, so it may have to be called again.
+- **A temporary profile of WebKit stores no files** (OPFS fails there, as in a private window). Tests that download maps need a profile on disk.
 
 ## What to reuse from Anton's other projects
 

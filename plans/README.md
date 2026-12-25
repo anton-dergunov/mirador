@@ -30,8 +30,8 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 09 | The online map | OpenFreeMap and Protomaps with a switch and a fallback, hills and paths for walking, my position, near me, north kept up, and a list that can follow the map: [how it works](../docs/design.md), [the technical side](../docs/architecture.md#the-app). OpenFreeMap is the default (D64) | ✅ 2026-12-25 |
 | 19 | Finding and locating places | A place is found by its name and brings its location, area and category; a location by name or on the map; a new place from the map: [how it works](../docs/design.md#adding-a-place), [the search](../docs/architecture.md#the-app). The order of lists and the categories moved to 23 | ✅ 2026-12-25 |
 | 23 | Order and categories | Lists in my own order; a page for the categories, to rename, sort and merge them; a pasted or shared link starts a place: [how it works](../docs/design.md#the-categories). The small model for the guesses moved to 24 | ✅ 2026-12-25 |
-| 21 | [The map offline](21-offline-map.md) | Downloaded areas, and the map without internet or server, never with grey holes | ⏭ |
-| 18 | [The whole country](18-whole-country.md) | Opening a country shows all of it on the map, perhaps highlighted | |
+| 21 | The map offline | Parts of the map kept on a device, a world overview, and what was seen online: the map works without internet or server, and never shows holes: [how it works](../docs/design.md), [the technical side](../docs/architecture.md#the-app) | ✅ 2026-12-25 |
+| 18 | [The whole country](18-whole-country.md) | Opening a country shows all of it on the map, perhaps highlighted | ⏭ |
 | 10 | [Pictures](10-pictures.md) | Choosing from candidates, and uploading your own | |
 | 11 | [Filling in details](11-filling-in-details.md) | Proposals shown in the lists, with a switch; location, links and practical facts looked up; pasted links | |
 | 20 | [Proposed changes](20-proposed-changes.md) | An agent's change to a place waits until it is accepted. Only if use shows the need | |

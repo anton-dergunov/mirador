@@ -8,6 +8,9 @@ RUN apt-get update \
 # uv (MIT or Apache-2.0), the official image, installs exactly what uv.lock pins.
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
 
+# pmtiles (BSD-3-Clause), the official image, cuts map areas out of the public world files.
+COPY --from=protomaps/go-pmtiles:v1.31.2 /go-pmtiles /usr/local/bin/pmtiles
+
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 UV_PROJECT_ENVIRONMENT=/app/.venv UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy PATH=/app/.venv/bin:$PATH HOME=/tmp MIRADOR_ROOT=/srv/mirador
 WORKDIR /app

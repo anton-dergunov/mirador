@@ -22,7 +22,7 @@ def settings(tmp_path):
     (web / "assets" / "app-1a2b.js").write_text("1")
     (tmp_path / "secret").write_text("no")
     return Settings(data=tmp_path / "data", files=tmp_path / "files", snapshots=tmp_path / "snapshots",
-                    backup_work=tmp_path / "backup", jobs=False, web=web)
+                    backup_work=tmp_path / "backup", maps=tmp_path / "maps", jobs=False, web=web)
 
 
 @pytest.fixture

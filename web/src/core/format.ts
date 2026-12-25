@@ -85,3 +85,5 @@ export const googleMaps = (at: [number, number]) => `https://www.google.com/maps
 /** Directions there, from wherever the phone is; Google chooses how to travel. */
 export const googleDirections = (at: [number, number]) => `https://www.google.com/maps/dir/?api=1&destination=${at[1]}%2C${at[0]}`;
 export const googleSearch = (words: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(words)}`;
+/** "58 MB", "1.2 GB": as the devices' own settings count. */
+export const megabytes = (bytes: number) => bytes >= 995e6 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes > 0 && bytes < 1e6 ? "under 1 MB" : `${Math.round(bytes / 1e6)} MB`;

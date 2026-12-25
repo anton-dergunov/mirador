@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from . import apply as changes_mod
-from . import auth, db, files, importing, jobs, snapshots, sync
+from . import auth, db, files, importing, jobs, maps, snapshots, sync
 from .apply import Refused
 from .config import Settings
 from .models import SCHEMA_VERSION, TYPES
@@ -76,6 +76,14 @@ class DeviceIn(BaseModel):
     kind: str = "app"
 
 
+class BoxIn(BaseModel):
+    box: list[float] = Field(min_length=4, max_length=4)  # west, south, east, north
+
+
+class AreaIn(BoxIn):
+    name: str = Field(max_length=200)
+
+
 def device(request: Request) -> dict:
     """The device a request comes from, by its token (header or cookie)."""
     header = request.headers.get("authorization", "")
@@ -95,23 +103,31 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     conn = db.connect(settings.db_path)
     lock = threading.RLock()
     timetable = jobs.Jobs(conn, lock, settings)
+    areas = maps.Maps(settings.maps, settings.map_source, settings.height_source)
     pair_failures: list[float] = []
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if run_jobs:
             timetable.start()
+        areas.resume()
         yield
         timetable.stop()
+        areas.stop()
 
     app = FastAPI(title="Mirador", version=settings.version, lifespan=lifespan, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.state.conn, app.state.lock, app.state.settings, app.state.jobs = conn, lock, settings, timetable
+    app.state.maps = areas
 
     @app.exception_handler(Refused)
     async def refused(_: Request, e: Refused):
         return JSONResponse(e.as_dict(), status_code=409 if e.code == "stale" else 422)
+
+    @app.exception_handler(maps.MapError)
+    async def no_map(_: Request, e: maps.MapError):
+        return JSONResponse({"message": str(e)}, status_code=e.status)
 
     @app.exception_handler(sync.Mismatch)
     async def mismatch(_: Request, e: sync.Mismatch):
@@ -283,6 +299,43 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
         return FileResponse(settings.files / checksum, media_type=f["type"], headers={
             "Cache-Control": "private, max-age=31536000, immutable", "Content-Encoding": "identity",
             "Content-Security-Policy": "default-src 'none'", "X-Content-Type-Options": "nosniff"})
+
+    # --- map areas -----------------------------------------------------------------------------------------
+
+    @app.get("/api/maps")
+    def list_maps(_: Device):
+        return areas.listing()
+
+    @app.post("/api/maps/estimate")
+    def estimate_map(_: Device, body: BoxIn):
+        return areas.estimate(body.box)
+
+    @app.post("/api/maps")
+    def add_map(_: Device, body: AreaIn):
+        return areas.add(body.name, body.box)
+
+    @app.post("/api/maps/world")
+    def add_world(_: Device):
+        return areas.world()
+
+    @app.post("/api/maps/{id}/update")
+    def update_map(_: Device, id: str):
+        return areas.update(id)
+
+    @app.delete("/api/maps/{id}")
+    def delete_map(_: Device, id: str):
+        areas.remove(id)
+        return {"removed": id}
+
+    @app.get("/api/maps/files/{name}")
+    def get_map(_: Device, name: str):
+        path = areas.file(name)
+        if path is None:
+            raise HTTPException(404, "no such map file")
+        # Asked for in pieces (Range). The name holds the build, so what is behind it never changes.
+        return FileResponse(path, media_type="application/octet-stream", headers={
+            "Cache-Control": "private, max-age=31536000, immutable", "Content-Encoding": "identity",
+            "X-Content-Type-Options": "nosniff"})
 
     # --- snapshots, backup, devices ------------------------------------------------------------------------
 
