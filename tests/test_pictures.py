@@ -12,8 +12,10 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from test_api import app, paired  # noqa: F401
 
+from mirador import fetch as fetching
 from mirador import files, pictures
-from mirador.pictures import Asked, Candidate, Fetch, Folder, Guarded, Internet, PictureError, Pictures
+from mirador.fetch import Fetch, FetchError, Guarded
+from mirador.pictures import Asked, Candidate, Folder, Internet, Pictures
 
 
 def photo(size=(1600, 1200), kind="JPEG", seed=3, **save) -> bytes:
@@ -112,30 +114,30 @@ def test_only_the_internet_is_fetched(monkeypatch):
     seen.clear()
     for url in ("http://home.test/", "http://both.test/", "http://tail.test/", "http://loop.test/", "http://mapped.test/",
                 "http://meta.test/", "https://good.test:8443/", "https://unknown.test/", "ftp://good.test/a.jpg"):
-        with pytest.raises(PictureError):
+        with pytest.raises(FetchError):
             fetch(url)
     assert seen == []
-    with pytest.raises(PictureError, match="isn't on the internet"):
+    with pytest.raises(FetchError, match="isn't on the internet"):
         fetch("https://good.test/away")  # a redirect is checked like any address
     assert len(seen) == 1
 
 
 def test_an_address_in_numbers_is_checked_too():
     for host in ("127.0.0.1", "10.1.2.3", "100.64.0.1", "[::1]", "0.0.0.0"):
-        with pytest.raises(PictureError):
+        with pytest.raises(FetchError):
             Fetch(Guarded(net({})))(f"http://{host}/")
 
 
 def test_what_is_too_large_or_refused():
     fetch = Fetch(net({"https://a.test/big": (200, {}, b"x" * 2000), "https://a.test/no": (403, {}, b"")}))
-    with pytest.raises(PictureError, match="too large"):
+    with pytest.raises(FetchError, match="too large"):
         fetch("https://a.test/big", limit=1000)
-    with pytest.raises(PictureError, match="403"):
+    with pytest.raises(FetchError, match="403"):
         fetch("https://a.test/no")
 
 
 def test_wikimedia_is_left_alone_after_a_refusal(monkeypatch):
-    monkeypatch.setattr(pictures, "GAP", 0)
+    monkeypatch.setattr(fetching, "GAP", 0)
     monkeypatch.setattr(time, "sleep", lambda s: None)
     asked = []
 
@@ -144,7 +146,7 @@ def test_wikimedia_is_left_alone_after_a_refusal(monkeypatch):
         return httpx.Response(429)
     fetch = Fetch(httpx.MockTransport(handle))
     for _ in range(3):
-        with pytest.raises(PictureError):
+        with pytest.raises(FetchError):
             fetch.json("https://commons.test/api", {})
     assert len(asked) == 2  # once more at once, and then not for a while
 
@@ -153,7 +155,7 @@ def test_a_long_wait_is_respected(monkeypatch):
     monkeypatch.setattr(time, "sleep", lambda s: None)
     asked = []
     fetch = Fetch(httpx.MockTransport(lambda r: (asked.append(1), httpx.Response(429, headers={"retry-after": "50"}))[1]))
-    with pytest.raises(PictureError):
+    with pytest.raises(FetchError):
         fetch.json("https://commons.test/api", {})
     assert len(asked) == 1 and 45 < fetch.resting - time.monotonic() <= 50
 
@@ -230,7 +232,7 @@ def test_the_places_own_site():
              ("https://gone.test/", None), ("https://www.mill.test/visit", "official")]
     (c,) = p.own(Asked("Old Mill", links))
     assert (c.url, c.source, c.title, c.width) == ("https://www.mill.test/img/mill.jpg", "mill.test", "The Old & Mill", 1200)
-    with pytest.raises(PictureError):
+    with pytest.raises(FetchError):
         p.own(Asked("Old Mill", links[2:3]))
 
 
@@ -291,12 +293,12 @@ def test_the_same_photo_in_a_better_size_comes_first(tmp_path):
 def test_taking_falls_back_to_the_preview():
     def fetch(url, **_):
         if url.endswith("/full"):
-            raise PictureError("a.test doesn't hand it out (403)")
+            raise FetchError("a.test doesn't hand it out (403)")
         return pictures.Got(photo((474, 300)), "image/jpeg", url)
     p = Pictures(source=Sources(fetch, a=lambda q: some("a", "full", preview="https://t.test/x")))
     got = p.take(p.search(Asked("Mill", []))["found"][0]["id"])
     assert opened(got["data"]).size == (474, 300) and got["source"] == "https://page.test/"
-    with pytest.raises(PictureError) as e:
+    with pytest.raises(FetchError) as e:
         p.take("unknown")
     assert e.value.status == 404
 

@@ -1,7 +1,7 @@
 // Where we are, in the address: #/area/ID/place/ID. Back and forward are the browser's own.
 import { useSyncExternalStore } from "react";
 
-export type View = "home" | "trips" | "settings" | "question" | "add" | "programmes" | "proposed" | "rejected" | "near" | "categories" | "pictures" | "small-pictures";
+export type View = "home" | "trips" | "settings" | "question" | "add" | "programmes" | "rejected" | "near" | "categories" | "pictures" | "small-pictures";
 export interface Where { view: View; area?: string; place?: string; trip?: string; question?: string; /** A spot for a new place: "60.1,5.2", latitude first. */ at?: string; /** The card of a new place, one step after the search it came from. */ card?: boolean }
 export type Tab = "places" | "trips";
 
@@ -12,7 +12,7 @@ export function parse(hash: string): Where {
     if (k === "area" || k === "place" || k === "trip" || k === "at") w[k] = parts[++i];
     else if (k === "card") w.card = true;
     else if (k === "question") { w.view = k; w.question = parts[++i]; }
-    else if (["trips", "settings", "add", "programmes", "proposed", "rejected", "near", "categories", "pictures", "small-pictures"].includes(k)) w.view = k as View;
+    else if (["trips", "settings", "add", "programmes", "rejected", "near", "categories", "pictures", "small-pictures"].includes(k)) w.view = k as View;
   }
   return w;
 }

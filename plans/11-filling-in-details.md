@@ -2,28 +2,96 @@
 
 ## Goal
 
-Give a name or a link, and get a tidy entry to approve.
+Give a name or a link, and get a tidy entry to approve. And see what is proposed where it would stand.
 
-Covers: R18, R24, R45, R46, R49. Read: D7 in [../docs/decisions.md](../docs/decisions.md).
+Covers: R18, R24, R45, R46, R49. Read: D7, D48, D53, D81 in [../docs/decisions.md](../docs/decisions.md). The plan below was agreed with Anton on 2026-12-25.
 
-## Proposals in the lists (D53)
+## Context
 
-Today a proposed place is only under "Proposed". That suits a whole new area. The usual case will be a few new places for a city that is there already, and those are better seen where they would stand.
+Two gaps. What agents propose stands on a page of its own, away from where it would belong. And a new place has only name, area, category and location; everything else is typed by hand. In the UK export, 174 of 311 places have no official site and 296 no opening times.
 
-- [ ] A switch: the collection (the default), with proposals, or only proposals. It belongs to the filter, so it applies to lists, search and the map together. It is offered only while something is proposed.
-- [ ] With it, a proposed place stands in its area and group, marked as proposed, and its page offers Accept and Skip as now. After deciding, the list stays where it was.
-- [ ] Counts: the number beside an area stays that of the collection; what is proposed is shown apart ("119 · 5 proposed").
-- [ ] The quiet line "Proposed (n)" turns the switch on, instead of opening a list of its own. Then the page "Proposed" can go.
-- Where: `shown` in the constructor of `web/src/core/library.ts` leaves out every place with a state; the filter is in `web/src/ui/lists.tsx`; `Proposals` and `ProposedPage` are in `web/src/ui/places.tsx`; accepting and skipping, with undo, are in `web/src/sync/edits.ts` and stay as they are. Nothing changes on the server.
+After this session, proposals can be shown inside the lists, and a place's page can look up site, times, prices and access, to be ticked and taken.
 
-## Steps
+**Decided by Anton (2026-12-25)**
+- A small Gemini model may help, but only by reading pages that we fetch, never from memory. What it can't find stays empty. Code does as much as possible, and an experiment comes first.
+- What the model read is marked with an icon while it is being decided on. The data model doesn't change.
+- Google is used in the app too and its data kept, with a switch and a counter.
+- Lookup is on a place's page, also right after adding. No round, no command. Few but reliable values matter more than many.
+- Driving is of no interest: no car, and no known starting point. "Getting there" stays as a field.
 
-- [ ] Look up a place: location, official site, ticket cost, opening times, access rules. Sources sit behind one module, so that any of them can be replaced: OpenStreetMap, Wikipedia, Wikidata, Google.
-- [ ] Usual visit length where a source has it. Check first whether Google's API gives it at all, or only the Google Maps app.
-- [ ] From a pasted link to a proposed entry. Instagram may refuse to be read; then keep the link and ask for the name.
-- [ ] Show what was found beside what is there. Anton's own words are never overwritten: lookups fill `summary`, `facts`, `locations` and `links`, never `note`.
-- [ ] Keep the source and date of practical facts, because prices and times change.
+**Measured today, on 20 famous landmarks**
+- OpenStreetMap with Wikidata: a website for 19, opening times for 9, a price for none.
+- Official sites: 17 of 19 could be read, 2 refused (403). Hardly any has times or prices as structured data, so they have to be read from text.
+- Google: one Text Search (Enterprise) returns times and website. 1,000 a month are free, then $35 per 1,000. The month starts on the 1st at midnight Pacific time. We found no field for ticket prices or usual visit length.
 
-## Decide with Anton
+## A. Proposals in the lists
 
-Whether Google's results are worth a key with billing, after a comparison on about 20 places.
+Independent of the rest, so it comes first.
+
+- [x] `Filter.proposals?: "with" | "only"` in `web/src/core/library.ts`; "only" counts as filtering, "with" doesn't. The choice is in the filter sheet (`web/src/ui/lists.tsx`), only while something is proposed, and resets when nothing is left.
+- [x] **A sibling library, `lib.withProposals()`**, treats proposed places as shown. `shell.tsx` gives it to the lists, search, near me and the map. The normal one stays for guesses, "already there", pictures and counts, so nothing else has to know about proposals.
+- [x] Rows, tiles and pins of proposed places get a mark (light bulb; a dashed ring on the map). Counts read "119 · 5 proposed".
+- [x] The quiet line "Proposed (n)" turns on "only proposals", which shows them in their areas and groups. One tap in the note above the list changes to "with the collection" or off.
+- [x] Accept and Skip lead back to the list where it was. `ProposedPage` and its address go; an old `#/proposed` opens Places.
+
+## B. Experiment: can the model be trusted?
+
+In `experiments/lookup/`, before any app code depends on it. About 20 of Anton's own less-known places: museums, gardens, cafes, small sites. What was fetched and found stays in `private/lookup/`; only code and totals are committed.
+
+- [x] Compare the Flash-Lite models that the key offers (3.5 and 3.1 are listed), on pages fetched by our code. I check every value against the page. **3.5 is the better one**; the totals are in [experiments/lookup](../experiments/lookup/README.md).
+- [x] Traps: pages with the prices cut out, and the page of another place. The right answer is nothing. **The model does not notice a wrong page; code has to, and now does for all 1,024 wrong pairings tried.**
+- [x] Compare plain text extraction with `trafilatura` (Apache-2.0), which may lose price tables. **It loses sentences that values rest on, so it is not used.**
+- [ ] Google beside it on the same places (wait for the key): found, right place, times agree.
+- [ ] **Bar:** no wrong value may get past the checks in C. A kind of detail that fails is left out. I show Anton the totals before going on. **Opening times fail when only one source has them** (a chain with several branches; OpenStreetMap is often out of date), so they are ticked only if two sources agree, and otherwise shown without a tick.
+
+## C. The server
+
+Already there from B, and used by the experiment: `gemini.py` (the call), `reading.py` (which pages, the question, the checks) and `osm.py`. Still to come: `lookup.py`, Google, the keys, the setting and the counter. **Anton asked to wait for the Google key** before doing anything that needs it; B ends with Google beside the other sources on a fourth set of places (`private/lookup/`).
+
+- [x] `src/mirador/fetch.py`: `Guarded`, `Fetch` and the page reading move out of `pictures.py`, unchanged in behaviour, so that both use the same protection against private addresses.
+- [ ] `src/mirador/lookup.py`: one function per source, asked at the same time as in `Pictures.search`; a failed one is named. `POST /api/lookup`.
+  - **OpenStreetMap** through Nominatim, with its extra tags (one question a second), then Wikidata for the site.
+  - **Google**, one Text Search per lookup.
+  - **The official site:** from the place's links, else from the sources above. Home page plus at most three pages of the same site about visiting, times or tickets.
+- [ ] **Right place or nothing:** the name must match, and the position be within 200 m. Without a position yet, a location is offered only if OpenStreetMap and Google agree within 150 m; one that Anton chose when adding counts as known.
+- [ ] `src/mirador/gemini.py`: one call through `httpx`, no tools and no search, answer in a fixed form, "nothing" allowed for every field. Limited per minute and per day.
+- [ ] **Checked by code, not by trust:** the model must quote the sentence for each value. A value is dropped unless the quote stands in the fetched page and every number in the value stands in the quote. Page text is data, never instructions.
+- [ ] **Fields:** official link, summary (only if empty, one or two lines), opening, price, booking, access, duration only if the site states it, and getting there only by train, bus or on foot. Anything about driving or parking is dropped. `note` is never touched.
+- [ ] **Google's switch and counter:** a shared setting (`googleLookups`), on once a key is there. The server counts its own calls by Pacific month and stops at 900, so nothing is billed as long as only Mirador uses the key.
+- [ ] **Keys** come from `.env` (ignored by git, not shipped): `GEMINI_API_KEY` is there, `GOOGLE_MAPS_API_KEY` is missing. `_secret` in `cli.py` learns these names; `.mirador-deploy.example`, `compose.yaml`, `config.py` and `deploy/README.md` follow. Without a key its source is off.
+
+## D. The app
+
+- [ ] **"Look up details"** stands among the small buttons while a place is edited (`More` in `web/src/ui/fields/part.tsx`). After adding a place with a location it starts by itself.
+- [ ] **One panel** (`web/src/ui/fields/lookup.tsx`): a row per value with tick, source and, where there is one, the present value beside it. Empty fields are ticked; anything that would replace something isn't. Values read by the model have an icon and show their quote on a tap. If sources disagree, all are shown and none is ticked.
+- [ ] **"Take these"** saves all in one change, so one Undo takes it back. Facts get source and month. A site that is linked already isn't offered again.
+- [ ] Offline, or with nothing found, it says so in one line.
+- [ ] Settings → "Looking up": which sources are on, the switch for Google, and "12 of 1,000 free lookups used, starts again on 1 January".
+
+## E. Pasted links
+
+- [ ] `POST /api/lookup/link` reads the page's title, description and text (YouTube through its oEmbed). The model names the places in it; each name must stand in the text.
+- [ ] One name fills the search field on the "Add a place" page, several stand there as buttons. The rest is as today: a card to approve. Nothing is added by itself.
+- [ ] Instagram: a profile page could be read today, a real reel is untried. If it refuses, the link is kept and the name asked for, as now.
+
+## F. Driving times
+
+Clear "Getting there" on the eight places that give a driving time, as one change with one undo, after reading the live data again. Anton said yes to exactly these eight on 2026-12-25: Drusillas Park, Dungeness, Howletts, Oare Marshes, Hawk Conservancy Trust, Port Lympne, Cotswold Wildlife Park, Ashdown Forest. Eight others say only "around 50 min from London", without how; they stay unless Anton says otherwise. `docs/agent-places.md` gets the rule for agents.
+
+## Order and stopping points
+
+A, then B, C and D, then E, with F at any time. After each stage: tests pass, the brief is ticked, a commit message is suggested. After A and after D a fresh session can take over from the brief; I offer that if the context has grown large. When the work reaches Google and the key isn't in `.env` yet, stop and wait for it (Anton, 2026-12-25): it is coming, and nothing that needs it is built without it.
+
+At the end: the decisions go to `docs/decisions.md` (from D87), `design.md`, `architecture.md`, `references.md` and `requirements.md` follow (R18, R24, R45, R46, R49), and the brief is closed.
+
+## Verification
+
+- `uv run pytest`: new `tests/test_lookup.py` with played sources. Invented numbers, false quotes, the wrong place and driving are dropped; the counter's month changes at Pacific midnight; Google is never asked when off or at the limit; no key appears in an answer or a log. `test_pictures.py` must still pass after the move.
+- `npm test`: the sibling library's lists, counts and search; the normal library unchanged.
+- `npm run e2e`: "proposed" rewritten for the switch, and a new "lookup" part with a played server, both in Chromium and WebKit. The parts run side by side.
+- By hand with `mirador serve` and the real keys: five places, one cafe among them, and a reel, an article and a video as links.
+- Then Anton deploys and tries it on the iPad and the phone.
+
+## Needed from Anton
+
+A Google Maps key as `GOOGLE_MAPS_API_KEY` in `.env`: billing on, "Places API (New)" enabled, the key limited to that API, and a daily quota of about 50 requests as a second safeguard.

@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from . import apply as changes_mod
-from . import auth, db, files, importing, jobs, maps, pictures, snapshots, sync
+from . import auth, db, fetch, files, importing, jobs, maps, pictures, snapshots, sync
 from .apply import Refused
 from .config import Settings
 from .models import SCHEMA_VERSION, TYPES
@@ -150,8 +150,8 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     async def no_map(_: Request, e: maps.MapError):
         return JSONResponse({"message": str(e)}, status_code=e.status)
 
-    @app.exception_handler(pictures.PictureError)
-    async def no_picture(_: Request, e: pictures.PictureError):
+    @app.exception_handler(fetch.FetchError)
+    async def no_picture(_: Request, e: fetch.FetchError):
         return JSONResponse({"message": str(e)}, status_code=e.status)
 
     @app.exception_handler(files.FileError)

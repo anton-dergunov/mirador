@@ -19,6 +19,7 @@ import { CategoryIcon } from "./icons";
 import { Fold } from "./lists";
 import { Links } from "./links";
 import { PictureField } from "./fields/picture";
+import { inNumbers } from "./tree";
 import { Hero, Pic, RatingMark, Stars, Text, unformatted, useAction } from "./pieces";
 
 type Open = (p: Place) => void;
@@ -114,11 +115,11 @@ function ReasonField({ place, close }: { place: Place; close: () => void }) {
   const draft = useDraft(place.stateReason ?? "", (now, was) => put(place, "stateReason", now.trim() || null, was || null));
   return <Box label="Why it was rejected" draft={draft} close={close}><Lines label="Why it was rejected" value={draft.value} set={draft.set} focus /></Box>;
 }
-/** Something an agent suggested. Deciding leads back to the list, to the next one. */
+/** Something an agent suggested. Deciding leads back to the list, where it was left. */
 export function Proposal({ lib, place }: One) {
   const { busy, run, problem } = useAction(); if (place.state !== "proposed") return null;
   const inside = lib.proposed(place).length, above = lib.path(place).filter((p) => p.state).map((p) => p.name);
-  const decide = async (work: () => Promise<unknown>) => { if (await run(work)) back({ view: "proposed" }); };
+  const decide = async (work: () => Promise<unknown>) => { if (await run(work)) back(place.parentId ? { area: place.parentId } : {}); };
   return <section className="rejected-note"><p><b>Proposed.</b> {place.stateReason}</p>
     {above.length > 0 && <p className="quiet small">Accepting it also adds {above.join(", ")}.</p>}{inside > 0 && <p className="quiet small">{inside} more {inside === 1 ? "is" : "are"} proposed inside it. Skipping it skips {inside === 1 ? "that one" : "them"} too.</p>}{problem}
     <div className="actions"><button className="btn main" disabled={busy} onClick={() => void decide(() => accept(replica, lib, place))}><Check size={17} />Accept</button><button className="btn" disabled={busy} onClick={() => void decide(() => skip(replica, lib, place))}><X size={17} />Skip</button></div></section>;
@@ -166,4 +167,4 @@ export function PlacePage({ lib, place, open }: One & { open: Open }) {
   return <Editable id={place.id} key={place.id}><article className="page place"><Cover lib={lib} place={place} /><Title lib={lib} place={place} /><Kinds lib={lib} place={place} />
     <div className="place-body"><Proposal lib={lib} place={place} /><Rejected lib={lib} place={place} /><Asks lib={lib} place={place} /><Body lib={lib} place={place} links={lib.linksOf(place.id)} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} /><Ending lib={lib} place={place} /></div></article></Editable>;
 }
-export const areaLine = (lib: Library, p: Place) => { const n = lib.below(p.id).length, v = lib.visitedBelow(p); return `${count(n)}${v ? `, ${v} visited` : ""}`; };
+export const areaLine = (lib: Library, p: Place) => { const v = lib.visitedBelow(p); return `${inNumbers(lib.counts(p.id), count)}${v ? `, ${v} visited` : ""}`; };

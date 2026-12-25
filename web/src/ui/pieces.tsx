@@ -1,5 +1,5 @@
 // Small shared pieces.
-import { CircleCheck, Star, X } from "lucide-react";
+import { CircleCheck, Lightbulb, Star, X } from "lucide-react";
 import { Marked } from "marked";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { flag } from "../core/continents";
@@ -45,6 +45,8 @@ function Full({ file, close }: { file: string; close: () => void }) {
 export const RatingMark = ({ rating, size = 13 }: { rating?: Rating; size?: number }) => rating ? <span className="rating" role="img" aria-label={`${rating} of 5 stars`}>
   {Array.from({ length: rating }, (_, i) => <Star key={i} size={size} fill="currentColor" strokeWidth={0} />)}</span> : null;
 export const VisitedMark = ({ on }: { on: boolean }) => (on ? <span className="visited" role="img" aria-label="Visited"><CircleCheck size={16} strokeWidth={2.2} /></span> : null);
+/** Suggested by an agent, and not in the collection yet. */
+export const ProposedMark = ({ on }: { on: boolean }) => (on ? <span className="proposed" role="img" aria-label="Proposed"><Lightbulb size={16} strokeWidth={2.2} /></span> : null);
 /** Five stars to tap. Tapping the present one again removes the rating. */
 export const Stars = ({ value, set, size = 24 }: { value?: Rating; set: (r?: Rating) => void; size?: number }) => <div className="rate" role="group" aria-label="Rating">{([1, 2, 3, 4, 5] as Rating[]).map((r) =>
   <button type="button" key={r} aria-pressed={value === r} aria-label={`${r} of 5`} className={(value ?? 0) >= r ? "on" : ""} onClick={() => set(r === value ? undefined : r)}><Star size={size} strokeWidth={1.6} fill={(value ?? 0) >= r ? "currentColor" : "none"} /></button>)}</div>;

@@ -4,7 +4,7 @@ import { date, dayDate, duration, monthSpan, parseDate } from "./format";
 import { isOpen, allShut, toggled } from "./fold";
 import { Library, type Filter } from "./library";
 import { shareAt, track } from "./split";
-import { inTurn, nodes, type Node } from "../ui/tree";
+import { inNumbers, inTurn, nodes, size, type Node } from "../ui/tree";
 import { names, type Data } from "../sync/types";
 import { parse, tabOf, write } from "./nav";
 import { parseSpot } from "./spot";
@@ -26,6 +26,21 @@ describe("the tree", () => {
   it("lists proposals by area", () => {
     const id = named("Old Mill").id, more = new Library({ ...data, places: data.places.map((p) => (p.id === id ? { ...p, state: "proposed" as const } : p)) }), names = (area?: string) => more.proposed(area ? [...more.places.values()].find((p) => p.name === area) : undefined).map((p) => p.name);
     expect(names()).toEqual(["Old Mill"]); expect(names("Norland")).toEqual(["Old Mill"]); expect(names("Osterland")).toEqual([]); expect(more.search("Old Mill")).toHaveLength(0);
+  });
+  it("shows proposals where they would stand, and counts them apart", () => {
+    const id = named("Old Mill").id, more = new Library({ ...data, places: data.places.map((p) => (p.id === id ? { ...p, state: "proposed" as const } : p)) }, 30, 7), lakes = named("Lower Lakes").id, both = more.withProposals(), before = lib.below(lakes).length;
+    expect(more.below(lakes)).toHaveLength(before - 1); expect(both.below(lakes)).toHaveLength(before); expect([more.counts(lakes), both.counts(lakes)]).toEqual([{ count: before - 1, proposed: 0 }, { count: before - 1, proposed: 1 }]);
+    expect(both.search("Old Mill")[0].place.id).toBe(id); expect(both.own).toBe(more); expect(more.withProposals()).toBe(both); expect(both.withProposals()).toBe(both);
+    const only = nodes(both, undefined, { proposals: "only" }); expect(inTurn(only).map((p) => p.id)).toEqual([id]); expect(only).toHaveLength(1); expect(inNumbers(only[0] as { count: number; proposed: number })).toBe("1 proposed");
+    expect(inNumbers(nodes(both, undefined, { proposals: "with" }).find((n) => n.kind === "area" && n.place.name === "Norland") as { count: number; proposed: number })).toMatch(/^\d+ · 1 proposed$/);
+  });
+  it("shows a proposed area with nothing in it, and never a rejected place", () => {
+    const more = new Library({ ...data, places: [...data.places, { id: "town", name: "New Town", parentId: named("Norland").id, state: "proposed" as const, categoryIds: named("Norland").categoryIds }, { id: "gone", name: "Gone", parentId: named("Norland").id, state: "rejected" as const }] }, 30, 7).withProposals();
+    const [norland] = nodes(more, undefined, { proposals: "only" }); expect(norland.kind === "area" && norland.kids.map((k) => k.kind !== "group" && k.place.name)).toEqual(["New Town"]); expect(more.search("Gone")).toHaveLength(0);
+  });
+  it("counts a place that holds others along with them", () => {
+    const mill = named("Old Mill"), more = new Library({ ...data, places: [...data.places, { id: "wheel", name: "The Wheel", parentId: mill.id }] }, 30, 7), of = (filter: Filter) => nodes(more, named("Lower Lakes").id, filter);
+    expect(size(of({ visited: "no" }))).toBe(more.below(named("Lower Lakes").id).filter((p) => !more.visited(p)).length); expect(size(of({}))).toBe(more.below(named("Lower Lakes").id).length);
   });
   it("groups only a long list", () => {
     expect(lib.groups(lib.children(named("Lower Lakes").id))).toBeUndefined();
@@ -57,7 +72,7 @@ it("writes dates and spans in words", () => {
   expect(dayDate("2024-01-13/2024-03-02", 3)).toMatch(/15 Jan/); expect(dayDate("2026", 1)).toBe("");
   expect([monthSpan([6, 7, 8]), monthSpan([1, 2, 12]), monthSpan([5, 9])]).toEqual(["Jun to Aug", "Dec to Feb", "May, Sep"]); expect(duration({ min: 1, unit: "d" })).toBe("1 day");
 });
-it("keeps the place in the address", () => { for (const h of ["#/", "#/area/a/place/b", "#/trips", "#/trip/t/place/b", "#/question/q", "#/rejected", "#/proposed", "#/proposed/area/a", "#/add/area/a", "#/add/area/a/at/60.1,-5.2", "#/add/area/a/card", "#/settings", "#/programmes", "#/programmes/area/a", "#/trips/trip/t"]) expect(write(parse(h))).toBe(h); expect(["#/area/a", "#/trip/t/place/b"].map((h) => tabOf(parse(h)))).toEqual(["places", "trips"]); });
+it("keeps the place in the address", () => { for (const h of ["#/", "#/area/a/place/b", "#/trips", "#/trip/t/place/b", "#/question/q", "#/rejected", "#/add/area/a", "#/add/area/a/at/60.1,-5.2", "#/add/area/a/card", "#/settings", "#/programmes", "#/programmes/area/a", "#/trips/trip/t"]) expect(write(parse(h))).toBe(h); expect(["#/area/a", "#/trip/t/place/b"].map((h) => tabOf(parse(h)))).toEqual(["places", "trips"]); });
 
 describe("search", () => {
   const found = (text: string) => lib.search(text).map((h) => h.place.name);

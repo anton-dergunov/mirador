@@ -80,14 +80,14 @@ const VEIL = { light: 0.5, dark: 0.5, contrast: 0 }, LIFT = { light: 0, dark: 0.
 const fading = (strength: number, from: number): maplibregl.ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], from, strength, from + 2, 0];
 const OWN = 14, FAR = 8, SMALLEST = 9.5, wholeAt = ([w, s, e, n]: number[]) => Math.log2(360 / Math.max(e - w, (n - s) / Math.cos((((s + n) / 2) * Math.PI) / 180)));
 
-/** One marker as an image: a disc in the group's colour, the category's icon, and a tick when visited. */
+/** One marker as an image: a disc in the group's colour, the category's icon, and a tick when visited. A proposed one is hollow, with a dashed ring. */
 async function drawMarker(id: string, lib: Library, theme: Look): Promise<ImageData | undefined> {
-  const [, category, visited, chosen] = id.split("|"); const c = lib.categories.get(category);
+  const [, category, visited, chosen, proposed] = id.split("|"), hollow = chosen || proposed; const c = lib.categories.get(category);
   const paper = theme === "dark" ? "#14171b" : "#ffffff";
   const colour = theme === "contrast" ? "#000000" : groupColour(c?.group, theme === "dark");
-  const icon = renderToStaticMarkup(<CategoryIcon category={c} size={30} color={chosen ? colour : paper} strokeWidth={2.2} />).replace("<svg", '<svg x="17" y="17"');
+  const icon = renderToStaticMarkup(<CategoryIcon category={c} size={30} color={hollow ? colour : paper} strokeWidth={2.2} />).replace("<svg", '<svg x="17" y="17"');
   const tick = visited ? `<circle cx="51" cy="14" r="11" fill="${paper}"/><circle cx="51" cy="14" r="9" fill="${theme === "contrast" ? "#000" : "#2f8a4f"}"/><path d="M46.8 14.4l3 3 5.6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="26" fill="${chosen ? paper : colour}" stroke="${chosen ? colour : paper}" stroke-width="${chosen ? 6 : 4}"/>${icon}${tick}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="26" fill="${hollow ? paper : colour}" stroke="${hollow ? colour : paper}" stroke-width="${chosen ? 6 : 4}"${proposed ? ' stroke-dasharray="9 6"' : ""}/>${icon}${tick}</svg>`;
   const img = new Image(64, 64); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await img.decode();
   const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }); const ctx = canvas.getContext("2d")!;
@@ -120,7 +120,7 @@ export default function MapView(props: Props) {
       const { lib } = latest.current, at = lib.at(p); if (!at) return [];
       const r = lib.rating(p), on = p.id === latest.current.selected;
       return [{ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: {
-        id: p.id, name: p.name, image: `m|${p.categoryIds?.[0] ?? ""}|${lib.visited(p) ? 1 : ""}|${on ? 1 : ""}`,
+        id: p.id, name: p.name, image: `m|${p.categoryIds?.[0] ?? ""}|${lib.visited(p) ? 1 : ""}|${on ? 1 : ""}|${p.state === "proposed" ? 1 : ""}`,
         size: on ? 0.7 : r === 5 ? 0.6 : r === 3 ? 0.46 : r && r < 3 ? 0.4 : 0.52, rank: on ? -9 : -(r ?? 4) } }];
     }),
   });

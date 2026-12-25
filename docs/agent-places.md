@@ -91,7 +91,7 @@ A refusal of a plan names its line.
 
 ## What happens to proposals
 
-They wait in the app under "Proposed", and are in no list, count or search until then. **Accept** takes a place into the collection, with proposed areas above it. **Skip** keeps it as rejected, so that it isn't proposed again. Changes to places that are there already can't be proposed yet: make them only where the owner asked for them, or where a fact was missing.
+They wait in the app, left out of lists and search until the owner asks to see them: alone or among the others, each in the area and group where it would stand. So put a place into the area it belongs to. **Accept** takes a place into the collection, with proposed areas above it. **Skip** keeps it as rejected, so that it isn't proposed again. Changes to places that are there already can't be proposed yet: make them only where the owner asked for them, or where a fact was missing.
 
 ## Pictures
 

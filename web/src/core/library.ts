@@ -20,9 +20,10 @@ const SMALL = 400;
 /** Where a place stands in an area's list: each area that shows it has an order of its own. Without one it comes last. */
 export const positionIn = (p: Place, area: string) => (!p.alsoIn?.includes(area) || (p.parentId || "top") === area ? p.position : p.alsoPositions?.[area]) || undefined;
 
-/** `groups` are broad types; `categories` narrow the groups they belong to. `season`: only what is in season now. */
-export interface Filter { visited?: "yes" | "no"; rating?: Rating; groups?: string[]; categories?: string[]; season?: boolean }
-export const isFiltering = (f: Filter) => !!(f.visited || f.rating || f.groups?.length || f.season);
+/** `groups` are broad types; `categories` narrow the groups they belong to. `season`: only what is in season now. `proposals`:
+ *  what agents suggested is shown among the places, or alone; otherwise it is left out (D53). */
+export interface Filter { proposals?: "with" | "only"; visited?: "yes" | "no"; rating?: Rating; groups?: string[]; categories?: string[]; season?: boolean }
+export const isFiltering = (f: Filter) => !!(f.proposals === "only" || f.visited || f.rating || f.groups?.length || f.season);
 
 const letters: Record<string, string> = { ø: "o", ł: "l", đ: "d", ð: "d", ß: "ss", æ: "ae", œ: "oe", ı: "i", þ: "th" };
 /** For comparing: without accents and capitals, also for the letters that Unicode doesn't take apart. */
@@ -64,13 +65,16 @@ export class Library {
   private kids: Map<string, Place[]>; private visits: Map<string, Visit[]>; private links: Map<string, Link[]>;
   private pages: Map<string, Page[]>; private pictures: Map<string, Picture[]>; private routesOf: Map<string, Route[]>;
   private items: Map<string, TripItem[]>; private byId = new Map<string, Trip>();
-  private belowCache = new Map<string, Place[]>();
+  private belowCache = new Map<string, Place[]>(); private sibling?: Library;
+  /** The collection alone, also seen from the library that shows proposals. */
+  readonly own: Library;
 
-  constructor(readonly data: Data, readonly groupAbove = groupNumber(data), readonly month = new Date().getMonth() + 1, readonly grouped: Record<string, boolean> = {}) {
+  constructor(readonly data: Data, readonly groupAbove = groupNumber(data), readonly month = new Date().getMonth() + 1, readonly grouped: Record<string, boolean> = {}, own?: Library) {
+    this.own = own ?? this;
     this.categories = new Map(inOrder(data.categories).map((c) => [c.id, c]));
     const all = inOrder(data.places);
     for (const p of all) this.places.set(p.id, p);
-    const shown = all.filter((p) => !p.state);
+    const shown = all.filter((p) => !this.hidden(p));
     this.kids = by(shown, (p) => p.parentId || "top");
     for (const p of shown) for (const area of p.alsoIn ?? none) {
       const list = this.kids.get(area) ?? this.kids.set(area, []).get(area)!;
@@ -86,6 +90,11 @@ export class Library {
     this.items = by(items, (i) => i.parentId ?? i.tripId);
     this.questions = live(data.conflicts).filter((c) => { const r = this.record(c.collection, c.recordId); return r && !r.deleted; });
   }
+
+  /** The same places with the proposed ones where they would stand: for lists, search and the map. Everything that decides
+   *  something, such as a guess for a new place, asks the collection. */
+  withProposals = (): Library => (this.own !== this ? this : (this.sibling ??= new Library(this.data, this.groupAbove, this.month, this.grouped, this)));
+  private hidden = (p: Place) => !!p.state && !(p.state === "proposed" && this.own !== this);
 
   record = (collection: string, id: string): Rec | undefined => (this.data[collection as Name] as unknown as Rec[] | undefined)?.find((r) => r.id === id);
 
@@ -126,12 +135,15 @@ export class Library {
     return out;
   }
 
+  /** How many places an area has in the collection, and apart from them how many proposed ones are shown there. */
+  counts(id: string): { count: number; proposed: number } { const count = this.own.below(id).length; return { count, proposed: this.below(id).length - count }; }
+
   /** Countries by continent, then what belongs to no country. */
   top(): { name: string; places: Place[] }[] {
     const groups = by(this.children(), (p) => continentOf(p.countryCode));
     return continents.filter((c) => groups.has(c)).map((name) => {
       const places = groups.get(name)!;
-      return { name, places: name === "Elsewhere" ? places : places.toSorted((a, b) => this.below(b.id).length - this.below(a.id).length || a.name.localeCompare(b.name)) };
+      return { name, places: name === "Elsewhere" ? places : places.toSorted((a, b) => this.own.below(b.id).length - this.own.below(a.id).length || a.name.localeCompare(b.name)) };
     });
   }
 
@@ -153,7 +165,7 @@ export class Library {
   /** Every programme to look through, by the area the place is in. */
   programmes(within?: Place): Programmes[] {
     const inside = within && new Set([within, ...this.below(within.id)]);
-    const found = [...this.places.values()].filter((p) => !p.state && (!inside || inside.has(p) || this.path(p).includes(within!)))
+    const found = [...this.places.values()].filter((p) => !this.hidden(p) && (!inside || inside.has(p) || this.path(p).includes(within!)))
       .map((place) => ({ place, links: this.linksOf(place.id).filter((l) => l.kind === "programme") })).filter((x) => x.links.length);
     const name = (p?: Place) => (p ? [...this.path(p), p].map((x) => x.name).join(" ") : "\uffff");
     return [...by(found, (x) => x.place.parentId || "top")].map(([id, places]) => ({ area: this.places.get(id), places })).sort((a, b) => name(a.area).localeCompare(name(b.area)));
@@ -192,10 +204,10 @@ export class Library {
     const all = places.flatMap((p) => { const at = this.at(p); return at ? [at] : []; }), mid = (k: 0 | 1) => all.map((x) => x[k]).sort((a, b) => a - b)[all.length >> 1];
     return all.length ? [mid(0), mid(1)] : undefined;
   }
-  /** My places nearest to a point, with their distance: in the collection, not areas, and fitting the filter if there is one. */
+  /** The places nearest to a point, with their distance: not areas, and fitting the filter if there is one. */
   nearTo(at: [number, number], { filter, count = 50, exclude }: { filter?: Filter; count?: number; exclude?: string } = {}): { place: Place; km: number }[] {
     const on = !!filter && isFiltering(filter);
-    return [...this.places.values()].filter((x) => x.id !== exclude && !x.state && !this.isArea(x) && this.at(x) && (!on || this.matches(x, filter)))
+    return [...this.places.values()].filter((x) => x.id !== exclude && !this.hidden(x) && !this.isArea(x) && this.at(x) && (!on || this.matches(x, filter)))
       .map((place) => ({ place, km: distance(at, this.at(place)!) })).sort((a, b) => a.km - b.km).slice(0, count);
   }
   near(p: Place, count = 6): { place: Place; km: number }[] {
@@ -241,6 +253,7 @@ export class Library {
     return f.groups!.includes(group) && (!narrowed || f.categories!.includes(id));
   }
   matches(p: Place, f: Filter): boolean {
+    if (f.proposals === "only" && p.state !== "proposed") return false;
     if (f.visited && this.visited(p) !== (f.visited === "yes")) return false;
     if (f.rating && (this.rating(p) ?? 0) < f.rating) return false;
     if (f.groups?.length && !p.categoryIds?.some((c) => this.wanted(c, f))) return false;
@@ -264,7 +277,7 @@ export class Library {
     if (!whole) return none;
     const hits: { hit: Hit; score: number }[] = [];
     for (const place of this.places.values()) {
-      if (place.state) continue;
+      if (this.hidden(place)) continue;
       const own = this.written(place), missing = words.filter((w) => !own.some((x) => x.plain.includes(w)));
       if (missing.length === words.length) continue;
       if (missing.length) { const above = plain(this.path(place).map((x) => x.name).join(" ")); if (!missing.every((w) => above.includes(w))) continue; }

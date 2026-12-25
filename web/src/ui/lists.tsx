@@ -44,8 +44,10 @@ export function ListTools({ folds, setAll, grouping, children }: { folds?: Folds
 // ---- the filter: one for lists, search results and the map
 const filter = lasting<Filter>({});
 export const useFilter = filter.use;
+/** Shows what is proposed among the places, or alone, or not at all. The rest of the filter stays. */
+export const showProposals = (f: Filter, proposals?: Filter["proposals"]) => filter.set({ ...f, proposals });
 export function FilterButton({ lib }: { lib: Library }) {
-  const f = useFilter(), [open, setOpen] = useState(false), n = +!!f.visited + +!!f.rating + +!!f.season + (f.groups?.length ?? 0);
+  const f = useFilter(), [open, setOpen] = useState(false), n = +!!f.proposals + +!!f.visited + +!!f.rating + +!!f.season + (f.groups?.length ?? 0);
   return <><button className="bar-btn" aria-label={n ? `Filter, ${n} on` : "Filter"} aria-pressed={n > 0} onClick={() => setOpen(true)}><Funnel size={18} /><span>Filter</span>{n > 0 && <i>{n}</i>}</button>
     {open && <Sheet title="Show only" close={() => setOpen(false)}><Filters lib={lib} /></Sheet>}</>;
 }
@@ -59,15 +61,17 @@ function Filters({ lib }: { lib: Library }) {
     <h4>Been there</h4><div className="chips"><Chip on={visited === "no"} set={() => put({ visited: visited === "no" ? undefined : "no" })}>Not visited</Chip><Chip on={visited === "yes"} set={() => put({ visited: visited === "yes" ? undefined : "yes" })}>Visited</Chip></div>
     <h4>Rating</h4><div className="chips">{([3, 4, 5] as Rating[]).map((r) => <Chip key={r} on={rating === r} set={() => put({ rating: rating === r ? undefined : r })}><RatingMark rating={r} />{r < 5 && "or more"}</Chip>)}</div>
     <h4>Season</h4><div className="chips"><Chip on={!!season} set={() => put({ season: !season || undefined })}>In season now</Chip></div>
+    {lib.proposed().length > 0 && <><h4>Proposed</h4><div className="chips"><Chip on={f.proposals === "with"} set={() => showProposals(f, f.proposals === "with" ? undefined : "with")}>Show with the others</Chip><Chip on={f.proposals === "only"} set={() => showProposals(f, f.proposals === "only" ? undefined : "only")}>Only proposed</Chip></div></>}
     {isFiltering(f) && <button className="plain" onClick={() => filter.set({})}>Show everything</button>}
   </div>;
 }
 /** What is being filtered, said above the list, with a way out. */
 export function FilterNote({ lib, shown }: { lib: Library; shown: number }) {
-  const f = useFilter(); if (!isFiltering(f)) return null;
+  const f = useFilter(), only = f.proposals === "only";
+  if (!isFiltering(f)) return f.proposals ? <p className="filter-note"><span>With proposed ones</span><button className="plain" onClick={() => showProposals(f, "only")}>Only these</button><button className="plain" onClick={() => showProposals(f)}>Hide them</button></p> : null;
   const types = (f.groups ?? []).flatMap((g) => { const only = (f.categories ?? []).flatMap((id) => { const c = lib.categories.get(id); return c?.group === g ? [c.name] : []; }); return only.length ? only : [g]; });
-  const what = [...types.map((t) => t.toLowerCase()), f.visited && (f.visited === "yes" ? "visited" : "not visited"), f.rating && `${f.rating} stars${f.rating < 5 ? " or more" : ""}`, f.season && "in season now"].filter(Boolean).join(", ");
-  return <p className="filter-note"><span>{shown} shown: {what}</span><button className="plain" onClick={() => filter.set({})}>Show everything</button></p>;
+  const what = [only && "proposed", ...types.map((t) => t.toLowerCase()), f.visited && (f.visited === "yes" ? "visited" : "not visited"), f.rating && `${f.rating} stars${f.rating < 5 ? " or more" : ""}`, f.season && "in season now"].filter(Boolean).join(", ");
+  return <p className="filter-note"><span>{shown} shown: {what}</span>{only && <button className="plain" onClick={() => showProposals(f, "with")}>With the others</button>}<button className="plain" onClick={() => filter.set({})}>Show everything</button></p>;
 }
 
 // ---- search. What is searched for stays while a result is open, so that Back returns to the results.

@@ -12,11 +12,11 @@ import type { Place, Trip } from "../model.gen";
 import { replica } from "../app";
 import { Asks } from "./asks";
 import { carry } from "./carrying";
-import { FilterNote, ListTools, SearchField, useFilter, useFolding } from "./lists";
+import { FilterNote, ListTools, SearchField, showProposals, useFilter, useFolding } from "./lists";
 import { Links } from "./links";
 import { Editable, usePage } from "./fields/part";
 import { AreaAbout, areaLine, Cover, Ending, Kinds, Proposal, Title, TripRow } from "./place";
-import { inTurn, Row, size, Tree, type Node } from "./tree";
+import { Row, size, Tree, type Node } from "./tree";
 
 export const pathLine = (lib: Library, p: Place) => lib.path(p).map((x) => x.name).join(" › ");
 /** Adding starts in the area that is open. From a place it starts in the area of that place. */
@@ -41,10 +41,10 @@ function Results({ lib, found, open, last }: { lib: Library; found: Found; open:
 
 interface Props { lib: Library; area?: Place; list: Node[]; found?: Found; open: (p: Place) => void; last?: string }
 export function PlacesPage({ lib, area, list, found, open, last }: Props) {
-  const { layout } = usePrefs(), filtering = isFiltering(useFilter()), f = useFolding(area?.id ?? "top", area && !list.some((n) => n.kind === "area") ? allOpen : allShut);
+  const { layout } = usePrefs(), filter = useFilter(), filtering = isFiltering(filter), only = filter.proposals === "only", f = useFolding(`${area?.id ?? "top"}${only ? "|proposed" : ""}`, only || area && !list.some((n) => n.kind === "area") ? allOpen : allShut);
   const tree = { lib, folds: f.folds, toggle: f.toggle, layout, open, last }, foldable = list.some((n) => n.kind === "group" || (n.kind === "area" && layout === "rows" && n.kids.length > 0));
   const own = area ? lib.children(area.id).filter((p) => !lib.isArea(p)) : [], grouping = area && own.length > 1 ? { area: area.id, on: lib.isGrouped(area.id, own) } : undefined;
-  const above = list.length > 0 && <ListTools folds={foldable ? f.folds : undefined} setAll={f.setAll} grouping={grouping}><WhatsOn lib={lib} area={area} /></ListTools>, note = <FilterNote lib={lib} shown={inTurn(list).length || size(list)} />;
+  const above = list.length > 0 && <ListTools folds={foldable ? f.folds : undefined} setAll={f.setAll} grouping={grouping}><WhatsOn lib={lib} area={area} /></ListTools>, note = <FilterNote lib={lib} shown={size(list)} />;
   if (!area) {
     const top = lib.top(), parts = top.map((c) => ({ ...c, list: c.places.flatMap((p) => list.filter((n) => n.kind !== "group" && n.place === p)) })).filter((c) => c.list.length), named = top.length > 1 || (!!top[0] && continentOf(top[0].places[0].countryCode) !== "Elsewhere");
     return <div className="page"><h1 className="unseen">Places</h1><div className="find">{top.length > 0 && <SearchField />}{top.length > 0 && <button className="round" aria-label="Near me" title="My places near me" onClick={() => go({ view: "near" })}><LocateFixed size={21} /></button>}<Add /></div>
@@ -67,15 +67,13 @@ export const InViewPage = ({ lib, list, open, last }: { lib: Library; list: Plac
   <div className="rows found">{list.map((p) => <Row key={p.id} lib={lib} place={p} open={open} last={last} line={pathLine(lib, p) || lib.category(p)?.name} />)}</div></div>;
 
 /** While an area is edited, the way to choosing pictures for everything in it. */
-function Lacking({ lib, area }: { lib: Library; area: Place }) { const { on } = usePage(), n = on ? lib.withoutPicture(area).length : 0; return n ? <button className="quiet-btn" onClick={() => go({ view: "pictures", area: area.id })}><Images size={17} />{count(n)} here without a picture</button> : null; }
+function Lacking({ lib, area }: { lib: Library; area: Place }) { const { on } = usePage(), n = on ? lib.own.withoutPicture(area).length : 0; return n ? <button className="quiet-btn" onClick={() => go({ view: "pictures", area: area.id })}><Images size={17} />{count(n)} here without a picture</button> : null; }
 
 /** That a country is a country needn't be said, unless it is to be changed. */
 function AreaKinds({ lib, area }: { lib: Library; area: Place }) { const { on, opened } = usePage(); return !lib.isArea(area) || on || opened.includes("categories") ? <Kinds lib={lib} place={area} /> : null; }
 
-/** What agents suggested waits in a list of its own, with a quiet line to it only when there is something in it. */
-function Proposals({ lib, area }: { lib: Library; area?: Place }) { const n = lib.proposed(area).length; return n ? <button className="quiet-btn proposals" onClick={() => go({ view: "proposed", area: area?.id })}><Lightbulb size={17} />Proposed ({n})</button> : null; }
-export const ProposedPage = ({ lib, area, list, open, last }: { lib: Library; area?: Place; list: Place[]; open: (p: Place) => void; last?: string }) => <div className="page"><h1>Proposed{area && ` in ${area.name}`}</h1><p className="under">Suggested, and not in the collection yet. Open one to accept or skip it.</p>
-  <FilterNote lib={lib} shown={list.length} /><div className="rows found">{list.map((p) => <Row key={p.id} lib={lib} place={p} open={open} last={last} line={[pathLine(lib, p), p.stateReason].filter(Boolean).join(" · ")} />)}</div>{!list.length && <p className="quiet">Nothing is proposed here.</p>}</div>;
+/** What agents suggested is in no list until it is asked for: here, or in the filter (D53). */
+function Proposals({ lib, area }: { lib: Library; area?: Place }) { const f = useFilter(), n = f.proposals ? 0 : lib.proposed(area).length; return n ? <button className="quiet-btn proposals" onClick={() => showProposals(f, "only")}><Lightbulb size={17} />Proposed ({n})</button> : null; }
 
 /** What was rejected has its own list, and a quiet line to it only when there is something in it. */
 function TurnedDown({ lib }: { lib: Library }) { const n = lib.rejected().length; return n ? <button className="quiet-btn turned-down" onClick={() => go({ view: "rejected" })}><CircleSlash size={17} />Rejected ({n})</button> : null; }

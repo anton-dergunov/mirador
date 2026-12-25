@@ -34,7 +34,7 @@ button:disabled { opacity: .35; } svg { flex: none; } small { font-size: 14px; c
 .text { font: 400 var(--fs-read)/var(--lh) var(--read); overflow-wrap: anywhere; } .text > * + * { margin-top: .6em; } .text ul, .text ol { padding-left: 1.2em; list-style: disc; } .text ol { list-style: decimal; } .text :is(h1, h2, h3, h4) { font: 600 1em/1.4 var(--ui); color: var(--ink); } .text table { border-collapse: collapse; display: block; overflow-x: auto; font-size: 15px; } .text :is(td, th) { border: 1px solid var(--rule); padding: 5px 9px; text-align: left; vertical-align: top; }
 
 .search { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; height: 46px; padding: 0 6px 0 14px; border-radius: 23px; background: var(--surface); border: 1px solid var(--rule); color: var(--ink-3); } .search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--ink); font-size: 17px; height: 100%; } .search input::-webkit-search-cancel-button { display: none; } .search:focus-within { border-color: var(--accent); } .search button { width: 40px; height: 40px; display: grid; place-items: center; }
-.filters { display: grid; gap: 10px; } .filters h4 { margin-top: 8px; } .filter-note { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 2px; color: var(--ink-2); font-size: 15px; }
+.filters { display: grid; gap: 10px; } .filters h4 { margin-top: 8px; } .filter-note span { flex: 1 1 auto; } .filter-note { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 0 2px; color: var(--ink-2); font-size: 15px; }
 
 
 /* a place */
