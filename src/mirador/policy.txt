@@ -1,0 +1,9 @@
+default-src 'self'
+connect-src 'self' https://tiles.openfreemap.org https://api.protomaps.com https://tiles.mapterhorn.com
+worker-src 'self' blob:
+img-src 'self' data: blob:
+style-src 'self' 'unsafe-inline'
+object-src 'none'
+base-uri 'none'
+form-action 'self'
+frame-ancestors 'none'

@@ -1,12 +1,19 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 const icon = (n: number, purpose = "any") => ({ src: `/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png", purpose });
 
+// A worker obeys the security policy that came with its own file, and devices keep that file for good. So its name carries a
+// checksum of the policy: when that changes, every device fetches the worker again, and with it the pages that name it (D63).
+const policy = createHash("sha256").update(readFileSync(new URL("../src/mirador/policy.txt", import.meta.url), "utf8").trim().split("\n").join("; ")).digest("hex").slice(0, 8);
+
 export default defineConfig({
   define: { __VERSION__: JSON.stringify(process.env.MIRADOR_VERSION || "dev") },
   build: { target: "es2023", chunkSizeWarningLimit: 700 },
+  worker: { rolldownOptions: { output: { entryFileNames: `assets/[name]-[hash]-${policy}.js` } } },
   server: { proxy: { "/api": "http://127.0.0.1:8765" } },
   plugins: [react(), VitePWA({
     registerType: "prompt", // a new version waits for a tap

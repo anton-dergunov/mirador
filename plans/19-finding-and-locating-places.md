@@ -10,7 +10,7 @@ Comes after 08, because the import settles the list of categories and brings rea
 
 ## The search service
 
-- [ ] Photon (`photon.komoot.io`: OpenStreetMap data, free, no key), asked straight from the device, so that it works without the server (R77). Tried on 2026-12-24: it answers web apps, gives coordinates, country code and type (`osm_key`, `osm_value`), and has a reverse lookup. It goes behind one module, `web/src/lookup/`, and its address into `CSP` in `src/mirador/api.py`. Tests play it and never ask the real one.
+- [ ] Photon (`photon.komoot.io`: OpenStreetMap data, free, no key), asked straight from the device, so that it works without the server (R77). Tried on 2026-12-24: it answers web apps, gives coordinates, country code and type (`osm_key`, `osm_value`), and has a reverse lookup. It goes behind one module, `web/src/lookup/`, and its address into `src/mirador/policy.txt` (D63). Tests play it and never ask the real one.
 - [ ] Ask for names in English, as Anton searches; other languages have to be found as well.
 - [ ] Look first at how the search of Obsidian's Map View plugin behaves ("New geolocation note"). Anton knows it and wants something like it. It asks OpenStreetMap's Nominatim, whose public server forbids searching while typing; Photon has the same data and is made for that.
 

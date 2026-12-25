@@ -32,7 +32,7 @@ interface Props {
   /** What is in view after the map was moved by hand; undefined when it shows the page's places again by itself. */
   onMoved?: (b: Bounds | undefined) => void;
 }
-/** After this many failed tiles, and this long without a good one, the other service steps in. */
+/** After this many failed tiles, or when none came at all, and this long without a good one, the other service steps in. */
 const MISSES = 4, PATIENCE = 10_000;
 const PAD = { top: 40, right: 40, bottom: 40, left: 40 }, FONT = ["IBM Plex Sans", "Noto Sans Medium"];
 
@@ -137,22 +137,29 @@ export default function MapView(props: Props) {
       const chosen = latest.current.service; if (used.current === chosen || asking === chosen) return;
       asking = chosen; const got = await chooseBase(theme, chosen, latest.current.mapKey).finally(() => { asking = undefined; });
       if (!got || map.current !== m || used.current === got.used || (used.current && got.used !== chosen)) return;
-      used.current = got.used; misses = 0; lastGood = Date.now();
+      used.current = got.used; answered(); none = true;
       m.setStyle(over(got.style), { diff: false });
       standIn(got.used === chosen ? undefined : { chosen, used: got.used, at: new Date().toISOString() });
     };
     // A service that stops answering while in use: the other one steps in, quietly. The chosen one is tried again later.
-    let misses = 0, lastGood = Date.now();
-    m.on("sourcedata", (e) => { if (used.current && e.sourceId === baseSource[used.current] && e.tile) { misses = 0; lastGood = Date.now(); } });
-    m.on("error", (e) => {
-      const from = used.current; if (!from || (e as { sourceId?: string }).sourceId !== baseSource[from] || !navigator.onLine) return;
-      if (++misses < MISSES || Date.now() - lastGood < PATIENCE) return;
+    // All tiles in view can fail in the first second, and no other asks after them: so a timer looks again (D63).
+    let misses = 0, none = true, lastGood = Date.now(), look: ReturnType<typeof setTimeout> | undefined;
+    const answered = () => { misses = 0; lastGood = Date.now(); clearTimeout(look); look = undefined; };
+    const enough = () => misses >= MISSES || (none && misses > 0);      // A phone may show fewer tiles than MISSES.
+    const stepIn = () => {
+      look = undefined; const from = used.current; if (!from || map.current !== m || !enough() || !navigator.onLine) return;
+      const left = PATIENCE - (Date.now() - lastGood); if (left > 0) { look = setTimeout(stepIn, left); return; }
       misses = 0;
       void base(theme, other(from), latest.current.mapKey).then((style) => {
         if (!style || map.current !== m || used.current !== from) return;
-        used.current = other(from); lastGood = Date.now(); m.setStyle(over(style), { diff: false });
+        used.current = other(from); answered(); none = true; m.setStyle(over(style), { diff: false });
         const chosen = latest.current.service; standIn(used.current === chosen ? undefined : { chosen, used: used.current, at: new Date().toISOString() });
       });
+    };
+    m.on("sourcedata", (e) => { if (used.current && e.sourceId === baseSource[used.current] && e.tile) { answered(); none = false; } });
+    m.on("error", (e) => {
+      const from = used.current; if (!from || (e as { sourceId?: string }).sourceId !== baseSource[from] || !navigator.onLine) return;
+      misses++; if (enough() && !look) stepIn();
     });
     refetch.current = fetchBase;
     void fetchBase(); addEventListener("online", fetchBase); document.addEventListener("visibilitychange", fetchBase);
@@ -183,7 +190,7 @@ export default function MapView(props: Props) {
     // The credit is shown for a while, and then folds into its small button.
     const fold = setTimeout(() => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), 6000);
     const size = new ResizeObserver(() => { m.resize(); m.redraw(); }); size.observe(box.current!);      // Drawn at once, or it flickers while the border is dragged.
-    return () => { clearTimeout(fold); removeEventListener("online", fetchBase); document.removeEventListener("visibilitychange", fetchBase); size.disconnect(); m.remove(); map.current = undefined; };
+    return () => { clearTimeout(fold); clearTimeout(look); removeEventListener("online", fetchBase); document.removeEventListener("visibilitychange", fetchBase); size.disconnect(); m.remove(); map.current = undefined; };
   }, [theme]);
 
   const update = () => {

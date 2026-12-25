@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -150,6 +152,14 @@ def test_the_map_key_is_for_signed_in_devices(tmp_path):
 
 def test_without_a_key_the_map_has_only_openfreemap(app):
     assert paired(app, "iPad").get("/api/map").json() == {"protomapsKey": None}
+
+
+def test_the_content_policy_is_one_line_from_its_file():
+    """The app's build takes its checksum from the same text (web/vite.config.ts), so the two must agree (D63)."""
+    from mirador import api
+    text = (Path(api.__file__).parent / "policy.txt").read_text(encoding="utf-8")
+    assert api.CSP == "; ".join(text.strip().split("\n"))
+    assert all(line and line == line.strip() and ";" not in line for line in text.strip().split("\n"))
 
 
 def test_the_content_policy_lets_the_map_services_in():

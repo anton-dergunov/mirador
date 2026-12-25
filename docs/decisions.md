@@ -130,6 +130,8 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D62. North stays up by default** (session 09, R75). Turning the map by accident while zooming is what R75 is about; the setting can turn it off.
 
+**D63. A changed content policy gives the map's worker a new file name** (2026-12-25). A worker obeys the policy that its own file was delivered with, and devices keep files under `assets/` for good. After session 09 the devices that already had the app kept a worker that was allowed to reach only OpenFreeMap, so Protomaps showed nothing but hills on grey. The build now puts a checksum of the policy into the worker's name. A new address for the map or a search goes into `src/mirador/policy.txt`, and nothing else has to be remembered.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

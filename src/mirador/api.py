@@ -8,6 +8,7 @@ import re
 import threading
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -29,10 +30,9 @@ PAIR_FAILURES_PER_10_MIN = 20
 # The app is all from here, and only the map's own data comes from outside: OpenFreeMap or Protomaps, and heights from
 # Mapterhorn (D42). Scripts can't be smuggled in through a note, and nothing can be sent anywhere else. Styles may be
 # added at run time, as the text editor does. Height lines are drawn by a worker that their library builds in memory.
-MAP_SERVICES = ("https://tiles.openfreemap.org", "https://api.protomaps.com", "https://tiles.mapterhorn.com")
-CSP = (f"default-src 'self'; connect-src 'self' {' '.join(MAP_SERVICES)}; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
-       "object-src 'none'; base-uri 'none'; form-action 'self'; "
-       "frame-ancestors 'none'")
+# The policy is a file of its own because the app's build reads it too: a stored worker keeps the policy it came with, so
+# a changed policy has to give it a new name (D63).
+CSP = "; ".join((Path(__file__).parent / "policy.txt").read_text(encoding="utf-8").splitlines())
 
 
 class ChangeIn(BaseModel):

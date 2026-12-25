@@ -1,6 +1,8 @@
 // Browsing as a person does it, on tablets and a phone: lists, places, search, filter, near, and the map beside them with its settings. Every size runs at the same time.
 //   npm run build && node e2e/browse.mjs [chromium|webkit]
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as playwright from "playwright";
 import { TestServer } from "../test/python.ts";
@@ -62,7 +64,11 @@ async function use([width, height], code) {
     await hash("#/settings"); const online = page.getByRole("group", { name: "Online map" }); await online.getByRole("button", { name: "Protomaps" }).click(); await hash(`#/area/${place("Capital & Nearby").id}`); await title("Capital & Nearby");
     await page.waitForFunction(() => globalThis.mapNow?.getSource("protomaps") && globalThis.mapNow.getLayer("one"));
     say("OpenFreeMap steps in when Protomaps doesn't answer"); asked.down.add("protomaps"); await page.reload(); await title("Capital & Nearby"); await page.waitForFunction(() => globalThis.mapNow?.getLayer("sea") && globalThis.mapNow.getLayer("one") && !globalThis.mapNow.getSource("protomaps"));
-    await hash("#/settings"); await page.getByText("Protomaps didn't answer").waitFor(); asked.down.delete("protomaps"); await online.getByRole("button", { name: "OpenFreeMap" }).click();
+    await hash("#/settings"); await page.getByText("Protomaps didn't answer").waitFor(); asked.down.delete("protomaps");
+    say("and when only its tiles fail, without the map being touched"); asked.down.add("protomaps tiles"); await hash(`#/area/${place("Capital & Nearby").id}`); await page.reload(); await title("Capital & Nearby"); await page.waitForFunction(() => globalThis.mapNow?.getSource("protomaps"));
+    await page.waitForFunction(() => globalThis.mapNow.getLayer("sea") && globalThis.mapNow.getLayer("one") && !globalThis.mapNow.getSource("protomaps"), null, { timeout: 25_000 }); asked.down.delete("protomaps tiles"); await hash("#/settings"); await online.getByRole("button", { name: "OpenFreeMap" }).click();
+    say("the map's worker is named after the policy it came with"); const policy = (await fetch(server.url)).headers.get("content-security-policy"), mark = createHash("sha256").update(policy).digest("hex").slice(0, 8);
+    const workers = readdirSync(join(import.meta.dirname, "../dist/assets")).filter((f) => f.startsWith("maplibre-gl-worker")); assert.ok(workers.length === 1 && workers[0].endsWith(`-${mark}.js`), `${workers} should end with ${mark}`);
     say("north stays up, unless set free"); await hash(`#/area/${place("Capital & Nearby").id}`); await title("Capital & Nearby"); await still();
     const turn = async () => { await page.locator(".map canvas").focus(); await page.keyboard.press("Shift+ArrowLeft"); await page.waitForTimeout(400); return page.evaluate(() => [globalThis.mapNow.getBearing(), globalThis.mapNow.dragRotate.isEnabled()]); };
     assert.deepEqual(await turn(), [0, false]); await hash("#/settings"); await page.getByRole("group", { name: "Turning" }).getByRole("button", { name: "Free" }).click(); await hash(`#/area/${place("Capital & Nearby").id}`); await title("Capital & Nearby"); await still();
