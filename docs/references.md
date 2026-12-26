@@ -139,6 +139,29 @@ From session 18, 2026-12-25.
 - **Used to make and read the file:** `mapshaper` (MPL-2.0, only while building it) and `topojson-client` (ISC, in the app).
 - **MapLibre doesn't fade a paint value that depends on the feature.** One that depends only on the zoom does fade, so the highlight's strength is set per layer.
 
+### Where a place's details come from
+
+Measured on 2026-12-25 on 20 famous landmarks, for D88 to D90. How well the small model reads is in [experiments/lookup](../experiments/lookup/README.md).
+
+- **OpenStreetMap with Wikidata:** a website for 19, opening times for 9, a price for none. For cafes and small places it knows less.
+- **Official sites:** 17 of 19 could be read, 2 refused (403). Hardly any has times or prices as structured data. The National Trust's site lets no program read it. A small place's site is sometimes a page on Facebook or Instagram.
+- **Google, Text Search (Enterprise):** times and website in one call. 1,000 calls a month are free, then $35 per 1,000; the month starts on the 1st at midnight Pacific time. There is no field for ticket prices or the usual length of a visit.
+
+### What a pasted link gives
+
+Tried on 2026-12-26 with 17 real links, asked for as the server does it, without an account.
+
+| Site | What a program gets |
+|---|---|
+| Instagram, a reel or a profile | The whole caption, in `og:title` and `description`. The page itself is empty |
+| Facebook, a reel | The whole caption in `og:title` only; `description` is cut short |
+| YouTube | `description` is cut short; the whole one stands in the page's data as `shortDescription`. The title also comes from `youtube.com/oembed`, without a key |
+| Articles | Most are ordinary pages |
+| Reddit, Atlas Obscura | Nothing: an empty page, or a refusal (403) |
+| TikTok | Not tried with the reader. Its oEmbed gave no title |
+
+The small model's names all stood on their pages. Lists came back whole, also from articles in Russian. What it does less well: an article about one restaurant also gave its three sister restaurants, and a list of rivers to swim in gave the rivers rather than the villages in the headings. A name that an article gives only in Russian is offered, but Photon didn't find it. A reel whose caption doesn't name the place gives nothing, because nobody listens to or looks at the video.
+
 ## Finding pictures
 
 - **Wikimedia limits questions by who asks** ([rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits), new in 2026): 10 a minute from an unknown program, 200 from one whose `User-Agent` says how to reach its owner (email, web page or wiki user). One place takes about three. Its search also says "too busy" now and then, inside an ordinary answer, and works a moment later.

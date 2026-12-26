@@ -80,6 +80,15 @@ Not a session of its own. These are questions that can't be answered on paper, o
 - **Do long lists scroll well on the Boox?** If they stutter, a second, smaller size for lists helps.
 - **Are the first few found usually enough,** or is "More" needed for most places? That says whether the words that are looked for should change (`wordsFor` in `web/src/lookup/pictures.ts`).
 
+## Looking up details
+
+**Now (D89):** opening times are ticked beforehand only when nothing speaks against them. On the five places tried, the sources always differed, if only by a note such as "and bank holidays", so none was ticked.
+
+- **Try:** look up ten places that you know.
+- **Look for:** is that too careful, so that you tick nearly the same thing every time? Then small differences could count as agreement.
+- **Pasted links:** paste or share the reels and articles you would save anyway. Are the right places offered? Do long lists of buttons get in the way?
+- **Names in Russian:** Photon found nothing for a castle that an article names only in Russian, so its English name has to be typed. The model could suggest that name as a second thing to search for, but it would come from memory, which Anton ruled out for facts. Is it wanted for a search, where he sees the result before anything is added?
+
 ## Not checked on the devices yet
 
 Left from session 10: a photo from the phone's camera added in airplane mode, then online again, seen on the other device.

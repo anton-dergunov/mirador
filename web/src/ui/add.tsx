@@ -1,8 +1,8 @@
 // Adding a place: found by its name, or by where it is. What is chosen becomes one card with name, area and category, and
 // everything else is added on its page, which opens ready for editing. "As it is" always works, also offline (D23).
-import { LocateFixed, MapPin, PenLine, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { engine, replica } from "../app";
+import { Check, LocateFixed, MapPin, PenLine, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { engine, replica, useStatus } from "../app";
 import { flag } from "../core/continents";
 import { guessArea, guessCategory, searchNear, type NewCountry } from "../core/guess";
 import type { Library } from "../core/library";
@@ -12,6 +12,7 @@ import { host } from "../core/format";
 import { kindOf, read, samePage } from "../core/shared";
 import { parseSpot } from "../core/spot";
 import { reverse, SOURCE, type Around, type Found, type Region } from "../lookup";
+import { about as saidOf, areaFor, known, readLink, suggest, worthReading, type LinkRead } from "../lookup/links";
 import type { Category, Place } from "../model.gen";
 import { addPlace, addRecord, atEnd } from "../sync/edits";
 import { AreaPicker } from "./fields/area";
@@ -27,7 +28,14 @@ import { pathOf } from "./words";
 
 /** What is about to be added. Without a position it is only a name. */
 interface Start { name: string; at?: At; region?: Region; found?: Found }
-const nobody: Found[] = [];
+const nobody: Found[] = [], nameless: LinkRead = { title: "", places: [], why: null }, unasked = ["offline", "signedOut", "outdated"];
+
+/** What the page of a kept link names. Without the server nothing is asked, and the name is typed as ever. */
+function useNamed(link?: string): { read: LinkRead; says: string } {
+  const away = unasked.includes(useStatus().state), url = link && worthReading(link) ? link : undefined, [now, set] = useState<{ of: string; read?: LinkRead }>(), mine = now && now.of === url ? now : undefined;
+  useEffect(() => { if (!url || away || mine?.read) return; let on = true; set({ of: url }); readLink(url).then((read) => on && set({ of: url, read }), () => on && set({ of: url, read: { ...nameless, why: "the server can't be reached" } })); return () => { on = false; }; }, [url, away]);
+  return { read: mine?.read ?? nameless, says: mine?.read ? saidOf(mine.read) : mine && !away ? "Reading the page…" : "" };
+}
 
 /** It starts with the area that was open. `from` is the place it was opened from, for putting the new one inside it, and
  *  `spot` is a position from the map or the device, for what is there. */
@@ -39,12 +47,15 @@ export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: 
   /** A spot from the map, the device or a pasted link: what is around it, and which area that is. */
   const about = here ?? (chosen?.found ? undefined : chosen?.at);
   useEffect(() => { if (!about) return; const stop = new AbortController(); reverse(about, { signal: stop.signal }).then((x) => setAround({ ...x, state: "" }), () => { if (!stop.signal.aborted) setAround({ found: nobody, state: "failed" }); }); return () => stop.abort(); }, [about?.[0], about?.[1]]);
-  const me = usePosition()?.at, near = useMemo(() => searchNear(lib, area, me), [lib, area, me]), looked = useFinder(here ? "" : text, { near }), { busy, run, problem } = useAction();
+  const me = usePosition()?.at, near = useMemo(() => searchNear(lib, area, me), [lib, area, me]), named = useNamed(here ? undefined : link), places = named.read.places, looked = useFinder(here ? "" : text, { near, area: areaFor(places, text) }), { busy, run, problem } = useAction();
   const typed = text.trim(), pasted = parseSpot(typed), results = here ? around.found : looked.found, own = useMemo(() => (typed && !here ? lib.search(typed).filter((h) => !h.where).slice(0, 4).map((h) => h.place) : []), [lib, typed, here]);
   const take = (f: Found) => choose({ name: f.name, at: f.at, region: f, found: f }), locate = () => run(async () => { const p = await myPosition(); go({ view: "add", area: area?.id, place: from?.id, at: spotOf([p.lon, p.lat]) }, "replace"); });
   /** A link that says no position is kept, and the field asks for the name. One that is typed letter by letter is left alone until it is whole. */
   const write = (t: string) => { const x = t.length - text.length > 7 ? read(t) : { text: t, link: undefined }; if (x.link) keepLink(x.link); setText(x.text); }, bare = /^(https?:|www\.)/i.test(typed) && !pasted;
   const there = link ? lib.data.links.find((l) => !l.deleted && l.placeId && samePage(l.url, link)) : undefined, holder = there && lib.places.get(there.placeId!);
+  // One name goes into the field by itself, once. Several wait to be tapped.
+  const { offer } = suggest(places, typed, !!there);
+  useLayoutEffect(() => { const { fill } = suggest(places, text, !!there); if (fill) setText(fill); }, [places]);
   /** One of my own places: it gets the link, if there is one, and opens. */
   const mine = (p: Place) => { if (!link) return open(p); const at = lib.linksOf(p.id); void run(async () => { if (!at.some((l) => samePage(l.url, link))) await addRecord(replica, "links", { placeId: p.id, url: link, kind: kindOf(link) === "other" ? null : kindOf(link), position: atEnd(at) }, `${p.name}: link added`); goInstead({ place: p.id }); }); };
   // The region of a spot can arrive after the card is open.
@@ -56,6 +67,8 @@ export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: 
       <FoundList lib={lib} found={results} choose={take} mine={mine} />{around.state && <p className="quiet small" role="status">{around.state === "looking" ? "Looking around…" : "The internet can't be asked now. The spot itself is enough."}</p>}</>
     : <><Pins results={results} choose={take} />
       <FinderField label="Find a place to add" hint={link ? "What is it called?" : "Name, address, or any link"} text={text} set={write} focus />
+      {offer.length > 0 && <section><h4>{offer.length > 1 ? "Places on this page" : "On this page"}</h4><div className="chips named">{offer.map((p) => { const have = known(lib, p); return <button key={p.name} type="button" className="chip" title={have ? "In your places already" : undefined} onClick={() => setText(p.name)}>{have && <Check size={16} role="img" aria-label="In your places already:" />}{p.name}</button>; })}</div></section>}
+      {!typed && named.says && <p className="quiet small" role="status">{named.says}</p>}
       {!typed && <div className="chips"><button className="chip" disabled={busy} onClick={locate}><LocateFixed size={16} />{busy ? "Looking…" : "Where I am now"}</button></div>}{problem}
       {own.length > 0 && <section><h4>{link ? "Already there: add the link to it" : "Already there"}</h4><div className="rows found">{own.map((p) => <Row key={p.id} lib={lib} place={p} open={mine} line={lib.parent(p) ? pathOf(lib, p.parentId) : undefined} />)}</div></section>}
       {pasted && <button className="as-it-is" onClick={() => choose({ name: pasted.name ?? "", at: [pasted.lon, pasted.lat] })}><MapPin size={20} /><span><b>{pasted.name ?? "This spot"}</b><small>from what was pasted</small></span></button>}
@@ -86,7 +99,7 @@ function Card({ lib, start, area: opened, from, leave }: { lib: Library; start: 
     }, isNew(into) ? { name: into.name, countryCode: into.countryCode, ...(country && { categoryIds: [country.id] }) } : undefined, link ? { url: link, kind: kindOf(link) === "other" ? null : kindOf(link) } : undefined);
     goInstead({ place: id }); edit(id);
     // The rest is looked up by itself, where there is something to look up: not for a town, and not without a position, which tells it from others of its name.
-    if (at && !wide && !category?.builtIn && !["offline", "signedOut", "outdated"].includes(engine.getStatus().state)) openPart(id, "lookup");
+    if (at && !wide && !category?.builtIn && !unasked.includes(engine.getStatus().state)) openPart(id, "lookup");
   });
   return <form className="page place form adding" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save(); }}><h1>Add a place</h1>{link && <Kept link={link} />}
     <label>Name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus={!start.name} required /></label>

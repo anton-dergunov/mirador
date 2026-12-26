@@ -31,6 +31,10 @@ interface Detail { source: string; url: string; quotes: string[]; byModel: boole
 export type FoundDetail = Detail & ({ kind: "site" | "summary" | "opening" | "price" | "booking" | "access" | "transport"; value: string } | { kind: "duration"; value: { min: number; max?: number; unit: "h" | "d" } } | { kind: "location"; value: { lat: number; lon: number; precision: "exact"; source: string; address?: string } });
 export interface Details { found: FoundDetail[]; failed: { source: string; why: string }[]; closed: "for good" | "for now" | null }
 
+/** The places that a page names. `why` says why there are none, if it couldn't be read. */
+export interface NamedPlace { name: string; area: string }
+export interface LinkRead { title: string; places: NamedPlace[]; why: string | null }
+
 export class Server {
   constructor(private root = "", private get: typeof fetch = (...a) => fetch(...a)) {}
 
@@ -59,6 +63,7 @@ export class Server {
   mapFile = (name: string) => `${this.root}/api/maps/files/${name}`;
   aboutLookups = (token: string) => this.ask<AboutLookups>("/api/lookup", 10_000, token);
   lookUp = (token: string, ask: DetailsAsk) => this.ask<Details>("/api/lookup", 60_000, token, ask);      // The server itself stops waiting after 45 seconds.
+  readLink = (token: string, url: string) => this.ask<LinkRead>("/api/lookup/link", 60_000, token, { url });
   // Pictures. The server finds them, and fetches the one that is chosen; every device keeps the size it shows.
   findPictures = (token: string, ask: PictureAsk) => this.ask<PictureRound>("/api/pictures/search", 30_000, token, ask);
   takePicture = (token: string, which: { id: string } | { url: string }) => this.ask<TakenPicture>("/api/pictures/take", 60_000, token, which);

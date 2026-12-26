@@ -15,13 +15,14 @@ from datetime import date
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
-from .fetch import Got
+from .fetch import FetchError, Got, host
 
 PAGE_CHARS, PAGES = 14_000, 4
 
 BLOCKS = {"p", "div", "li", "ul", "ol", "tr", "table", "section", "article", "header", "footer", "main", "br", "dt", "dd", "dl",
           "h1", "h2", "h3", "h4", "h5", "h6", "address", "figcaption", "blockquote", "details", "summary", "button"}
 SILENT = {"script", "style", "noscript", "svg", "template", "select", "iframe", "nav"}
+WALL = re.compile(r"(?i)verifying (that )?(you|your browser)|just a moment|enable javascript|captcha|access denied|are you (a )?(human|robot)|unusual traffic")
 VOID = {"br", "img", "input", "meta", "link", "hr", "source", "area", "base", "col", "embed", "track", "wbr"}
 
 
@@ -98,6 +99,16 @@ def page(got: Got) -> Page:
     if (tells := r.said.get("description") or r.said.get("og:description")) and tells not in seen:
         kept.insert(0, " ".join(tells.split()))
     return Page(got.url, title[:200], "\n".join(kept), about, r.said, [(urljoin(got.url, h), t) for h, t in r.links])
+
+
+def readable(got: Got) -> Page:
+    """The page, or why there is nothing to read in it."""
+    if "html" not in got.type:
+        raise FetchError(f"{host(got.url)} sends something else than a page")
+    found = page(got)
+    if len(found.text) < 1500 and WALL.search(f"{found.title} {found.text}"):
+        raise FetchError(f"{host(got.url)} doesn't let programs read it")
+    return found
 
 
 # --- which pages ---------------------------------------------------------------------------------------------------
@@ -233,7 +244,7 @@ WITH_IT = re.compile(r"accompan|supervis|\b(dogs?|pets?|bags?|luggage|rucksacks?
 CAR = re.compile(r"(?i)\b(driv(e|es|ing)|cars?|car park|parking|motorway|by road|park and ride|sat ?nav|taxi|junction|[AM]\d{1,4})\b")
 
 
-def _flat(s: str) -> str:
+def flat(s: str) -> str:
     s = unicodedata.normalize("NFKC", s).casefold()
     s = re.sub(r"[‐-―−]", "-", re.sub(r"[‘’`´]", "'", re.sub(r"[“”]", '"', s)))
     return " ".join(s.replace("|", " ").split())
@@ -276,10 +287,10 @@ def why_not(kind: str, value: str, quotes: list[str], text: str, today: date) ->
     """Why a value isn't believed; None if it is."""
     if not value.strip() or not quotes or len(value) > 400:
         return "nothing to check"
-    whole, said = _flat(text), " … ".join(_flat(q) for q in quotes)
-    if any(not _flat(q) or _flat(q) not in whole for q in quotes):
+    whole, said = flat(text), " … ".join(flat(q) for q in quotes)
+    if any(not flat(q) or flat(q) not in whole for q in quotes):
         return "the quote isn't on the page"
-    v = _flat(value)
+    v = flat(value)
     if more := _numbers(v) - _numbers(said):
         return f"a number that isn't in the quote: {', '.join(sorted(more))}"
     if more := _dates(v) - _dates(said):

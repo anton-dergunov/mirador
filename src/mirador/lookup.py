@@ -24,7 +24,7 @@ from .fetch import MAX_PAGE, Fetch, FetchError, host
 from .gemini import Gemini, ModelError
 from .google import Google
 from .osm import Osm, Spot, metres
-from .reading import FORM, RULES, Page, Read, about_it, believed, next_pages, page, question
+from .reading import FORM, RULES, Page, Read, about_it, believed, next_pages, question, readable
 
 log = logging.getLogger("mirador.lookup")
 
@@ -33,7 +33,6 @@ AGREE = 150  # metres between two sources that mean the same spot
 OWN, OSM, GOOGLE = "its own site", "OpenStreetMap", "Google"
 SOCIAL = ("facebook.com", "instagram.com", "tiktok.com", "twitter.com", "x.com", "youtube.com", "linktr.ee", "tripadvisor.com",
           "tripadvisor.co.uk")  # worth a link, but nothing to read
-WALL = re.compile(r"(?i)verifying (that )?(you|your browser)|just a moment|enable javascript|captcha|access denied|are you (a )?(human|robot)|unusual traffic")
 CLOSED = {"CLOSED_PERMANENTLY": "for good", "CLOSED_TEMPORARILY": "for now"}
 
 
@@ -252,13 +251,7 @@ class Lookup:
         return out
 
     def _page(self, url: str) -> Page:
-        got = self.fetch(url, MAX_PAGE, seconds=8)
-        if "html" not in got.type:
-            raise FetchError(f"{host(url)} sends something else than a page")
-        found = page(got)
-        if len(found.text) < 1500 and WALL.search(f"{found.title} {found.text}"):
-            raise FetchError(f"{host(url)} doesn't let programs read it")
-        return found
+        return readable(self.fetch(url, MAX_PAGE, seconds=8))
 
     def _perhaps(self, url: str) -> Page | None:
         try:

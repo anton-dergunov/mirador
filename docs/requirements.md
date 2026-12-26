@@ -5,7 +5,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 - **Numbers are stable.** A new requirement takes the next free number, wherever it stands on the page.
 - *(proposed)* marks an idea that came from the agent, not from me. It can be dropped freely.
 - *(later)* and *(low priority)* mean exactly that. They are wanted or welcome, and never bans. What is really ruled out is under [Ruled out](#ruled-out).
-- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), plan files, proposals, pictures, repeatable imports and the UK's places (session 08), the online map with its settings, my position and what is near (session 09), finding and locating places (session 19), the order of lists, the categories and links as a start (session 23), and choosing pictures (session 10). Mark a row ✅ or ◐ after its text when that changes.
+- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), plan files, proposals, pictures, repeatable imports and the UK's places (session 08), the online map with its settings, my position and what is near (session 09), finding and locating places (session 19), the order of lists, the categories and links as a start (session 23), choosing pictures (session 10), and looking up details and reading pasted links (session 11). Mark a row ✅ or ◐ after its text when that changes.
 
 ## Purpose
 
@@ -33,13 +33,13 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | R15 | Venues (theatres, cinemas, concert halls), where a visit makes sense only when something is on: the link to the programme is what matters, and I can go through such links to see what is on ✅ | 02, 06 |
 | R16 | Activities and experiences may have no single location (sailing, northern lights), and may have a season (lavender, fruit picking) | 02 |
 | R17 | Categories for places. A list groups itself by category once it is longer than a number set in Settings (about 30), and stays flat below it. A button on the list switches that list by itself ✅ | 02, 06 |
-| R18 | Structured details: precise location, links (official site, Instagram reels, articles), ticket cost, opening times, access rules and other practical facts. They are stored in full, and stay out of the way until I open them ◐ | 02, 06, 11 |
+| R18 | Structured details: precise location, links (official site, Instagram reels, articles), ticket cost, opening times, access rules and other practical facts. They are stored in full, and stay out of the way until I open them ✅ | 02, 06, 11 |
 | R19 | An entry can belong to several countries (Tour du Mont Blanc) | 02 |
 | R20 | **A rating**, optional. In practice it runs from mildly to highly positive; it also supports negative. All the places I have now count as positive ✅ | 02, 06, 07 |
 | R21 | Ratings help me choose by situation: at home an ordinary park is fine, but with two days somewhere unique I want only the most interesting places ◐ | 06, 09, 13 |
 | R22 | **Visited or not, and when.** This stands on its own, without a trip ◐ | 02, 07, 13 |
 | R23 | A list of rejected places, kept apart from everything else and empty at the start. A rejected place isn't suggested again *(this last part: proposed)*. Rejecting by hand isn't needed for now ◐ | 02, 07, 16 |
-| R24 | How long a place usually takes (part of a day, a day, several days, or hours when known), filled from a source that has it; Google Maps shows it for some places | 02, 11 |
+| R24 | How long a place usually takes (part of a day, a day, several days, or hours when known), filled from a source that has it; Google Maps shows it for some places ✅ (from the place's own site; Google doesn't hand it out) | 02, 11 |
 
 ## Looking around
 
@@ -80,11 +80,11 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | # | Requirement | Sessions |
 |---|---|---|
 | R44 | Adding a place is quick, also on the phone while I am out. It goes straight to its area, with as much as possible worked out for me; there is no inbox to sort later ✅ | 19 |
-| R45 | Add from a pasted link, such as an Instagram reel or an article ◐ (the link is kept and the name asked for; reading the page comes in 11) | 23, 11 |
-| R46 | Help with filling in an entry: find its location, pictures, links and practical facts, and put them in a tidy format | 11 |
+| R45 | Add from a pasted link, such as an Instagram reel or an article ✅ | 23, 11 |
+| R46 | Help with filling in an entry: find its location, pictures, links and practical facts, and put them in a tidy format ✅ | 11 |
 | R47 | Choose a picture from several candidates inside the app, or upload my own. A random picture isn't good enough. Full size is fine ✅ | 10 |
 | R48 | Open a web search for a place or an area from the app ✅ | 07 |
-| R49 | Google Maps may be used as a source, and the results kept in my private database | 11 |
+| R49 | Google Maps may be used as a source, and the results kept in my private database ✅ | 11 |
 | R78 | **Give a place its location by searching for its name, or by picking it on the map**, when adding it and later. Typing coordinates stays possible, as the last resort ✅ | 19 |
 | R79 | **Put the places of a list in my own order** ✅ | 23 |
 

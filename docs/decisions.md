@@ -188,6 +188,10 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D91. An approximate position is no proof of the right place** (session 11, 2026-12-26). The server accepts only what is within 200 m of a position, so an approximate one would turn down the right place too. It isn't sent. OpenStreetMap and Google then have to agree on the spot, and the app offers nothing if that is more than 10 km from the approximate one.
 
+**D92. A pasted link gives names, and nothing else** (session 11, 2026-12-26). The model lists the places that a page is about, and code keeps only names that stand there. Facts from an article or a caption aren't taken: they are often old, and the place's own site is looked up anyway once it is added. So the worst that can happen is a name that nobody wants. Each place is still looked for and approved one by one.
+
+**D93. "Getting there" says nothing about driving** (Anton, 2026-12-25). There is no car, and no known starting point. The driving times at eight places were removed as one change. Eight others say only how long it takes from London, without how, and stay.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

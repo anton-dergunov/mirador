@@ -63,7 +63,7 @@
 .found-list i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font: 600 14px/1 var(--ui); } .found-list [aria-pressed="true"] { background: var(--select); }
 .adding { display: grid; gap: 14px; align-content: start; } .adding h4 { margin-bottom: 4px; } .adding .under { margin: 0; }
 .as-it-is { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 8px 14px; text-align: left; border: 1px dashed var(--rule); border-radius: var(--radius); color: var(--ink); } .as-it-is b { font-weight: 600; overflow-wrap: anywhere; } .as-it-is small { display: block; color: var(--ink-3); font-size: 14px; } .as-it-is svg { color: var(--accent); flex: none; } [data-theme="contrast"] .as-it-is { border-color: #000; }
-.chips.instead { margin-top: 8px; } .btn.choose small { color: var(--ink-3); margin-left: 6px; } .kinds-of { display: grid; gap: 10px; margin-top: 10px; }
+.chips.instead, .chips.named { margin-top: 8px; } .btn.choose small { color: var(--ink-3); margin-left: 6px; } .kinds-of { display: grid; gap: 10px; margin-top: 10px; }
 .spot-is { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 40px; color: var(--ink); } .spot-is svg { color: var(--accent); flex: none; } .spot-is span { min-width: 0; overflow-wrap: anywhere; } .add-found { margin-top: 8px; }
 /* What was just saved stands above the bar and never covers it. */
 .shell:has(.map-bar) .toasts { bottom: calc(92px + var(--safe-b)); } @media (max-width: 480px) { .shell:has(.map-bar) .toasts { bottom: calc(142px + var(--safe-b)); } }

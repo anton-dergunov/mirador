@@ -33,10 +33,10 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 21 | The map offline | Parts of the map kept on a device, a world overview, and what was seen online: the map works without internet or server, and never shows holes: [how it works](../docs/design.md), [the technical side](../docs/architecture.md#the-app) | ✅ 2026-12-25 |
 | 18 | The whole country | Opening an area always shows something, a country as a whole; countries and towns are highlighted, my countries coloured on the first page; missing locations and borders in the UK filled in: [how it works](../docs/design.md), [where borders come from](../docs/references.md#borders) | ✅ 2026-12-25 |
 | 10 | Pictures | A picture for every place, chosen in the app or uploaded, one place after another or on its page; larger copies of the small ones; countries too; all of them on every device without internet: [how it works](../docs/design.md#choosing-pictures), [the technical side](../docs/architecture.md#files) | ✅ 2026-12-25 |
-| 11 | [Filling in details](11-filling-in-details.md) | Proposals shown in the lists, with a switch; location, links and practical facts looked up; pasted links | ⏭ |
+| 11 | Filling in details | Proposals shown in the lists, with a switch; site, opening times, prices, access and location looked up, each with its source, to tick and take; a pasted link gives the places it names: [how it works](../docs/design.md#looking-up-details), [the technical side](../docs/architecture.md#looking-up-details) | ✅ 2026-12-26 |
 | 20 | [Proposed changes](20-proposed-changes.md) | An agent's change to a place waits until it is accepted. Only if use shows the need | |
 | 24 | [Guesses by a small model](24-guesses-by-a-model.md) | Area and category of a new place where the rules can't tell. Only if use shows the need | |
-| 12 | [Walks, trails and GPX](12-trails-and-gpx.md) | Routes, your position on them, GPX in and out, recording | |
+| 12 | [Walks, trails and GPX](12-trails-and-gpx.md) | Routes, your position on them, GPX in and out, recording | ⏭ |
 | 13 | [Visits and trips](13-visits-and-trips.md) | The visit log, trips with and without dates, alternatives, days | |
 | 14 | [Full import](14-full-import.md) | All countries, places, walks and trails moved, with nothing lost | |
 | 15 | [Past trips](15-past-trips.md) | Trips from the notes and from memory | |

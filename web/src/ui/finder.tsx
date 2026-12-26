@@ -12,15 +12,16 @@ export interface Looked { found: Found[]; state: "" | "looking" | "none" | "fail
 const PAUSE = 350, nobody: Found[] = [];
 /** Three letters say enough to look for; in Chinese or Japanese already two. A link or numbers aren't looked for. */
 const enough = (t: string) => t.length >= (/[\u2e80-\u9fff\uac00-\ud7af]/.test(t) ? 2 : 3) && !/^(https?:|geo:)/i.test(t) && !parseSpot(t);
-/** Looks while somebody types, after a short pause. `or` is a second text, for when the first finds nothing. */
-export function useFinder(text: string, { near, or }: { near?: [number, number]; or?: string } = {}): Looked {
+/** Looks while somebody types, after a short pause. `or` is a second text, for when the first finds nothing. With an `area`,
+ *  the two together are tried before the text alone. */
+export function useFinder(text: string, { near, or, area }: { near?: [number, number]; or?: string; area?: string } = {}): Looked {
   const typed = text.trim(), about = near?.map((x) => x.toFixed(1)).join(), [now, set] = useState<Looked>({ found: nobody, state: "" });
   useEffect(() => {
     if (!enough(typed)) return set({ found: nobody, state: "" });
     const stop = new AbortController(); set((was) => ({ ...was, state: "looking" }));
-    const wait = setTimeout(() => search([typed, or ?? ""], { near, signal: stop.signal }).then((found) => { if (!stop.signal.aborted) set({ found, state: found.length ? "" : "none" }); }, () => { if (!stop.signal.aborted) set({ found: nobody, state: "failed" }); }), PAUSE);
+    const wait = setTimeout(() => search([area ? `${typed}, ${area}` : "", typed, or ?? ""], { near, signal: stop.signal }).then((found) => { if (!stop.signal.aborted) set({ found, state: found.length ? "" : "none" }); }, () => { if (!stop.signal.aborted) set({ found: nobody, state: "failed" }); }), PAUSE);
     return () => { clearTimeout(wait); stop.abort(); };
-  }, [typed, or, about]);
+  }, [typed, or, area, about]);
   return now;
 }
 

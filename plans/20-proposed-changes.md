@@ -1,6 +1,6 @@
 # Session 20: proposed changes to places that are there
 
-**Only if use shows the need** (D53). Do the switch for proposed places first ([11](11-filling-in-details.md)), let agents work with it, and ask Anton.
+**Only if use shows the need** (D53). The switch for proposed places is there since session 11: let agents work with it first, and ask Anton.
 
 ## Goal
 

@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from . import apply as changes_mod
-from . import auth, db, fetch, files, gemini, google, importing, jobs, lookup, maps, pictures, snapshots, sync
+from . import auth, db, fetch, files, gemini, google, importing, jobs, links, lookup, maps, pictures, snapshots, sync
 from .apply import Refused
 from .config import Settings
 from .models import SCHEMA_VERSION, TYPES, setting_id
@@ -392,6 +392,11 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     def look_up(_: Device, body: DetailsIn):
         """Finds details of a place and stores nothing. What the owner takes is saved by the app, like any edit."""
         return details.look(lookup.Asked(body.names, body.area, body.at, [(x.url, x.kind) for x in body.links]), google_wanted())
+
+    @app.post("/api/lookup/link")
+    def read_link(_: Device, body: LinkIn):
+        """The places that a page names. One that can't be read is an answer too, because the link is kept all the same."""
+        return links.read(details.fetch, details.gemini, body.url)
 
     # --- map areas -----------------------------------------------------------------------------------------
 
