@@ -2,21 +2,21 @@
 // everything else is added on its page, which opens ready for editing. "As it is" always works, also offline (D23).
 import { LocateFixed, MapPin, PenLine, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { replica } from "../app";
+import { engine, replica } from "../app";
 import { flag } from "../core/continents";
 import { guessArea, guessCategory, searchNear, type NewCountry } from "../core/guess";
 import type { Library } from "../core/library";
 import { back, go, goInstead, useWhere, where } from "../core/nav";
 import { myPosition, usePosition } from "../core/position";
 import { host } from "../core/format";
-import { read, samePage } from "../core/shared";
+import { kindOf, read, samePage } from "../core/shared";
 import { parseSpot } from "../core/spot";
 import { reverse, SOURCE, type Around, type Found, type Region } from "../lookup";
 import type { Category, Place } from "../model.gen";
 import { addPlace, addRecord, atEnd } from "../sync/edits";
 import { AreaPicker } from "./fields/area";
-import { edit } from "./fields/part";
-import { CategoryChips, kindOf } from "./fields/place";
+import { edit, openPart } from "./fields/part";
+import { CategoryChips } from "./fields/place";
 import { FinderField, FoundList, regionLine, Status, useFinder } from "./finder";
 import { CategoryIcon, linkIcon, linkKind } from "./icons";
 import { carried, keepLink, useLink } from "./carrying";
@@ -85,6 +85,8 @@ function Card({ lib, start, area: opened, from, leave }: { lib: Library; start: 
       ...(at && { locations: [{ lat: at[1], lon: at[0], precision: wide ? "approximate" as const : "exact" as const, ...(exact && { source: SOURCE }), ...(exact && found.address && { address: found.address }) }] }),
     }, isNew(into) ? { name: into.name, countryCode: into.countryCode, ...(country && { categoryIds: [country.id] }) } : undefined, link ? { url: link, kind: kindOf(link) === "other" ? null : kindOf(link) } : undefined);
     goInstead({ place: id }); edit(id);
+    // The rest is looked up by itself, where there is something to look up: not for a town, and not without a position, which tells it from others of its name.
+    if (at && !wide && !category?.builtIn && !["offline", "signedOut", "outdated"].includes(engine.getStatus().state)) openPart(id, "lookup");
   });
   return <form className="page place form adding" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save(); }}><h1>Add a place</h1>{link && <Kept link={link} />}
     <label>Name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus={!start.name} required /></label>

@@ -6,6 +6,7 @@ import { searchNear } from "../../core/guess";
 import { myPosition, usePosition } from "../../core/position";
 import { date, parseDate } from "../../core/format";
 import type { Library } from "../../core/library";
+import { kindOf } from "../../core/shared";
 import { parseSpot } from "../../core/spot";
 import { SOURCE, type Found } from "../../lookup";
 import type { Category, Fact, Link, Location, Page, Place, Season } from "../../model.gen";
@@ -55,9 +56,6 @@ export function AlsoInField({ lib, place, close }: FieldProps) {
 
 // ---- links
 type Kind = NonNullable<Link["kind"]>;
-const known: [RegExp, Kind][] = [[/(^|\.)(instagram|tiktok|facebook|threads|pinterest)\./, "social"], [/(^|\.)(youtube|vimeo)\.|^youtu\.be$/, "video"], [/^maps\.|^goo\.gl$|\.goo\.gl$|openstreetmap\.org$/, "map"], [/(^|\.)(booking|getyourguide|viator|eventbrite|ticketmaster)\./, "booking"], [/wikipedia\.org$|(^|\.)(guardian|nytimes|bbc|timeout|atlasobscura|medium|substack)\./, "article"]];
-/** What a link most likely is, from its address. */
-export function kindOf(url: string): Kind { try { const u = new URL(url), host = u.hostname.replace(/^www\./, ""); return /^google\./.test(host) && u.pathname.startsWith("/maps") ? "map" : (known.find(([r]) => r.test(host))?.[1] ?? "other"); } catch { return "other"; } }
 export const asAddress = (s: string) => { const text = s.trim(), url = /^https?:\/\//i.test(text) ? text.replace(/^https?/i, (x) => x.toLowerCase()) : `https://${text}`; try { return new URL(url).hostname.includes(".") && !/\s/.test(text) ? url : undefined; } catch { return undefined; } };
 /** Moves something within its list, one step at a time. `peers` are those of the list that stand together with it. */
 function Order({ collection, list, peers = list, id, message }: { collection: Name; list: { id: string; position?: number }[]; peers?: { id: string }[]; id: string; message: string }) {

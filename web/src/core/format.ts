@@ -68,7 +68,9 @@ export function dayDate(start: string | null | undefined, day: number): string {
 }
 export const duration = (d: Place["duration"]) => {
   if (!d) return "";
-  const n = d.max && d.max !== d.min ? `${d.min} to ${d.max}` : `${d.min}`;
+  const long = !!d.max && d.max !== d.min, minutes = (h: number) => Math.round(h * 60);
+  if (d.unit === "h" && d.min > 0 && d.min < 1) return !long ? `${minutes(d.min)} minutes` : d.max! < 1 ? `${minutes(d.min)} to ${minutes(d.max!)} minutes` : `${minutes(d.min)} minutes to ${d.max} ${d.max === 1 ? "hour" : "hours"}`;
+  const n = long ? `${d.min} to ${d.max}` : `${d.min}`;
   return `${n} ${d.unit === "h" ? (n === "1" ? "hour" : "hours") : n === "1" ? "day" : "days"}`;
 };
 /** "Jun to Aug", or separate months. */

@@ -1,5 +1,5 @@
 // Small shared pieces.
-import { CircleCheck, Lightbulb, Star, X } from "lucide-react";
+import { CircleCheck, Lightbulb, Star, TriangleAlert, X } from "lucide-react";
 import { Marked } from "marked";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { flag } from "../core/continents";
@@ -66,6 +66,8 @@ export function Text({ children, inline }: { children: string; inline?: boolean 
 /** A text in one line, without its marks. */
 export const unformatted = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[#*_`]/g, "");
 
+/** Stands beside a value that a model read on a page, until somebody edits or confirms it (D87). */
+export const ReadByModel = () => <span className="read-by-model"><TriangleAlert size={13} aria-hidden />read by a model, not checked</span>;
 /** Runs something that is stored on the device. While it runs the buttons rest; if it fails, the reason is shown and nothing is lost. */
 export function useAction() {
   const [busy, setBusy] = useState(false), [error, setError] = useState<string>();

@@ -1,6 +1,6 @@
 // Editing in place. A page is made of parts. The Edit button marks them and lists what is still empty, and a tapped part
 // turns into its field where it stands.
-import { Check, CirclePlus, Pencil } from "lucide-react";
+import { Check, CirclePlus, Pencil, Search } from "lucide-react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { lasting } from "../lists";
 
@@ -42,9 +42,9 @@ export function Part({ id, label, empty, className = "", field, children }: Prop
   if (on) return <div className={`part ${className}`}>{children}<button className="part-open" aria-label={`Edit ${label}`} onClick={() => open(id)} autoFocus={here} /></div>;
   return className ? <div className={className}>{children}</div> : <>{children}</>;
 }
-/** What is still empty, or can be added once more. */
+/** What is still empty, or can be added once more; and looking it up. */
 export function More({ items }: { items: [id: string, label: string][] }) {
   const { on, opened, open } = usePage(), left = items.filter(([id]) => !opened.includes(id));
-  return on && left.length ? <div className="more">{left.map(([id, label]) => <button key={id} className="chip" onClick={() => open(id)}><CirclePlus size={16} />{label}</button>)}</div> : null;
+  return on && left.length ? <div className="more">{left.map(([id, label]) => <button key={id} className="chip" onClick={() => open(id)}>{id === "lookup" ? <Search size={16} /> : <CirclePlus size={16} />}{label}</button>)}</div> : null;
 }
 export function useOneMoreField() { useEffect(() => { count.set(++fields); return () => count.set(--fields); }, []); }

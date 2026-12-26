@@ -67,6 +67,8 @@ In `experiments/lookup/`, before any app code depends on it. About 20 of Anton's
 
 ## D. The app
 
+**Built on 2026-12-26.** How it looks is in [design](../docs/design.md#looking-up-details); the new decision is D91. Tried in the app with the real keys on five public places in London: the right place each time, 2 to 7 seconds, five more calls to Google (15 of the Mac's 40 are used). Opening times differed in all five, if only by a note such as "and bank holidays", so none was ticked. **To watch while using it:** whether that is too careful.
+
 The answer of `POST /api/lookup` is `Row` in `src/mirador/lookup.py`: `sure` false means "don't tick". `closed` says that Google knows the place as closed, for good or for now, and belongs at the top of the panel.
 
 **Tried with the real keys on 2026-12-25**, on six places with ten calls to Google. The model's values were compared with the words they rest on: all true, but one was a rule about children, which code now drops. Google first gave a museum's venue hire instead of the museum; it was not ticked, and is fixed. What it showed, for D:
@@ -76,12 +78,12 @@ The answer of `POST /api/lookup` is `Row` in `src/mirador/lookup.py`: `sure` fal
 - The National Trust's site lets no program read it, so its places get only what Google and OpenStreetMap know.
 - A cafe that OpenStreetMap doesn't know gets nothing without a position, so the panel should then suggest setting the location first.
 
-- [ ] **"Look up details"** stands among the small buttons while a place is edited (`More` in `web/src/ui/fields/part.tsx`). After adding a place with a location it starts by itself.
-- [ ] **One panel** (`web/src/ui/fields/lookup.tsx`): a row per value with tick, source and, where there is one, the present value beside it. Empty fields are ticked; anything that would replace something isn't. Values read by the model have an icon and show their quote on a tap; **the small warning also stays on the place's page once they are saved.** If sources disagree, all are shown and none is ticked.
-- [ ] **"Take these"** saves all in one change, so one Undo takes it back. Facts get source and month. A site that is linked already isn't offered again.
-- [ ] Offline, or with nothing found, it says so in one line.
+- [x] **"Look up details"** stands among the small buttons while a place is edited (`More` in `web/src/ui/fields/part.tsx`). After adding a place with a location it starts by itself.
+- [x] **One panel** (`web/src/ui/fields/lookup.tsx`): a row per value with tick, source and, where there is one, the present value beside it. Empty fields are ticked; anything that would replace something isn't. Values read by the model have an icon and show their quote on a tap; **the small warning also stays on the place's page once they are saved.** If sources disagree, all are shown and none is ticked.
+- [x] **"Take these"** saves all in one change, so one Undo takes it back. Facts get source and month. A site that is linked already isn't offered again.
+- [x] Offline, or with nothing found, it says so in one line.
 - [x] Settings: the switch for Google and the count. Built with C.
-- [ ] A visit of less than an hour reads "0.5 hours": say minutes instead (`duration` in `web/src/core/format.ts`).
+- [x] A visit of less than an hour reads "0.5 hours": say minutes instead (`duration` in `web/src/core/format.ts`).
 
 ## E. Pasted links
 

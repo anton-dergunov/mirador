@@ -91,18 +91,20 @@ export class Library {
     this.questions = live(data.conflicts).filter((c) => { const r = this.record(c.collection, c.recordId); return r && !r.deleted; });
   }
 
-  /** The same places with the proposed ones where they would stand: for lists, search and the map. Everything that decides
-   *  something, such as a guess for a new place, asks the collection. */
   /** Whether Google may be asked when details are looked up: one switch for all devices, and on unless it was turned off. */
   get asksGoogle(): boolean { return this.data.settings.find((s) => s.key === "googleLookups" && !s.deleted)?.value !== false; }
+  /** The same places with the proposed ones where they would stand: for lists, search and the map. Everything that decides
+   *  something, such as a guess for a new place, asks the collection. */
   withProposals = (): Library => (this.own !== this ? this : (this.sibling ??= new Library(this.data, this.groupAbove, this.month, this.grouped, this)));
   private hidden = (p: Place) => !!p.state && !(p.state === "proposed" && this.own !== this);
 
   record = (collection: string, id: string): Rec | undefined => (this.data[collection as Name] as unknown as Rec[] | undefined)?.find((r) => r.id === id);
 
   // ---- the tree
-  /** Its name with that of the area it is in, as one would type it into a search. A group of areas is only in this collection. */
-  named = (p: Place) => [p.name, this.path(p).findLast((x) => this.category(x)?.builtIn !== "group")?.name].filter(Boolean).join(", ");
+  /** The area it is in, by a name that others know too: a group of areas is only in this collection. */
+  areaName = (p: Place) => this.path(p).findLast((x) => this.category(x)?.builtIn !== "group")?.name;
+  /** Its name with that of its area, as one would type it into a search. */
+  named = (p: Place) => [p.name, this.areaName(p)].filter(Boolean).join(", ");
   children = (id = "top"): Place[] => this.kids.get(id) ?? none;
   parent = (p: Place) => (p.parentId ? this.places.get(p.parentId) : undefined);
   path(p: Place): Place[] {

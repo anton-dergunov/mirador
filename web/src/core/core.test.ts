@@ -70,7 +70,7 @@ describe("worked out, not stored", () => {
 it("writes dates and spans in words", () => {
   expect(["2015", "2015~", "2015-22", "2015-22~", "2015-07~", "2015-07-14", "2015-07-14/2015-07-26", "2024-01-13/2024-03-02"].map(date)).toEqual(["2015", "about 2015", "Summer 2015", "about Summer 2015", "about July 2015", "14 July 2015", "14 to 26 July 2015", "13 January to 2 March 2024"]);
   expect(dayDate("2024-01-13/2024-03-02", 3)).toMatch(/15 Jan/); expect(dayDate("2026", 1)).toBe("");
-  expect([monthSpan([6, 7, 8]), monthSpan([1, 2, 12]), monthSpan([5, 9])]).toEqual(["Jun to Aug", "Dec to Feb", "May, Sep"]); expect(duration({ min: 1, unit: "d" })).toBe("1 day");
+  expect([monthSpan([6, 7, 8]), monthSpan([1, 2, 12]), monthSpan([5, 9])]).toEqual(["Jun to Aug", "Dec to Feb", "May, Sep"]); expect(duration({ min: 1, unit: "d" })).toBe("1 day"); expect([{ min: 0.5 }, { min: 0.33, max: 0.67 }, { min: 0.5, max: 1 }, { min: 0.75, max: 1.5 }, { min: 1, max: 2 }, { min: 1 }].map((d) => duration({ ...d, unit: "h" }))).toEqual(["30 minutes", "20 to 40 minutes", "30 minutes to 1 hour", "45 minutes to 1.5 hours", "1 to 2 hours", "1 hour"]);
 });
 it("keeps the place in the address", () => { for (const h of ["#/", "#/area/a/place/b", "#/trips", "#/trip/t/place/b", "#/question/q", "#/rejected", "#/add/area/a", "#/add/area/a/at/60.1,-5.2", "#/add/area/a/card", "#/settings", "#/programmes", "#/programmes/area/a", "#/trips/trip/t"]) expect(write(parse(h))).toBe(h); expect(["#/area/a", "#/trip/t/place/b"].map((h) => tabOf(parse(h)))).toEqual(["places", "trips"]); });
 

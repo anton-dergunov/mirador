@@ -1,7 +1,9 @@
 // What can be changed, as operations. Only fields that really changed are sent, each with the value seen before.
 import { positionIn, type Library } from "../core/library";
-import type { Category, Link, Picture, Place, Visit } from "../model.gen";
+import { kindOf } from "../core/shared";
+import type { Category, Fact, Link, Location, Picture, Place, Visit } from "../model.gen";
 import type { Replica } from "./replica";
+import type { FoundDetail } from "./server";
 import { newId, same, settingId, type Edit, type Name, type Op, type Rec, type Waiting } from "./types";
 
 export function changed(now: Rec, values: Record<string, unknown>): Record<string, Edit> {
@@ -42,6 +44,27 @@ export async function addRecord(replica: Replica, collection: Name, fields: Reco
   return id;
 }
 export const removeRecord = (replica: Replica, collection: Name, id: string, message: string) => replica.commit(message, removeOps(replica, collection, id));
+
+/** Gives a place what was looked up and chosen, in one change, so that one Undo takes all of it back. Facts say where they are
+ *  from and in which month, and what a model read keeps its mark until somebody has looked at it (D87). */
+export function takeDetails(replica: Replica, id: string, taken: FoundDetail[], month = new Date().toLocaleDateString("sv").slice(0, 7)) {
+  const now = replica.get("places", id) as Place | undefined; if (!now || now.deleted) return Promise.reject(new Error("This place isn't there any more."));
+  const values: Partial<Place> = {}, facts: Record<string, Fact> = {}, links: Op[] = [];
+  for (const x of taken) {
+    if (x.kind === "site") {
+      const kind = kindOf(x.value), name = new URL(x.value).hostname.replace(/^www\./, "").split(".")[0], position = atEnd(replica.data().links.filter((l) => !l.deleted && l.placeId === id)) + links.length;
+      links.push({ op: "create", collection: "links", id: newId(), fields: { placeId: id, url: x.value, kind: kind === "other" ? "official" : kind, ...(kind === "social" && { title: `${name[0].toUpperCase()}${name.slice(1)} page` }), position } });
+    } else if (x.kind === "summary") values.summary = x.value;
+    else if (x.kind === "duration") values.duration = { ...x.value, ...(x.byModel && { byModel: true }) };
+    else if (x.kind === "location") {
+      const all = now.locations ?? [], i = Math.max(0, all.findIndex((l) => l.lat != null)), was: Location | undefined = all[i], address = was?.address ?? x.value.address;
+      values.locations = [...all.slice(0, i), { ...was, ...x.value, ...(address && { address }) }, ...all.slice(i + 1)];
+    } else facts[x.kind] = { text: x.value, source: x.url || x.source, checkedAt: month, ...(x.byModel && { byModel: true }) };
+  }
+  if (Object.keys(facts).length) values.facts = { ...now.facts, ...facts };
+  const fields = changed(now as unknown as Rec, values);
+  return replica.commit(`${now.name}: details looked up`, [...(Object.keys(fields).length ? [{ op: "update", collection: "places", id, fields } as Op] : []), ...links]);
+}
 
 type Placed = { id: string; position?: number };
 /** The position for something new at the end of a list. */

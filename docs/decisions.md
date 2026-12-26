@@ -186,6 +186,8 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D90. Only the app looks things up** (Anton, 2026-12-25). A plan of an agent, an import or accepting a place asks nobody: what is in them is exact already. Agents use Google's API only when Anton asks for it.
 
+**D91. An approximate position is no proof of the right place** (session 11, 2026-12-26). The server accepts only what is within 200 m of a position, so an approximate one would turn down the right place too. It isn't sent. OpenStreetMap and Google then have to agree on the spot, and the app offers nothing if that is more than 10 km from the approximate one.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

@@ -38,10 +38,12 @@ function vectorTile(layer, z) {
 /** The map services, played by the test: OpenFreeMap gives a sea and nothing else, Protomaps empty tiles, Mapterhorn no heights.
  *  Photon finds `findable`; `asked.searches` lists what it was asked, and with "photon" in `asked.down` it refuses. Tests never ask the real ones. `asked` lists what OpenFreeMap was asked; a service named in `asked.down` doesn't answer,
  *  and with "protomaps tiles" in it only its tiles fail. With `tiles` OpenFreeMap has land everywhere, in the source layer
- *  "landcover" with the zoom of its tile as `z`, and Mapterhorn a hill. */
+ *  "landcover" with the zoom of its tile as `z`, and Mapterhorn a hill. Details of a place are looked up in `asked.details`,
+ *  which finds nothing unless a test puts something there; `asked.lookups` lists the questions. */
 export async function mapService(context, asked = [], tiles = false) {
   const style = { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "sea", type: "background", paint: { "background-color": "#b9ccd3" } }] };
-  const cors = { "Access-Control-Allow-Origin": "*" }; asked.down = new Set(); asked.searches = [];
+  const cors = { "Access-Control-Allow-Origin": "*" }; asked.down = new Set(); asked.searches = []; asked.lookups = []; asked.details = { found: [], failed: [], closed: null };
+  await context.route("**/api/lookup", (r) => { if (r.request().method() !== "POST") return r.fallback(); asked.lookups.push(r.request().postDataJSON()); return asked.down.has("lookup") ? r.abort() : r.fulfill({ json: asked.details }); });
   await context.route("https://photon.komoot.io/**", (r) => { const url = new URL(r.request().url()); asked.searches.push(url); return asked.down.has("photon") ? r.fulfill({ status: 503, headers: cors }) : r.fulfill({ json: findPlaces(url), headers: cors }); });
   if (tiles) Object.assign(style, { sprite: "https://tiles.openfreemap.org/sprites/x/ofm", sources: { ne2_shaded: { type: "raster", tiles: ["https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png"], maxzoom: 6, tileSize: 256 }, openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/planet" } }, layers: [...style.layers,
     { id: "relief", type: "raster", source: "ne2_shaded", maxzoom: 7 }, { id: "lake", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": "#9fc3d1" } }, { id: "meadow", type: "fill", source: "openmaptiles", "source-layer": "landcover", paint: { "fill-color": "#cfe0b0" } }] });

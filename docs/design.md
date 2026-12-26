@@ -87,6 +87,17 @@ Built in session 10.
 - **Small ones** show the present picture beside the others, and the same photo in a larger size comes first, with a sign. "Keep it" is remembered. Nothing is replaced without a tap.
 - **Without the server** only My own and No picture work, and the page says so.
 
+## Looking up details
+
+Built in session 11.
+
+- **"Look up details"** is the first of the small buttons while a place is edited. After a place with a location is added, it starts by itself. Areas don't have it.
+- **One line per value** with a tick, where it is from, and "Now: …" if the place has something else already. Ticked beforehand is only what is certain and replaces nothing. Where sources disagree all are shown, none is ticked, and only one can be taken.
+- **What isn't offered:** a site that is linked already, a description where there is one, and what the place says already.
+- **"Take these"** saves everything in one change, so one Undo takes it back. Closing takes nothing.
+- **What a model read** has an icon, and a tap on it shows the words on the page. On the place's page it keeps a small warning, "read by a model, not checked", until it is edited or "Checked now" is tapped (D87).
+- **When little is found** the panel says why in a line: a source that failed, no internet, or a missing location, with a button to set it. A place that Google knows as closed says so at the top.
+
 ## The categories
 
 Built in session 23. Opened from Settings.

@@ -24,6 +24,13 @@ export interface TakenPicture { checksum: string; width: number; height: number;
 /** What can be looked up, and the calls to Google of this month. `used` is null when the server can't count them. */
 export interface AboutLookups { reads: boolean; google: { key: boolean; on: boolean; used: number | null; most: number } }
 
+/** What is known of a place whose details are looked up. `at` is latitude, longitude. */
+export interface DetailsAsk { names: string[]; area: string; links: { url: string; kind?: string | null }[]; at?: [number, number] }
+/** One value that was found: `Row` in lookup.py. `sure`: it may be ticked beforehand. `quotes` are the words it was read from. */
+interface Detail { source: string; url: string; quotes: string[]; byModel: boolean; sure: boolean; also: string[] }
+export type FoundDetail = Detail & ({ kind: "site" | "summary" | "opening" | "price" | "booking" | "access" | "transport"; value: string } | { kind: "duration"; value: { min: number; max?: number; unit: "h" | "d" } } | { kind: "location"; value: { lat: number; lon: number; precision: "exact"; source: string; address?: string } });
+export interface Details { found: FoundDetail[]; failed: { source: string; why: string }[]; closed: "for good" | "for now" | null }
+
 export class Server {
   constructor(private root = "", private get: typeof fetch = (...a) => fetch(...a)) {}
 
@@ -51,6 +58,7 @@ export class Server {
   removeMap = (token: string, id: string) => this.ask<unknown>(`/api/maps/${id}`, 20_000, token, undefined, "DELETE");
   mapFile = (name: string) => `${this.root}/api/maps/files/${name}`;
   aboutLookups = (token: string) => this.ask<AboutLookups>("/api/lookup", 10_000, token);
+  lookUp = (token: string, ask: DetailsAsk) => this.ask<Details>("/api/lookup", 60_000, token, ask);      // The server itself stops waiting after 45 seconds.
   // Pictures. The server finds them, and fetches the one that is chosen; every device keeps the size it shows.
   findPictures = (token: string, ask: PictureAsk) => this.ask<PictureRound>("/api/pictures/search", 30_000, token, ask);
   takePicture = (token: string, which: { id: string } | { url: string }) => this.ask<TakenPicture>("/api/pictures/take", 60_000, token, which);
