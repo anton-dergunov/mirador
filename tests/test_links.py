@@ -69,7 +69,8 @@ def names(said: dict) -> list[str]:
 
 def test_a_reel_gives_the_places_in_its_caption(world):
     said = world.read(REEL, ("Reed Castle", "Lower Lakes"), "The Tin Museum", "Old Mill")
-    assert said["places"] == [{"name": "Reed Castle", "area": "Lower Lakes"}, {"name": "The Tin Museum", "area": ""}, {"name": "Old Mill", "area": ""}]
+    none = {"english": "", "englishArea": ""}
+    assert said["places"] == [{"name": "Reed Castle", "area": "Lower Lakes", **none}, {"name": "The Tin Museum", "area": "", **none}, {"name": "Old Mill", "area": "", **none}]
     assert said["why"] is None and said["title"].startswith("Mia on Instagram")
 
 
@@ -93,11 +94,24 @@ def test_an_article_is_read_without_its_menu(world):
 
 def test_only_what_stands_on_the_page_is_kept(world):
     said = world.read(REEL, "Glass Palace", ("Reed Castle", "Westmark"), "reed castle", "Castle Falls", "Reed", "Ree", "x" * 200, "")
-    assert said["places"][0] == {"name": "Reed Castle", "area": ""}  # the area isn't on the page
+    assert said["places"][0] == {"name": "Reed Castle", "area": "", "english": "", "englishArea": ""}  # the area isn't on the page
     assert names(said) == ["Reed Castle", "Castle Falls", "Reed"]  # each once; a hashtag counts, a piece of a word doesn't
     for odd in ({"name": "Old Mill"}, "Old Mill", [None, 7, {"name": 3}, ["Old Mill"]]):
         world.says = odd
         assert world.read(REEL)["places"] == []
+
+
+def test_a_name_in_another_language_gets_an_english_one_to_search_with(world):
+    world.pages[ARTICLE] = f"<title>Замки</title><p>Замок Рид, Озёра. Tin Museum, Озёра. {'Он стоит у воды. ' * 5}</p>"
+    world.says = [{"name": "Замок Рид", "area": "Озёра", "english": " Reed  Castle.", "englishArea": "Lower Lakes"},
+                  {"name": "Tin Museum", "area": "Озёра", "english": "tin museum", "englishArea": "Lower Lakes"},
+                  {"name": "Стеклянный дворец", "area": "", "english": "Glass Palace", "englishArea": ""}]
+    said = world.read(ARTICLE)["places"]
+    assert said[0] == {"name": "Замок Рид", "area": "Озёра", "english": "Reed Castle", "englishArea": "Lower Lakes"}
+    assert said[1] == {"name": "Tin Museum", "area": "Озёра", "english": "", "englishArea": "Lower Lakes"}
+    assert len(said) == 2  # an English name doesn't bring in a place that the page doesn't name
+    world.says = [{"name": "Замок Рид", "area": "Westmark", "english": "x" * 90, "englishArea": "Westmark"}, {"name": "Tin Museum", "area": "", "english": 7}]
+    assert [(p["english"], p["englishArea"]) for p in world.read(ARTICLE)["places"]] == [("", ""), ("", "")]
 
 
 def test_there_is_an_end_to_a_list(world):

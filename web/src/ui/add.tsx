@@ -12,7 +12,7 @@ import { host } from "../core/format";
 import { kindOf, read, samePage } from "../core/shared";
 import { parseSpot } from "../core/spot";
 import { reverse, SOURCE, type Around, type Found, type Region } from "../lookup";
-import { about as saidOf, areaFor, known, readLink, suggest, worthReading, type LinkRead } from "../lookup/links";
+import { about as saidOf, chosenOf, known, readLink, suggest, textsFor, worthReading, type LinkRead } from "../lookup/links";
 import type { Category, Place } from "../model.gen";
 import { addPlace, addRecord, atEnd } from "../sync/edits";
 import { AreaPicker } from "./fields/area";
@@ -47,8 +47,8 @@ export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: 
   /** A spot from the map, the device or a pasted link: what is around it, and which area that is. */
   const about = here ?? (chosen?.found ? undefined : chosen?.at);
   useEffect(() => { if (!about) return; const stop = new AbortController(); reverse(about, { signal: stop.signal }).then((x) => setAround({ ...x, state: "" }), () => { if (!stop.signal.aborted) setAround({ found: nobody, state: "failed" }); }); return () => stop.abort(); }, [about?.[0], about?.[1]]);
-  const me = usePosition()?.at, near = useMemo(() => searchNear(lib, area, me), [lib, area, me]), named = useNamed(here ? undefined : link), places = named.read.places, looked = useFinder(here ? "" : text, { near, area: areaFor(places, text) }), { busy, run, problem } = useAction();
-  const typed = text.trim(), pasted = parseSpot(typed), results = here ? around.found : looked.found, own = useMemo(() => (typed && !here ? lib.search(typed).filter((h) => !h.where).slice(0, 4).map((h) => h.place) : []), [lib, typed, here]);
+  const me = usePosition()?.at, near = useMemo(() => searchNear(lib, area, me), [lib, area, me]), named = useNamed(here ? undefined : link), places = named.read.places, one = chosenOf(places, text), names = useMemo(() => one && textsFor(one), [one]), looked = useFinder(here ? "" : text, { near, names }), { busy, run, problem } = useAction();
+  const typed = text.trim(), pasted = parseSpot(typed), results = here ? around.found : looked.found, own = useMemo(() => (typed && !here ? [...new Set([typed, one?.english].flatMap((t) => (t ? lib.search(t) : [])).filter((h) => !h.where).map((h) => h.place))].slice(0, 4) : []), [lib, typed, one, here]);
   const take = (f: Found) => choose({ name: f.name, at: f.at, region: f, found: f }), locate = () => run(async () => { const p = await myPosition(); go({ view: "add", area: area?.id, place: from?.id, at: spotOf([p.lon, p.lat]) }, "replace"); });
   /** A link that says no position is kept, and the field asks for the name. One that is typed letter by letter is left alone until it is whole. */
   const write = (t: string) => { const x = t.length - text.length > 7 ? read(t) : { text: t, link: undefined }; if (x.link) keepLink(x.link); setText(x.text); }, bare = /^(https?:|www\.)/i.test(typed) && !pasted;
@@ -68,6 +68,7 @@ export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: 
     : <><Pins results={results} choose={take} />
       <FinderField label="Find a place to add" hint={link ? "What is it called?" : "Name, address, or any link"} text={text} set={write} focus />
       {offer.length > 0 && <section><h4>{offer.length > 1 ? "Places on this page" : "On this page"}</h4><div className="chips named">{offer.map((p) => { const have = known(lib, p); return <button key={p.name} type="button" className="chip" title={have ? "In your places already" : undefined} onClick={() => setText(p.name)}>{have && <Check size={16} role="img" aria-label="In your places already:" />}{p.name}</button>; })}</div></section>}
+      {one?.english && <p className="quiet small">Also looked for in English: “{one.english}”</p>}
       {!typed && named.says && <p className="quiet small" role="status">{named.says}</p>}
       {!typed && <div className="chips"><button className="chip" disabled={busy} onClick={locate}><LocateFixed size={16} />{busy ? "Looking…" : "Where I am now"}</button></div>}{problem}
       {own.length > 0 && <section><h4>{link ? "Already there: add the link to it" : "Already there"}</h4><div className="rows found">{own.map((p) => <Row key={p.id} lib={lib} place={p} open={mine} line={lib.parent(p) ? pathOf(lib, p.parentId) : undefined} />)}</div></section>}

@@ -160,7 +160,7 @@ Tried on 2026-12-26 with 17 real links, asked for as the server does it, without
 | Reddit, Atlas Obscura | Nothing: an empty page, or a refusal (403) |
 | TikTok | Not tried with the reader. Its oEmbed gave no title |
 
-The small model's names all stood on their pages. Lists came back whole, also from articles in Russian. What it does less well: an article about one restaurant also gave its three sister restaurants, and a list of rivers to swim in gave the rivers rather than the villages in the headings. A name that an article gives only in Russian is offered, but Photon didn't find it. A reel whose caption doesn't name the place gives nothing, because nobody listens to or looks at the video.
+The small model's names all stood on their pages. Lists came back whole, also from articles in Russian. What it does less well: an article about one restaurant also gave its three sister restaurants, and a list of rivers to swim in gave the rivers rather than the villages in the headings. Photon finds little under a Russian name, and then often something far away (a bar in Arkhangelsk for Winchester), so names are also looked for in English (D94). A reel whose caption doesn't name the place gives nothing, because nobody listens to or looks at the video.
 
 ## Finding pictures
 

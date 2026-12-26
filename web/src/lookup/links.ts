@@ -29,10 +29,16 @@ export function suggest(places: NamedPlace[], typed: string, there: boolean): Su
   const offer = isOne(places, typed) ? [] : places;
   return places.length === 1 && !typed.trim() && !there ? { fill: places[0]!.name, offer } : { offer };
 }
-/** The area that the page gives for a name, to look for both together. */
-export const areaFor = (places: NamedPlace[], typed: string) => isOne(places, typed)?.area || undefined;
+/** Which of them stands in the field. */
+export const chosenOf = (places: NamedPlace[], typed: string) => (typed.trim() ? isOne(places, typed) : undefined);
+/** What to look for: the English name first, because the search knows few others and then finds places far away, and the name
+ *  as it is written. Each is tried with its area, then alone. */
+export function textsFor({ name, area, english, englishArea }: NamedPlace): string[][] {
+  const both = (n: string, a?: string) => (a ? [`${n}, ${a}`, n] : [n]), written = both(name, area);
+  return english || englishArea ? [both(english || name, englishArea || area), written] : [written];
+}
 /** Whether one of my places has this name already. */
-export const known = (lib: Library, { name }: NamedPlace) => [...lib.places.values()].some((p) => !p.state && [p.name, ...(p.otherNames ?? [])].some((n) => plain(n) === plain(name)));
+export const known = (lib: Library, { name, english }: NamedPlace) => { const names = [name, english].filter(Boolean).map((n) => plain(n!)); return [...lib.places.values()].some((p) => !p.state && [p.name, ...(p.otherNames ?? [])].some((n) => names.includes(plain(n)))); };
 
 const LONG = 90;
 /** What is said when there is nothing to offer. A title helps to remember what the page was about. */

@@ -1,6 +1,6 @@
 // The search on the internet, played: tests never ask the real service. All places are invented.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { forget, reverse, search, Unreachable } from "./index";
+import { forget, reverse, search, searchEach, Unreachable } from "./index";
 
 const feature = (name: string | undefined, kind: string, at: [number, number], more: object = {}) => { const [osm_key, osm_value] = kind.split(":"); return { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { osm_type: "N", osm_id: Math.round(at[0] * 1e5), osm_key, osm_value, ...(name && { name }), countrycode: "NO", country: "Norland", city: "Reed Town", ...more } }; };
 const answer = (...features: object[]) => new Response(JSON.stringify({ type: "FeatureCollection", features })), asked: URL[] = [];
@@ -20,6 +20,14 @@ it("an address without a name is called by its address", async () => { play(() =
 it("tries the shorter text when the longer one finds nothing, and asks nothing twice", async () => {
   play((url) => (url.searchParams.get("q") === "Old Mill" ? answer(feature("Old Mill", "man_made:watermill", [7.4, 61.2])) : answer()));
   for (let i = 0; i < 2; i++) expect(await search(["Old Mill, Lower Lakes", "Old Mill"])).toHaveLength(1); expect(asked).toHaveLength(2);
+});
+it("looks for several names of one place, the first one's results first, each once", async () => {
+  const castle = feature("Reed Castle", "historic:castle", [5.2, 60.1]), bar = feature("Замок Рид", "amenity:bar", [40, 64]); let down = "";
+  play((url) => { const q = url.searchParams.get("q")!; return q === down ? new Response("", { status: 400 }) : q === "Reed Castle" ? answer(castle) : q === "Замок Рид" ? answer(bar, castle) : answer(); });
+  const both = () => searchEach([["Reed Castle, Озёра", "Reed Castle"], ["Замок Рид"]]);
+  expect((await both()).map((x) => x.kind)).toEqual(["historic:castle", "amenity:bar"]);
+  forget(); down = "Замок Рид"; expect(await both()).toHaveLength(1);
+  forget(); await expect(searchEach([["Nowhere"], ["Замок Рид"]])).rejects.toThrow(Unreachable); expect(await searchEach([["Nowhere"], ["Nothing"]])).toEqual([]);
 });
 it("asks once more after a refusal, and then gives up without keeping it", async () => {
   vi.useFakeTimers(); let refuse = 1; play((_, n) => (n <= refuse ? new Response("", { status: 503 }) : answer(feature("Reed", "place:town", [5, 60]))));

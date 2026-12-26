@@ -31,8 +31,9 @@ interface Detail { source: string; url: string; quotes: string[]; byModel: boole
 export type FoundDetail = Detail & ({ kind: "site" | "summary" | "opening" | "price" | "booking" | "access" | "transport"; value: string } | { kind: "duration"; value: { min: number; max?: number; unit: "h" | "d" } } | { kind: "location"; value: { lat: number; lon: number; precision: "exact"; source: string; address?: string } });
 export interface Details { found: FoundDetail[]; failed: { source: string; why: string }[]; closed: "for good" | "for now" | null }
 
-/** The places that a page names. `why` says why there are none, if it couldn't be read. */
-export interface NamedPlace { name: string; area: string }
+/** The places that a page names, as they are written there. The English names are a model's, only to search with, and empty if
+ *  the page has them. `why` says why there are none, if it couldn't be read. */
+export interface NamedPlace { name: string; area: string; english?: string; englishArea?: string }
 export interface LinkRead { title: string; places: NamedPlace[]; why: string | null }
 
 export class Server {

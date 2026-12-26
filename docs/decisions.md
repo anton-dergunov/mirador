@@ -192,6 +192,8 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D93. "Getting there" says nothing about driving** (Anton, 2026-12-25). There is no car, and no known starting point. The driving times at eight places were removed as one change. Eight others say only how long it takes from London, without how, and stay.
 
+**D94. A name in another language is also searched for in English** (Anton, 2026-12-26). The search on the internet knows few names in Russian: of eight tried, it found nothing for three and wrong places far away for five, while the English names all led to the right town or site. So the model gives the English name and area too, and both names are looked for, the English one's results first. This is the one thing that it may know from memory, because it is only a text to search with: the page says what was looked for, and Anton sees the result before anything is added. The name on the page still has to stand there (D92).
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

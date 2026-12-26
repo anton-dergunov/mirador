@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { already, guessCategory } from "../core/guess";
 import type { Library } from "../core/library";
 import { parseSpot } from "../core/spot";
-import { search, type Found, type Region } from "../lookup";
+import { searchEach, type Found, type Region } from "../lookup";
 import type { Place } from "../model.gen";
 import { CategoryIcon } from "./icons";
 
@@ -12,16 +12,16 @@ export interface Looked { found: Found[]; state: "" | "looking" | "none" | "fail
 const PAUSE = 350, nobody: Found[] = [];
 /** Three letters say enough to look for; in Chinese or Japanese already two. A link or numbers aren't looked for. */
 const enough = (t: string) => t.length >= (/[\u2e80-\u9fff\uac00-\ud7af]/.test(t) ? 2 : 3) && !/^(https?:|geo:)/i.test(t) && !parseSpot(t);
-/** Looks while somebody types, after a short pause. `or` is a second text, for when the first finds nothing. With an `area`,
- *  the two together are tried before the text alone. */
-export function useFinder(text: string, { near, or, area }: { near?: [number, number]; or?: string; area?: string } = {}): Looked {
+/** Looks while somebody types, after a short pause. `or` is a second text, for when the first finds nothing. `names` takes the
+ *  place of both: several names of the same place, which are all looked for. It has to stay the same object while nothing changes. */
+export function useFinder(text: string, { near, or, names }: { near?: [number, number]; or?: string; names?: string[][] } = {}): Looked {
   const typed = text.trim(), about = near?.map((x) => x.toFixed(1)).join(), [now, set] = useState<Looked>({ found: nobody, state: "" });
   useEffect(() => {
     if (!enough(typed)) return set({ found: nobody, state: "" });
     const stop = new AbortController(); set((was) => ({ ...was, state: "looking" }));
-    const wait = setTimeout(() => search([area ? `${typed}, ${area}` : "", typed, or ?? ""], { near, signal: stop.signal }).then((found) => { if (!stop.signal.aborted) set({ found, state: found.length ? "" : "none" }); }, () => { if (!stop.signal.aborted) set({ found: nobody, state: "failed" }); }), PAUSE);
+    const wait = setTimeout(() => searchEach(names ?? [[typed, or ?? ""]], { near, signal: stop.signal }).then((found) => { if (!stop.signal.aborted) set({ found, state: found.length ? "" : "none" }); }, () => { if (!stop.signal.aborted) set({ found: nobody, state: "failed" }); }), PAUSE);
     return () => { clearTimeout(wait); stop.abort(); };
-  }, [typed, or, area, about]);
+  }, [typed, or, names, about]);
   return now;
 }
 

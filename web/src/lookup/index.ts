@@ -45,4 +45,11 @@ export async function search(texts: string | string[], { near, signal }: Options
   }
   return [];
 }
+/** Several names of the same place, each a list of texts as above. What the first finds stands first, and each result once. One
+ *  that gets no answer doesn't hold up the others, but then nothing found isn't certain. */
+export async function searchEach(names: string[][], options: Options = {}): Promise<Found[]> {
+  const said = await Promise.allSettled(names.map((texts) => search(texts, options))), all = said.flatMap((x) => (x.status === "fulfilled" ? x.value : [])), failed = said.find((x) => x.status === "rejected");
+  if (!all.length && failed) throw failed.reason;
+  return all.filter((x, i) => all.findIndex((y) => y.id === x.id) === i);
+}
 export const reverse = (at: [number, number], { signal }: Omit<Options, "near"> = {}): Promise<Around> => once(`@${at}`, signal, () => service.reverse(at, signal));
