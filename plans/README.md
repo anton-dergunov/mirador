@@ -38,8 +38,8 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 24 | [Guesses by a small model](24-guesses-by-a-model.md) | Area and category of a new place where the rules can't tell. Only if use shows the need | |
 | 12 | Walks, trails and GPX | Route files go in, are shown on the map with my position, and come out as GPX or KML, also offline; several variants of a trail, each whole or in stages, with detours: [how it works](../docs/design.md#routes), [the technical side](../docs/architecture.md#files). Seven walks and trails have their routes | ✅ 2026-12-27 |
 | 25 | A trail's page | An elevation profile that points at the map, the guide open on the page, my places along the route, routes on the map of an area, and climb measured on the terrain: [how it works](../docs/design.md#routes), [the technical side](../docs/architecture.md#files) | ✅ 2026-12-27 |
-| 26 | [Guides and more routes](26-guides-and-more-routes.md) | Guides for the first trails, and route files for more walks | ⏭ |
-| 13 | [Visits and trips](13-visits-and-trips.md) | The visit log, trips with and without dates, alternatives, days | |
+| 26 | Guides and more routes | Seven trails and walks have a guide, two of them detailed and five to decide by, and ten more walks have a route: [how guides are written](../docs/agent-places.md#guides) | ✅ 2026-12-27 |
+| 13 | [Visits and trips](13-visits-and-trips.md) | The visit log, trips with and without dates, alternatives, days | ⏭ |
 | 14 | [Full import](14-full-import.md) | All countries, places, walks and trails moved, with nothing lost | |
 | 15 | [Past trips](15-past-trips.md) | Trips from the notes and from memory | |
 | 16 | [Discovery](16-discovery.md) | Places found in articles, on a map, to accept or skip | |

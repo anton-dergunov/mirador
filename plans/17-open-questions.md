@@ -112,5 +112,5 @@ Left from session 21, the map without internet:
 
 **Now (D105, D106):** the guide is the last thing on the page, and near the route means 5% of its length, from 500 m to 2 km on foot and to 5 km on wheels.
 
-- **Try:** plan a day or two of a real trail with the page, once the first guide is there (26).
+- **Try:** plan a day or two of the West Highland Way with its page, and decide by the overview whether to do the Ha Giang Loop.
 - **Look for:** is the guide found at the end, or should it stand right below the route? Are places missing from "near the route", or are there too many? Do the thin lines help on the map of a country, or get in the way?

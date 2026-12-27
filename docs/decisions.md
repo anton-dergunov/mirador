@@ -220,6 +220,12 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D107. A route appears on an area's map once it is large enough to be told apart** (session 25): 60 pixels on the screen, worked out for each route. One zoom for all would show long trails too late or short walks as dots. Only the first variant is drawn, because the others mostly lie on the same way.
 
+**D108. A route found by an agent goes onto its place at once** (Anton, 2026-12-27), as a change of its own with its source, and is undone if it isn't wanted. The app can't mark a route as proposed, and a line is judged best on the map. This holds for routes of places that are in the collection already, not for places.
+
+**D109. There are two kinds of guide, and an overview is the normal one** (Anton, 2026-12-27, after reading the first guide). An overview answers "should I go there?" in a page: why go, when, how many days, and what people insist on. A detailed guide, 2,500 words at most, is for a trail that is really being planned. Guides are written when Anton asks for one, not for every trail, because each costs model use and nobody wants to keep hundreds up to date. Both leave out what is obvious or goes stale; the rules are in [agent-places.md](agent-places.md#guides).
+
+**D110. A guide says in its first line who wrote it, when and from what** (Anton, 2026-12-27). That is enough to tell a model's text from his own: no field, no sign in the app. His own words about a place are in its `note`, which agents don't touch. He edits guides without marks in the text, so that they stay nice to read, and may say in the first line what he changed. An agent keeps those edits.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

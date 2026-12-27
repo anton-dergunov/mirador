@@ -72,10 +72,10 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | R77 | **Internet but no server is a normal situation.** The app then works fully, the map included, with the database saved on the device. Once the server can be reached again, both sides exchange what is new ✅ | 05, 09, 21 |
 | R81 | **Opening a country or a town shows all of it on the map, highlighted.** With places in it, these are shown, with some room around them ✅ | 18 |
 | R80 | **Look at a place in 3D**, as an option: tilt the map, go around it and see it from the other side. Low priority, after everything else that matters | 22 |
-| R42 | **Hold the route files of walks, trails, cycling, motorcycle and car routes**, show them on the map, and hand them to other apps and GPS devices, which do the navigating. Most walks and trails will have no file, and that is normal ◐ (the files of more walks come in 26) | 12, 26 |
+| R42 | **Hold the route files of walks, trails, cycling, motorcycle and car routes**, show them on the map, and hand them to other apps and GPS devices, which do the navigating. Most walks and trails will have no file, and that is normal ✅ | 12, 26 |
 | R82 | **A trail can have several variants, and each can be split into stages:** the whole trail in one file, day by day, from different people. An extra detour doesn't count in the length ✅ | 12 |
 | R83 | GPX, KML and KMZ files go in; GPX and KML come out, whichever went in, also offline ✅ | 12 |
-| R84 | **A trail has a guide:** how to prepare, how many days, the season, where to sleep, how to get there. It is as long as needed, and stands open on the page ◐ (the page is ready; the guides are written in 26) | 25, 26 |
+| R84 | **A trail can have a guide:** why to go, when, how many days and how strenuous, as an overview to decide by. For a trail that is being planned it also says what to bring, where to sleep, food and water, shops, money and exits. It says who wrote it and when, and stands open on the page ✅ | 25, 26 |
 | R85 | A small elevation profile of a route, to judge it while planning ✅ | 25 |
 | R43 | Record my route as I walk or cycle, if a web app can do it reliably *(later, optional)*. Dedicated apps and devices already do it well, so Mirador doesn't compete with them (2026-12-27) | 01, 27 |
 
