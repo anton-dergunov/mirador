@@ -226,6 +226,16 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D110. A guide says in its first line who wrote it, when and from what** (Anton, 2026-12-27). That is enough to tell a model's text from his own: no field, no sign in the app. His own words about a place are in its `note`, which agents don't touch. He edits guides without marks in the text, so that they stay nice to read, and may say in the first line what he changed. An agent keeps those edits.
 
+**D111. A long journey is one trip made of stops** (Anton, 2026-12-27): a town and its nights each. The nights set the dates of what follows, and a stop can have a fixed date, from which the count goes on. Countries and their dates are worked out. Trips inside trips were considered, but dates wouldn't move along from one to the next. The mark for it is a kind of its own, `stop`, and no longer a heading with nights.
+
+**D112. A tick in a trip is a visit, and gets its date by itself** (session 13): today while the trip is under way, else the day's date or the span of the stop. If a trip is over and the place has only a bare "Visited", that visit gets the date, because it is most likely the same one. A visit with a note is never removed by unticking without a question. The field for a word about it opens on a tap and not by itself, so that the rows stay where they are while several are ticked.
+
+**D113. Alternatives are for the whole trip, and there are none within a town** (Anton, 2026-12-27). There, "if there is time" does the job. A place outside the collection is a line of text with its own tick, and can become a place later. A past trip keeps what was planned and not done. No photos on visits for now.
+
+**D114. What to know before a trip stands on the country, and what to do is a checklist** (Anton, 2026-12-27, to try out). The topics (visa, SIM card, money, taxi …) are practical details of the country under these names, or a long text with the same title, so the next trip there has them too. The checklist is copied into a trip as lines of its own, so changing the standard list doesn't change old trips. Both lists are settings, because which passports somebody has doesn't belong in the code. Avoiding second-hand smoke is among the most important topics: steps to follow, not only the rules.
+
+**D115. Places from the owner's own trip notes come in as normal places** (Anton, 2026-12-27, with the plan of session 13), because the owner picked them. Only ticks make visits. A ticket shows that a journey took place, not what was seen, so it gives a trip its date and nothing more.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

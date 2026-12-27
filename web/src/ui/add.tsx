@@ -24,6 +24,8 @@ import { carried, keepLink, useLink } from "./carrying";
 import { atOf, spotOf, startPlacing, usePicking, type At } from "./picking";
 import { useAction } from "./pieces";
 import { Row } from "./tree";
+import { joinTrip } from "./trip-add";
+import { useTarget } from "./trip-view";
 import { pathOf } from "./words";
 
 /** What is about to be added. Without a position it is only a name. */
@@ -40,7 +42,7 @@ function useNamed(link?: string): { read: LinkRead; says: string } {
 /** It starts with the area that was open. `from` is the place it was opened from, for putting the new one inside it, and
  *  `spot` is a position from the map or the device, for what is there. */
 export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: Place; from?: Place; spot?: string; open: (p: Place) => void }) {
-  const here = useMemo(() => atOf(spot), [spot]), [chosen, setChosen] = useState<Start>(), { card } = useWhere(), [text, setText] = useState(carried), link = useLink(), [around, setAround] = useState<Around & { state: "" | "looking" | "failed" }>({ found: nobody, state: here ? "looking" : "" });
+  const here = useMemo(() => atOf(spot), [spot]), [chosen, setChosen] = useState<Start>(), { card } = useWhere(), [text, setText] = useState(carried), link = useLink(), goal = useTarget(), [around, setAround] = useState<Around & { state: "" | "looking" | "failed" }>({ found: nobody, state: here ? "looking" : "" });
   // The card is a step of its own, so every way back leads to the search, which is still as it was. Opened without one, it is the search.
   const choose = (x: Start) => { setChosen(x); go({ ...where(), card: true }); };
   useEffect(() => { if (card && !chosen) go({ ...where(), card: undefined }, "replace"); }, []);
@@ -57,10 +59,10 @@ export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: 
   const { offer } = suggest(places, typed, !!there);
   useLayoutEffect(() => { const { fill } = suggest(places, text, !!there); if (fill) setText(fill); }, [places]);
   /** One of my own places: it gets the link, if there is one, and opens. */
-  const mine = (p: Place) => { if (!link) return open(p); const at = lib.linksOf(p.id); void run(async () => { if (!at.some((l) => samePage(l.url, link))) await addRecord(replica, "links", { placeId: p.id, url: link, kind: kindOf(link) === "other" ? null : kindOf(link), position: atEnd(at) }, `${p.name}: link added`); goInstead({ place: p.id }); }); };
+  const mine = (p: Place) => { if (goal) return void run(() => joinTrip(p.id, goal)); if (!link) return open(p); const at = lib.linksOf(p.id); void run(async () => { if (!at.some((l) => samePage(l.url, link))) await addRecord(replica, "links", { placeId: p.id, url: link, kind: kindOf(link) === "other" ? null : kindOf(link), position: atEnd(at) }, `${p.name}: link added`); goInstead({ place: p.id }); }); };
   // The region of a spot can arrive after the card is open.
   if (chosen && card) return <Card lib={lib} start={chosen.at && !chosen.found ? { ...chosen, region: around.region } : chosen} area={area} from={from} leave={() => back({ view: "add", area: area?.id, place: from?.id })} />;
-  return <div className="page place adding"><h1>Add a place</h1>{link && <Kept link={link} drop={() => keepLink(undefined)} />}
+  return <div className="page place adding"><h1>Add a place</h1>{goal && <p className="under">It goes into the trip too.</p>}{link && <Kept link={link} drop={() => keepLink(undefined)} />}
     {holder && <section><h4>This link is there already</h4><div className="rows found"><Row lib={lib} place={holder} open={open} line={lib.parent(holder) ? pathOf(lib, holder.parentId) : undefined} /></div></section>}
     {here ? <><Pins results={results} at={here} choose={take} set={(at) => go({ view: "add", area: area?.id, place: from?.id, at: spotOf(at) }, "replace")} />
       <p className="under">What is at this spot{around.region && `, in ${regionLine(around.region)}`}?</p><button className="as-it-is" onClick={() => choose({ name: "", at: here })}><MapPin size={20} /><span><b>This spot</b><small>with a name of my own</small></span></button>
@@ -71,7 +73,7 @@ export function AddPage({ lib, area, from, spot, open }: { lib: Library; area?: 
       {one?.english && <p className="quiet small">Also looked for in English: “{one.english}”</p>}
       {!typed && named.says && <p className="quiet small" role="status">{named.says}</p>}
       {!typed && <div className="chips"><button className="chip" disabled={busy} onClick={locate}><LocateFixed size={16} />{busy ? "Looking…" : "Where I am now"}</button></div>}{problem}
-      {own.length > 0 && <section><h4>{link ? "Already there: add the link to it" : "Already there"}</h4><div className="rows found">{own.map((p) => <Row key={p.id} lib={lib} place={p} open={mine} line={lib.parent(p) ? pathOf(lib, p.parentId) : undefined} />)}</div></section>}
+      {own.length > 0 && <section><h4>{goal ? "Already there: take this one" : link ? "Already there: add the link to it" : "Already there"}</h4><div className="rows found">{own.map((p) => <Row key={p.id} lib={lib} place={p} open={mine} line={lib.parent(p) ? pathOf(lib, p.parentId) : undefined} />)}</div></section>}
       {pasted && <button className="as-it-is" onClick={() => choose({ name: pasted.name ?? "", at: [pasted.lon, pasted.lat] })}><MapPin size={20} /><span><b>{pasted.name ?? "This spot"}</b><small>from what was pasted</small></span></button>}
       {results.length > 0 && <section><h4>On the internet</h4><FoundList lib={lib} found={results} choose={take} mine={mine} /></section>}<Status looked={looked} text={bare ? "" : text} />
       {bare && <button className="as-it-is" onClick={() => { const x = read(typed); keepLink(x.link); setText(x.text); }}><PenLine size={20} /><span><b>Keep this link</b><small>and say what the place is called</small></span></button>}
@@ -89,7 +91,7 @@ function Card({ lib, start, area: opened, from, leave }: { lib: Library; start: 
   const { region, found } = start, guess = useMemo(() => (start.at && region ? guessArea(lib, { ...region, at: start.at, kind: found?.kind }, opened) : { area: opened, others: [], country: undefined }), [lib, region, found, opened]);
   /** An area, a country that comes with the place, or none (null). */
   const [placed, place] = useState<Place | NewCountry | null>(), into = placed !== undefined ? placed : (guess.country ?? guess.area ?? null), isNew = (x: typeof into): x is NewCountry => !!x && !("id" in x), key = (x: typeof into) => (!x ? "" : isNew(x) ? x.countryCode : x.id);
-  const [kind, setKind] = useState<Category | null>(), category = kind !== undefined ? kind : found ? (guessCategory(lib, found) ?? null) : null, [choosing, setChoosing] = useState<"area" | "category">(), link = useLink();
+  const [kind, setKind] = useState<Category | null>(), category = kind !== undefined ? kind : found ? (guessCategory(lib, found) ?? null) : null, [choosing, setChoosing] = useState<"area" | "category">(), link = useLink(), goal = useTarget();
   const others = [guess.country, guess.area, ...guess.others, from && lib.places.get(from.id)].filter((x): x is Place | NewCountry => !!x && key(x) !== key(into)).filter((x, i, all) => all.findIndex((y) => key(y) === key(x)) === i);
   const shown = useMemo(() => (start.at ? { at: start.at, of: nobody } : undefined), []); usePicking({ results: nobody, at, shown, set: (to) => { setAt(to); setMoved(true); }, choose: () => {} });
   const save = () => run(async () => {
@@ -98,6 +100,7 @@ function Card({ lib, start, area: opened, from, leave }: { lib: Library; start: 
       name: name.trim(), ...(into && !isNew(into) && { parentId: into.id }), ...(category && { categoryIds: [category.id] }), ...(found?.kind === "place:country" && found.countryCode && { countryCode: found.countryCode }),
       ...(at && { locations: [{ lat: at[1], lon: at[0], precision: wide ? "approximate" as const : "exact" as const, ...(exact && { source: SOURCE }), ...(exact && found.address && { address: found.address }) }] }),
     }, isNew(into) ? { name: into.name, countryCode: into.countryCode, ...(country && { categoryIds: [country.id] }) } : undefined, link ? { url: link, kind: kindOf(link) === "other" ? null : kindOf(link) } : undefined);
+    if (goal) return joinTrip(id, goal);
     goInstead({ place: id }); edit(id);
     // The rest is looked up by itself, where there is something to look up: not for a town, and not without a position, which tells it from others of its name.
     if (at && !wide && !category?.builtIn && !unasked.includes(engine.getStatus().state)) openPart(id, "lookup");

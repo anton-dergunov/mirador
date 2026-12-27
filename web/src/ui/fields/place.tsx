@@ -24,6 +24,8 @@ import { Formatted, LargeEnd, Lines } from "./text";
 export interface FieldProps { lib: Library; place: Place; close: () => void }
 /** Writes one field of a place, against the value that its field started from. */
 export const put = (p: Place, field: keyof Place, now: unknown, was: unknown) => editRecord(replica, "places", p.id, { [field]: now }, p.name, { [field]: was });
+/** Links and texts belong to a place or to a trip. */
+const owner = (lib: Library, x: { id: string }) => (lib.trip(x.id) ? { tripId: x.id } : { placeId: x.id });
 const nothing = (s: string) => s.trim() || null;
 const Remove = ({ what, act }: { what: string; act: () => void }) => <button type="button" className="round small" aria-label={`Remove ${what}`} title={`Remove ${what}`} onClick={act}><Trash2 size={17} /></button>;
 const Label = ({ name, children }: { name: string; children: ReactNode }) => <label><span>{name}</span>{children}</label>;
@@ -67,7 +69,7 @@ export function LinkField({ lib, place, close, link }: FieldProps & { link?: Lin
   const values = (v: typeof start) => ({ url: v.url, title: nothing(v.title), kind: v.kind === "other" ? null : v.kind, note: nothing(v.note), categoryId: v.categoryId || null });
   const draft = useDraft(start, (now, was) => {
     const url = asAddress(now.url); if (!url) throw new Error("This isn't a web address."); const next = values({ ...now, url });
-    return save(next, values(was), { placeId: place.id, position: atEnd(all) }, `${place.name}: link added`, `${place.name}, link`);
+    return save(next, values(was), { ...owner(lib, place), position: atEnd(all) }, `${place.name}: link added`, `${place.name}, link`);
   }), { value: v, set } = draft, name = `${place.name}, link: order`;
   return <Box label={link ? "Link" : "New link"} draft={draft} close={close} extra={link && <><Order collection="links" list={all} peers={peers} id={link.id} message={name} /><Remove what="link" act={() => { draft.drop(); close(); void removeRecord(replica, "links", link.id, `${place.name}: link removed`); }} /></>}>
     <Label name="Address"><input type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" autoFocus={!link} value={v.url} onChange={(e) => set({ ...v, url: e.target.value, kind: sure ? v.kind : kindOf(asAddress(e.target.value) ?? "") })} /></Label>
@@ -81,7 +83,7 @@ export function LinkField({ lib, place, close, link }: FieldProps & { link?: Lin
 export function PageField({ lib, place, close, page }: FieldProps & { page?: Page }) {
   const all = lib.pagesOf(place.id), save = useRecord("pages", page?.id), draft = useDraft({ title: page?.title ?? "", body: page?.body ?? "" }, (now, was) => {
     const title = now.title.trim() || now.body.trim().split("\n")[0].replace(/^#+\s*/, "").slice(0, 60); if (!title) throw new Error("It needs a title or a text.");
-    return save({ title, body: now.body.trim() }, { ...was }, { placeId: place.id, position: atEnd(all) }, `${place.name}: ${title} added`, `${place.name}, ${title}`);
+    return save({ title, body: now.body.trim() }, { ...was }, { ...owner(lib, place), position: atEnd(all) }, `${place.name}: ${title} added`, `${place.name}, ${title}`);
   }), { value: v, set } = draft;
   return <Box label={page ? "Text" : "New text"} draft={draft} close={close} extra={page && <><Order collection="pages" list={all} id={page.id} message={`${place.name}, texts: order`} /><Remove what="text" act={() => { draft.drop(); close(); void removeRecord(replica, "pages", page.id, `${place.name}: ${page.title} removed`); }} /></>}>
     <Label name="Title"><input value={v.title} autoFocus={!page} onChange={(e) => set({ ...v, title: e.target.value })} /></Label><Formatted lib={lib} label="Text" value={v.body} focus={!!page} set={(body) => set({ ...draft.value, body })} hint="A timetable, a plan, anything longer" end={<LargeEnd draft={draft} close={close} />} /></Box>;
@@ -148,8 +150,9 @@ export function CountryField({ place, close }: FieldProps) {
 
 // ---- practical details
 export const factNames: Record<string, string> = { opening: "Open", price: "Price", booking: "Booking", access: "Access", transport: "Getting there", facilities: "Facilities" };
-export function FactField({ place, close, name }: FieldProps & { name?: string }) {
-  const facts = place.facts ?? {}, fact = name ? facts[name] : undefined, kept = useRef({ facts, name }), draft = useDraft({ name: name ?? "", text: fact?.text ?? "", source: fact?.source ?? "", checked: date(fact?.checkedAt), read: !!fact?.byModel }, (now) => {
+/** `preset`: what a new one is about, when that is already clear. */
+export function FactField({ place, close, name, preset = "" }: FieldProps & { name?: string; preset?: string }) {
+  const facts = place.facts ?? {}, fact = name ? facts[name] : undefined, kept = useRef({ facts, name }), draft = useDraft({ name: name ?? preset, text: fact?.text ?? "", source: fact?.source ?? "", checked: date(fact?.checkedAt), read: !!fact?.byModel }, (now) => {
     // A dot would divide the name where sync names a field.
     const key = (Object.entries(factNames).find(([, n]) => n.toLowerCase() === now.name.trim().toLowerCase())?.[0] ?? now.name.trim()).replaceAll(".", " ").trim(), checked = now.checked.trim() ? parseDate(now.checked) : null;
     const { facts: was, name: old } = kept.current;
@@ -158,10 +161,10 @@ export function FactField({ place, close, name }: FieldProps & { name?: string }
     if (!next && !old) throw new Error("There is nothing in it yet.");
     if (old && old !== key) delete all[old]; if (next) all[key] = next; else delete all[key];
     kept.current = { facts: all, name: next && key }; return put(place, "facts", all, was);
-  }), { value: v, set } = draft, label = name ? (factNames[name] ?? name) : "New detail";
+  }), { value: v, set } = draft, label = name ? (factNames[name] ?? name) : preset || "New detail";
   const today = date(new Date().toLocaleDateString("sv").slice(0, 7));
   return <Box label={label} draft={draft} close={close} extra={name && <Remove what={label} act={() => { const { [name]: _, ...rest } = facts; draft.drop(); close(); void put(place, "facts", rest, facts); }} />}>
-    {!(name && factNames[name]) && !name && <Label name="What it is about"><input value={v.name} autoFocus onChange={(e) => set({ ...v, name: e.target.value })} /></Label>}
-    <Lines label={label} value={v.text} set={(text) => set({ ...v, text })} focus={!!name} /><Label name="Where it is from"><input value={v.source} autoCapitalize="off" placeholder="https://…" onChange={(e) => set({ ...v, source: e.target.value })} /></Label>
+    {!name && !preset && <Label name="What it is about"><input value={v.name} autoFocus onChange={(e) => set({ ...v, name: e.target.value })} /></Label>}
+    <Lines label={label} value={v.text} set={(text) => set({ ...v, text })} focus={!!name || !!preset} /><Label name="Where it is from"><input value={v.source} autoCapitalize="off" placeholder="https://…" onChange={(e) => set({ ...v, source: e.target.value })} /></Label>
     <Label name="Checked"><input value={v.checked} placeholder={today} onChange={(e) => set({ ...v, checked: e.target.value })} /></Label>{(v.checked !== today || v.read) && <button type="button" className="plain" onClick={() => set({ ...v, checked: today, read: false })}>Checked now</button>}</Box>;
 }

@@ -8,6 +8,7 @@ import { canUse, serviceIds, services, usable, useOnlineMap } from "../core/onli
 import { setPref, usePrefs, type Marks, type Theme } from "../core/prefs";
 import { checkForUpdate, update, useUpdateReady } from "../pwa";
 import { setSetting } from "../sync/edits";
+import { TripSettings } from "./prepare";
 import { missing, type Missing } from "../sync/restore";
 import type { AboutLookups, Everything } from "../sync/server";
 import { Section, useAction } from "./pieces";
@@ -104,5 +105,6 @@ export function SettingsPage({ lib }: { lib: Library }) {
     <Section title="Group long lists"><p className="quiet">A list with more places than this is grouped by category. The same on every device, except where a list was switched by its own button.</p>
       <div className="seg" role="group" aria-label="Group lists with more places than">{numbers.map(([n, name]) => <button key={n} aria-pressed={lib.groupAbove === n} disabled={busy} onClick={() => lib.groupAbove !== n && run(() => setSetting(replica, "groupAbove", n, "Group long lists"))}>{name}</button>)}</div></Section>
     <Section title="Categories"><p className="quiet">Their names, icons, groups and order. Two can become one.</p><div className="actions"><button className="btn" onClick={() => go({ view: "categories" })}>Edit the categories</button></div></Section>
+    <TripSettings lib={lib} />
     <Section title="This device"><p>{meta.device ?? "Not signed in"}. {count(lib.places.size)} on the device. Version {__VERSION__}.</p></Section></div>;
 }

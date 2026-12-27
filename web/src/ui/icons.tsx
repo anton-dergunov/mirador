@@ -2,7 +2,7 @@
 import * as L from "lucide-react";
 import type { LucideIcon, LucideProps } from "lucide-react";
 import { meaningOf, type Meaning } from "../core/kinds";
-import type { Category, Link } from "../model.gen";
+import type { Arrival, Category, Link } from "../model.gen";
 
 type LinkKind = NonNullable<Link["kind"]>;
 
@@ -40,3 +40,6 @@ export const linkIcon: Record<LinkKind, LucideIcon> = {
   official: L.Globe, programme: L.CalendarDays, article: L.Newspaper, video: L.Play, social: L.Clapperboard, map: L.Map, booking: L.Ticket, other: L.Link,
 };
 export const linkKind: Record<LinkKind, string> = { official: "Official site", programme: "What's on", article: "Article", video: "Video", social: "Reel", map: "Map", booking: "Booking", other: "Link" };
+/** The ways to get to a stop. */
+export type Way = NonNullable<Arrival["by"]>;
+export const ways: Record<Way, { I: LucideIcon; name: string }> = { plane: { I: L.Plane, name: "Flight" }, train: { I: L.TrainFront, name: "Train" }, bus: { I: L.BusFront, name: "Bus" }, car: { I: L.Car, name: "Car" }, boat: { I: L.Ship, name: "Boat" }, bicycle: { I: L.Bike, name: "Bicycle" }, foot: { I: L.Footprints, name: "On foot" }, other: { I: L.Route, name: "Other" } };

@@ -1,6 +1,6 @@
 // Choosing a place or an area: a search field, and below it the areas as a tree.
 import { Check, ChevronDown, Search, X } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { flag } from "../../core/continents";
 import type { Library } from "../../core/library";
 import type { Place } from "../../model.gen";
@@ -10,10 +10,10 @@ const MOST = 12;
 const Name = ({ lib, p }: { lib: Library; p: Place }) => <>{p.countryCode ? <span className="flag">{flag(p.countryCode)}</span> : <CategoryIcon category={lib.category(p)} size={18} />}<span>{p.name}<small>{lib.path(p).map((x) => x.name).join(" › ")}</small></span></>;
 const Field = ({ text, set, hint, focus }: { text: string; set: (s: string) => void; hint: string; focus?: boolean }) => <div className="search"><Search size={18} /><input type="search" aria-label={hint} placeholder={hint} autoComplete="off" autoFocus={focus} value={text} onChange={(e) => set(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />{text && <button type="button" aria-label="Clear" onClick={() => set("")}><X size={17} /></button>}</div>;
 
-/** Any place, by its name. */
-export function PlacePicker({ lib, choose, not = () => false, hint = "Find a place" }: { lib: Library; choose: (p: Place) => void; not?: (p: Place) => boolean; hint?: string }) {
-  const [text, set] = useState(""), found = text.trim() ? lib.search(text).filter((h) => !h.where && !not(h.place)).slice(0, MOST) : [];
-  return <div className="picker"><Field text={text} set={set} hint={hint} focus /><ul>{found.map(({ place: p }) => <li key={p.id}><button type="button" onClick={() => choose(p)}><Name lib={lib} p={p} /></button></li>)}</ul>{text.trim() && !found.length && <p className="quiet small">Nothing found.</p>}</div>;
+/** Any place, by its name; with `areas` those that hold others come first. `other` is what can be done with the words themselves. */
+export function PlacePicker({ lib, choose, not = () => false, hint = "Find a place", areas, other }: { lib: Library; choose: (p: Place) => void; not?: (p: Place) => boolean; hint?: string; areas?: boolean; other?: (text: string) => ReactNode }) {
+  const [text, set] = useState(""), all = text.trim() ? lib.search(text).filter((h) => !h.where && !not(h.place)) : [], found = (areas ? all.toSorted((a, b) => +lib.holds(b.place) - +lib.holds(a.place)) : all).slice(0, areas ? 6 : MOST);
+  return <div className="picker"><Field text={text} set={set} hint={hint} focus /><ul>{found.map(({ place: p }) => <li key={p.id}><button type="button" onClick={() => choose(p)}><Name lib={lib} p={p} /></button></li>)}{text.trim() && other?.(text.trim())}</ul>{text.trim() && !found.length && !other && <p className="quiet small">Nothing found.</p>}</div>;
 }
 
 /** An area. The tree shows what holds places; the search finds anything, because anything can hold something. */

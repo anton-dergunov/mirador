@@ -22,6 +22,7 @@ A place says where it is written, and what that doesn't say by itself:
     kind                 the kind of its links
     v: true              visited, where a list says so
     given: true          an area that isn't written anywhere
+    under: bath          is in that area, and only keeps its place in this list
     pages: {TITLE: LINES}
     other names of the model (alsoIn, season, duration, otherNames, distanceKm, countryCode) as they are
 
@@ -34,6 +35,7 @@ import hashlib
 import json
 import re
 import sys
+import textwrap
 import unicodedata
 from pathlib import Path
 
@@ -46,9 +48,9 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notes import Found, Notes, bullet, links_in, place_note, where
 
-PLACE = {"note", "at", "c", "k", "n", "s", "own", "loc", "facts", "u", "mine", "kids", "kc", "kind", "v", "given", "pages",
+PLACE = {"note", "at", "c", "k", "n", "s", "own", "loc", "facts", "u", "mine", "kids", "kc", "kind", "v", "given", "under", "pages",
          "alsoIn", "season", "duration", "otherNames", "distanceKm", "countryCode"}
-KINDS = ("option", "day", "heading", "item")
+KINDS = ("option", "stop", "day", "heading", "item", "todo")
 
 
 class Wrong(Exception):
@@ -185,7 +187,7 @@ class Builder:
         summary = summary[:1].upper() + summary[1:]  # what followed "Name: " starts a line now
         note = p["own"] if "own" in p else "\n".join(own)
         facts = {**found.facts, **p.get("facts", {})}
-        fields = {**found.fields, "name": name, "parentId": parent, "position": n,
+        fields = {**found.fields, "name": name, "parentId": self.ref(p["under"], label) if "under" in p else parent, "position": n,
                   "categoryIds": [self.category(c) for c in ([cats] if isinstance(cats, str) else cats)],
                   "alsoIn": [self.ref(x, label) for x in p.get("alsoIn", [])],
                   "summary": self.mentions(summary, label) or None, "note": self.mentions(note, label) or None,
@@ -218,25 +220,49 @@ class Builder:
         came_from, key = self.specs(t["at"]), f"trip/{t['n']}"
         id = self.add(key, "trips", came_from, {"name": t["n"], "areaIds": [self.ref(a, t["n"]) for a in t.get("areas", [])],
                                                 "note": self.mentions(t.get("note"), t["n"]), "date": t.get("date")})
-        self.items(t["items"], id, None, key, came_from)
+        self.links({"tripId": id}, key, [x if isinstance(x, dict) else {"url": x} for x in t.get("u", [])], came_from)
+        for i, (title, at) in enumerate(t.get("pages", {}).items(), 1):
+            s = self.specs(at)
+            self.add(f"{key}/page/{title}", "pages", [*s, *came_from], {
+                "tripId": id, "title": title, "body": textwrap.dedent("\n".join(x for y in s for x in self.notes.at(y))).strip(), "position": i})
+        self.items(t.get("items", []), id, None, key, came_from, t.get("when") or t.get("date"))
 
-    def items(self, items: list, trip: str, parent: str | None, above: str, came_from: list[str]):
-        """"text" | "@place" | {option | day | heading | item: …, items: […], note, ifTime, time, timeEnd}"""
+    def items(self, items: list, trip: str, parent: str | None, above: str, came_from: list[str],
+              when_above: str | None = None):
+        """"text" | "@place" | "+@place" (ticked) | {option | stop | day | heading | item | todo: …, items: […], note,
+        ifTime, time, timeEnd, and for a stop nights, date, arrival, skipped, and `when`, the date of its ticks}"""
         for i, x in enumerate(items, 1):
             x = dict(x) if isinstance(x, dict) else {"item": x}
             kind = next(k for k in KINDS if k in x)
             value, kids = str(x.pop(kind)), x.pop("items", [])
+            ticked, when = value.startswith("+@"), x.pop("when", None) or when_above
+            value = value.removeprefix("+")
             fields = {"tripId": trip, "parentId": parent, "kind": kind, "position": i, **x}
             fields["note"] = self.mentions(x.get("note"), above)
             if kind == "day":
                 a, _, b = value.partition("-")
-                fields |= {"day": int(a), "dayEnd": int(b) if b else None}
+                fields |= {"day": int(a), "days": int(b) - int(a) + 1 if b and b != a else None}
             elif value.startswith("@"):
                 fields["placeId"] = self.ref(value[1:], above)
             else:
                 fields["text"] = value
             key = f"{above}/{kind} {value.removeprefix('@')}"
-            self.items(kids, trip, self.add(key, "tripItems", came_from, fields), key, came_from)
+            if ticked:
+                self.tick(value[1:], trip, when, came_from)
+            self.items(kids, trip, self.add(key, "tripItems", came_from, fields), key, came_from, when)
+
+    def tick(self, short: str, trip: str, when: str | None, came_from: list[str]):
+        """A place that was ticked in a trip has a visit. If its own note already says "visited", that is the same one."""
+        place = self.keys.get(short)
+        if place is None:
+            raise Wrong(f"no place {short!r}, which a trip ticks")
+        bare = next((r for r in self.records if r["key"] == f"{place}/visit"), None)
+        if bare and not bare["fields"].get("tripId"):
+            bare["fields"] |= {"tripId": trip, **({"date": when} if when else {})}
+            bare["from"] = [*dict.fromkeys([*bare["from"], *came_from])]
+        else:
+            self.add(f"{place}/visit/{trip}", "visits", came_from,
+                     {"placeId": self.ref(short, place), "tripId": trip, "date": when})
 
     # --- all of it
 

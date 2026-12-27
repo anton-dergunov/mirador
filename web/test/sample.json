@@ -1009,6 +1009,12 @@
   {
    "id": "v20000000000000",
    "placeId": "castle000000000"
+  },
+  {
+   "id": "v30000000000000",
+   "placeId": "garden000000000",
+   "tripId": "trip10000000000",
+   "date": "2024-06-04"
   }
  ],
  "trips": [
@@ -1018,6 +1024,12 @@
    "areaIds": [
     "lakes0000000000"
    ]
+  },
+  {
+   "id": "trip10000000000",
+   "name": "Coast and mountains",
+   "date": "2024-06-03",
+   "areaIds": []
   }
  ],
  "tripItems": [
@@ -1059,7 +1071,7 @@
    "position": 5,
    "parentId": "i04000000000000",
    "day": 1,
-   "dayEnd": 2
+   "days": 2
   },
   {
    "id": "i06000000000000",
@@ -1097,7 +1109,7 @@
   {
    "id": "i10000000000000",
    "tripId": "trip00000000000",
-   "kind": "heading",
+   "kind": "stop",
    "position": 10,
    "parentId": "i04000000000000",
    "text": "Fishing Village",
@@ -1112,6 +1124,108 @@
    "text": "Boat at noon",
    "time": "12:00",
    "timeEnd": "14:00"
+  },
+  {
+   "id": "j01000000000000",
+   "tripId": "trip10000000000",
+   "kind": "stop",
+   "position": 1,
+   "placeId": "sorkyst00000000",
+   "nights": 3,
+   "arrival": {
+    "by": "plane",
+    "text": "to Sørkyst, 09:20"
+   }
+  },
+  {
+   "id": "j02000000000000",
+   "tripId": "trip10000000000",
+   "kind": "item",
+   "position": 2,
+   "parentId": "j01000000000000",
+   "placeId": "garden000000000"
+  },
+  {
+   "id": "j03000000000000",
+   "tripId": "trip10000000000",
+   "kind": "day",
+   "position": 3,
+   "parentId": "j01000000000000",
+   "day": 2,
+   "text": "By the water"
+  },
+  {
+   "id": "j04000000000000",
+   "tripId": "trip10000000000",
+   "kind": "item",
+   "position": 4,
+   "parentId": "j03000000000000",
+   "placeId": "straedet0000000"
+  },
+  {
+   "id": "j05000000000000",
+   "tripId": "trip10000000000",
+   "kind": "item",
+   "position": 5,
+   "parentId": "j01000000000000",
+   "text": "The blue bakery",
+   "done": true
+  },
+  {
+   "id": "j06000000000000",
+   "tripId": "trip10000000000",
+   "kind": "item",
+   "position": 6,
+   "parentId": "j01000000000000",
+   "placeId": "kafe00000000000",
+   "ifTime": true
+  },
+  {
+   "id": "j07000000000000",
+   "tripId": "trip10000000000",
+   "kind": "stop",
+   "position": 7,
+   "placeId": "lakes0000000000",
+   "nights": 2,
+   "arrival": {
+    "by": "train"
+   }
+  },
+  {
+   "id": "j08000000000000",
+   "tripId": "trip10000000000",
+   "kind": "item",
+   "position": 8,
+   "parentId": "j07000000000000",
+   "placeId": "mill00000000000"
+  },
+  {
+   "id": "j09000000000000",
+   "tripId": "trip10000000000",
+   "kind": "item",
+   "position": 9,
+   "parentId": "j07000000000000",
+   "placeId": "glass0000000000"
+  },
+  {
+   "id": "j10000000000000",
+   "tripId": "trip10000000000",
+   "kind": "stop",
+   "position": 10,
+   "placeId": "osterland000000",
+   "nights": 4,
+   "arrival": {
+    "by": "bus",
+    "text": "over the pass"
+   }
+  },
+  {
+   "id": "j11000000000000",
+   "tripId": "trip10000000000",
+   "kind": "item",
+   "position": 11,
+   "parentId": "j10000000000000",
+   "placeId": "three0000000000"
   }
  ],
  "conflicts": []

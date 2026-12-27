@@ -6,6 +6,7 @@ import { replica } from "../app";
 import { flag } from "../core/continents";
 import { count, date, duration, googleDirections, googleMaps, googleSearch, host, km, monthSpan } from "../core/format";
 import type { Library } from "../core/library";
+import { timesIn, tripDate } from "../core/trip";
 import { besideLine } from "../core/route";
 import { back, go } from "../core/nav";
 import type { Link, Page, Place, Trip } from "../model.gen";
@@ -23,6 +24,7 @@ import { Links } from "./links";
 import { PictureField } from "./fields/picture";
 import { isWay, RouteSection, useBeside } from "./route";
 import { inNumbers } from "./tree";
+import { AddToTrip } from "./trip-add";
 import { headingsOf, Hero, Pic, RatingMark, ReadByModel, Stars, Text, unformatted, useAction } from "./pieces";
 
 type Open = (p: Place) => void;
@@ -36,12 +38,13 @@ export function Kinds({ lib, place }: One) {
 }
 
 /** My own words. They can always be written, without the Edit button. */
-function MyNote({ lib, place }: One) {
+export function OwnNote({ lib, text, write }: { lib: Library; text?: string | null; write: (now: string | null, was: string | null) => Promise<unknown> }) {
   const { opened, open, close } = usePage();
-  if (opened.includes("own:note")) return <section className="my-note writing"><TextField lib={lib} label="My note" start={place.note ?? ""} close={() => close("own:note")} write={(now, was) => put(place, "note", now, was)} /></section>;
-  if (!place.note) return <button className="add-note" onClick={() => open("own:note")}><Pencil size={16} />Add a note</button>;
-  return <section className="my-note"><header><h4>My note</h4><button className="round small" aria-label="Edit my note" onClick={() => open("own:note")}><Pencil size={16} /></button></header><Text>{place.note}</Text></section>;
+  if (opened.includes("own:note")) return <section className="my-note writing"><TextField lib={lib} label="My note" start={text ?? ""} close={() => close("own:note")} write={write} /></section>;
+  if (!text) return <button className="add-note" onClick={() => open("own:note")}><Pencil size={16} />Add a note</button>;
+  return <section className="my-note"><header><h4>My note</h4><button className="round small" aria-label="Edit my note" onClick={() => open("own:note")}><Pencil size={16} /></button></header><Text>{text}</Text></section>;
 }
+const MyNote = ({ lib, place }: One) => <OwnNote lib={lib} text={place.note} write={(now, was) => put(place, "note", now, was)} />;
 
 function Glance({ lib, place }: One) {
   const s = lib.season(place), when = s && (monthSpan(s.months) || s.text), said = s?.months?.length ? s.text : undefined, { on, opened } = usePage(), f = { lib, place };
@@ -58,7 +61,7 @@ function Actions({ lib, place }: One) {
   const at = lib.at(place), words = lib.named(place);
   return <div className="out"><a className="round lined" aria-label="Open in Google Maps" title="Open in Google Maps" href={at && !lib.isArea(place) ? googleMaps(at) : googleSearch(words)} target="_blank" rel="noreferrer"><svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={siGooglemaps.path} /></svg></a>
     {at && !lib.isArea(place) && <a className="round lined" aria-label="Directions in Google Maps" title="Directions in Google Maps" href={googleDirections(at)} target="_blank" rel="noreferrer"><Navigation size={18} /></a>}
-    <a className="round lined" aria-label="Search the web" title="Search the web" href={`https://www.google.com/search?q=${encodeURIComponent(words)}`} target="_blank" rel="noreferrer"><Search size={18} /></a></div>;
+    <a className="round lined" aria-label="Search the web" title="Search the web" href={`https://www.google.com/search?q=${encodeURIComponent(words)}`} target="_blank" rel="noreferrer"><Search size={18} /></a><AddToTrip lib={lib} place={place} /></div>;
 }
 
 /** The first long text of a walk or a trail is its guide, and stands open. Other texts are folded, as on any other page. */
@@ -88,10 +91,10 @@ function Where({ lib, place }: One) {
     <Part id="new:location" label="location" empty field={(close) => <LocationField {...f} close={close} />} /></section>;
 }
 
-const states = { idea: "Idea", planned: "Planned", now: "Under way", done: "Past" };
+export const states = { idea: "Idea", planned: "Planned", now: "Under way", done: "Past" };
 /** A trip in one line, the same everywhere: its name, its state, and when. */
-export const TripRow = ({ lib, trip, grouped, last }: { lib: Library; trip: Trip; grouped?: boolean; last?: boolean }) => <button className={`trip-row ${last ? "last" : ""}`} onClick={() => go({ view: "trips", trip: trip.id })}><b>{trip.name}</b>
-  <small>{[(!grouped || lib.tripState(trip) === "now") && states[lib.tripState(trip)], date(trip.date)].filter(Boolean).join(" · ")}</small></button>;
+export const TripRow = ({ lib, trip, grouped, of, last }: { lib: Library; trip: Trip; grouped?: boolean; /** The area whose page it stands on: then it says when the trip was there. */ of?: Place; last?: boolean }) => { const there = of && timesIn(lib, trip, of); return <button className={`trip-row ${last ? "last" : ""}`} onClick={() => go({ view: "trips", trip: trip.id })}><b>{trip.name}</b>
+  <small>{[(!grouped || lib.tripState(trip) === "now") && (trip.outcome === "dropped" ? "Didn't happen" : states[lib.tripState(trip)]), there ? there.map(date).join(", ") : date(tripDate(lib, trip))].filter(Boolean).join(" · ")}</small></button>; };
 
 /** Where else it is listed. The path above the title says where it is at home. */
 function Listed({ lib, place }: One) {
@@ -112,7 +115,7 @@ function Near({ lib, place, open }: One & { open: Open }) {
 }
 
 /** The links that stand here. Those about a category that the list shows as a group stand above that group, and are edited there. */
-function LinkList({ lib, place, links }: One & { links: Link[] }) {
+export function LinkList({ lib, place, links }: One & { links: Link[] }) {
   const { on, opened } = usePage(), about = (l: Link) => (l.categoryId ? lib.categories.get(l.categoryId)?.name : undefined), adding = opened.includes("new:link");
   if (!links.length && !adding) return null;
   return <Fold id="links" title="Links" start held={on || adding}><Links links={links.toSorted((a, b) => +(b.kind === "programme") - +(a.kind === "programme"))} about={about} of={{ lib, place }} />

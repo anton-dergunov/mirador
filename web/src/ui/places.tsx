@@ -1,6 +1,6 @@
 // The lists: all countries, what is in one area, what a search found, what is on, and the trips.
 import { CalendarDays, CircleSlash, Images, Lightbulb, LocateFixed, Plus } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { continentOf } from "../core/continents";
 import { allOpen, allShut } from "../core/fold";
 import { count } from "../core/format";
@@ -17,6 +17,7 @@ import { Links } from "./links";
 import { Editable, usePage } from "./fields/part";
 import { AreaAbout, areaLine, Cover, Ending, Kinds, Proposal, Title, TripRow } from "./place";
 import { Row, size, Tree, type Node } from "./tree";
+import { NewTrip } from "./trip-add";
 
 export const pathLine = (lib: Library, p: Place) => lib.path(p).map((x) => x.name).join(" › ");
 /** Adding starts in the area that is open. From a place it starts in the area of that place. */
@@ -55,7 +56,7 @@ export function PlacesPage({ lib, area, list, found, open, last }: Props) {
   const trips = lib.tripsOf(area);
   return <Editable id={area.id} key={area.id}><div className="page"><Cover lib={lib} place={area} /><Title lib={lib} place={area} /><AreaKinds lib={lib} area={area} /><p className="under">{areaLine(lib, area)}</p>
     <Proposal lib={lib} place={area} /><Asks lib={lib} place={area} />
-    {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section>}
+    {trips.length > 0 && <section className="trips-here"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} of={area} />)}</section>}
     <Lacking lib={lib} area={area} /><AreaAbout lib={lib} area={area} /><Proposals lib={lib} area={area} />{above}{note}<Listed {...tree} list={list} area={area} />
     {!list.length && !filtering && <p className="quiet">Nothing here yet.</p>}<Ending lib={lib} place={area} /></div></Editable>;
 }
@@ -87,11 +88,10 @@ export const ProgrammesPage = ({ lib, area, list, open, last }: { lib: Library; 
     {g.places.map(({ place, links }) => <div className="programme-of" key={place.id}><Row lib={lib} place={place} open={open} last={last} /><Links links={links} few={9} /></div>)}</section>)}
   {!list.length && <p className="quiet">No place with a programme here.</p>}</div>;
 
-/** One line for each trip. The chosen one is marked, and the map shows its places; its own page comes in session 13. */
-export function TripsPage({ lib, chosen }: { lib: Library; chosen?: Trip }) {
-  const page = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (chosen) page.current?.querySelector(".last")?.scrollIntoView({ block: "nearest" }); }, [chosen?.id]);
-  return <div className="page" ref={page}><h1>Trips</h1>
-    {lib.tripGroups().map((g) => <section className="trip-group" key={g.name}><h2>{g.name}</h2>{g.trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} grouped last={t === chosen} />)}</section>)}
-    {!lib.trips.length && <p className="quiet">No trips yet.</p>}</div>;
+/** One line for each trip. A tap opens its page. */
+export function TripsPage({ lib, last }: { lib: Library; last?: string }) {
+  const [adding, add] = useState(false);
+  return <div className="page trips-page"><div className="title"><h1>Trips</h1>{!adding && <button className="btn" onClick={() => add(true)}><Plus size={17} />New trip</button>}</div>{adding && <NewTrip close={() => add(false)} />}
+    {lib.tripGroups().map((g) => <section className="trip-group" key={g.name}><h2>{g.name}</h2>{g.trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} grouped last={t.id === last} />)}</section>)}
+    {!lib.trips.length && <p className="quiet">No trips yet. A name is enough for one, and a tick on any place makes a visit without it.</p>}</div>;
 }

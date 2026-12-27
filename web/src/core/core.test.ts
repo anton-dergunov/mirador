@@ -53,7 +53,7 @@ it("sorts trips into planned, ideas, and past years", () => {
   const trips = [["a", "2024-06-09"], ["b", undefined], ["c", "2027-05"], ["d", "2024-08"], ["e", "2027"], ["f", "2019~"]].map(([id, date]) => ({ id: id!, name: id!, date }));
   expect(new Library({ ...data, trips }).tripGroups("2026-12-23").map((g) => `${g.name}: ${g.trips.map((t) => t.id).join("")}`)).toEqual(["Planned: ec", "Ideas: b", "2024: da", "2019: f"]);
 });
-it("shows a trip on every area it goes to", () => { for (const n of ["Lower Lakes", "Norland", "Old Mill"]) expect(lib.tripsOf(named(n))).toHaveLength(1); expect(lib.tripsOf(named("Osterland"))).toHaveLength(0); });
+it("shows a trip on every area it goes to", () => { for (const n of ["Lower Lakes", "Norland", "Old Mill"]) expect(lib.tripsOf(named(n))).toHaveLength(2); expect(lib.tripsOf(named("Osterland"))).toHaveLength(1); expect(lib.tripsOf(named("Harbour Castle"))).toHaveLength(0); });
 describe("worked out, not stored", () => {
   it("inherits the season from every area it is in", () => expect(lib.season(named("Hill Farm"))).toMatchObject({ months: [6, 7, 8], from: { name: "Lavender fields" } }));
   it("is visited when there is a visit, dated or not", () => { expect(lib.visitsOf(named("Harbour Castle"))).toHaveLength(2); expect(lib.visited(named("The Tin Museum"))).toBe(false); });
@@ -89,7 +89,7 @@ describe("search", () => {
 });
 describe("lists", () => {
   const capital = named("Capital & Nearby").id, lakes = named("Lower Lakes").id, names = (f: Filter, area?: string) => inTurn(nodes(lib, area, f)).map((p) => p.name);
-  it("keeps what fits a filter, wherever it is", () => { expect(names({ rating: 5 })).toEqual(["Harbour Castle"]); expect(names({ rating: 4 })).toEqual(["Harbour Castle", "灯台の庭"]); expect(names({ visited: "yes" })).toEqual(["Harbour Castle"]); });
+  it("keeps what fits a filter, wherever it is", () => { expect(names({ rating: 5 })).toEqual(["Harbour Castle"]); expect(names({ rating: 4 })).toEqual(["Harbour Castle", "灯台の庭"]); expect(names({ visited: "yes" })).toEqual(["Harbour Castle", "灯台の庭"]); });
   it("takes the season from the area", () => { expect(names({ season: true })).toEqual(["Hill Farm", "灯台の庭"]); expect(new Library(data, 30, 1).matches(named("Hill Farm"), { season: true })).toBe(false); });
   it("narrows a broad type to its categories, and leaves other types alone", () => {
     const f: Filter = { groups: ["Nature", "Sights"], categories: ["cgardens0000000"] }, list = names(f); expect(list).toContain("灯台の庭"); expect(list).toContain("The Tin Museum"); expect(list).not.toContain("Old Mill");

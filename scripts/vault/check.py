@@ -46,11 +46,15 @@ def says(r: dict) -> str:
 def _more(r: dict) -> set[str]:
     """What a record says in numbers."""
     f, out = r["fields"], set()
-    for k in ("day", "dayEnd"):
-        if f.get(k):
-            out |= {str(f[k]), "day"}
+    if f.get("day"):
+        out |= {"day", str(f["day"]), str(f["day"] + (f.get("days") or 1) - 1)}
     if d := f.get("duration"):
-        out |= {f"{d[k]:g}" for k in ("min", "max") if d.get(k)} | {"days" if d["unit"] == "d" else "hours"}
+        out |= {w for k in ("min", "max") if d.get(k) for w in words(f"{d[k]:g}")} | {"days" if d["unit"] == "d" else "hours"}
+    if km := f.get("distanceKm"):
+        out |= words(f"{km:g}km") | words(f"{km:g} km")
+    for k in ("time", "timeEnd"):  # 06:55 is written 6:55 in a note
+        if t := f.get(k):
+            out |= words(t) | {str(int(x)) for x in t.split(":")}
     return out
 
 

@@ -63,7 +63,7 @@ bin/mirador undo CHANGE
 - **`edit`** changes only the fields given. A field with nothing after the colon is cleared. A fact or a link is added to those that are there.
 - **A text goes on** in lines that are indented deeper than its field.
 - **A place that seems to be there already** is refused: the same name in the same country, or less than 150 m away, whether in the collection, proposed or rejected. If it really is another one, say so with `distinct: why`.
-- **All fields** are listed at the top of [plan.py](../src/mirador/plan.py). For anything else, such as a page or a trip, write an operation as JSON on a line of its own.
+- **All fields** are listed at the top of [plan.py](../src/mirador/plan.py). For anything else, such as a page or a trip, write an operation as JSON on a line of its own. A trip's lines are `tripItems`, described in [data-model.md](data-model.md#trip). Never tick them: a tick is a visit.
 - **One subject per plan**, so that each can be undone alone.
 
 For a single field, `bin/mirador edit "Harbour Castle" "summary=Sea fort of 1540." --seen 412` does the same.
@@ -125,6 +125,27 @@ A guide is a page of the place, with position 1 so that it is the first one. It 
 - **Route files:** for an overview, the length and climb on the page are enough. For a detailed guide, look into them when something depends on it: a doubt, sources that disagree, or beds and stages that have to fit the line. Say what it would bring and suggest it, and do it when the owner agrees or is discussing the trail in detail. If the place has several routes, say how they differ.
 
 **The owner edits guides freely,** without marks in the text, and may add to the first line what was changed. Before changing a guide, read it as it is now and look at its `editedBy`. If that is the owner, that wording and those deletions stay, and a rewrite needs a yes. The owner's own words about a place belong in its `note`, which rule 3 protects.
+
+## Before a trip
+
+What to know about a country is shown in every trip that goes there, under "Before you go". A topic is a detail of the country with that name (`facts`), or a page of the country with that title when it needs more room. The names are in the setting `countryTopics`; without it they are Visa, SIM card, Money, Getting around, Taxi, From the airport, Avoiding smoke, Phrases.
+
+- **Write it when the owner asks,** for a country that a trip is planned to. Rules and prices go stale: give each its source, `checkedAt` and `byModel: true`.
+- **Visa:** for each of the owner's passports, from the government's own site. Say so if only unofficial sources were found.
+- **Short:** what to do, then a number or two. What is particular to the country, not what holds everywhere.
+- **What the sources disagree about** is said. A number that can't be confirmed is left out.
+
+**Avoiding smoke** is a page, and one of the most important. It is a list of steps, not a text about the law:
+
+1. *In short:* what "non-smoking" is worth there, and what helps most.
+2. *Choosing a hotel:* what kind keeps to it, which words to look for in reviews, also in the local language, what to ask before paying, which room to ask for.
+3. *On arrival:* what to check before unpacking, and what to say and do.
+4. *Eating and cafes,* and *On the way:* where smoke is to be expected, and where it is truly banned, trains and airports included.
+5. *Your rights:* the rule, whether it is kept, and who can be asked for help.
+6. *To show:* a few sentences in the local language, with the note that no native speaker has checked them.
+7. *Not found out.*
+
+Say what comes from a source, with its link, and what is only a conclusion. Vietnam is the example. After a journey, ask what helped, and put it into this list.
 
 ## Pictures
 

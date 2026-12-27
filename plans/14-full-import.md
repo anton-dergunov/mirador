@@ -15,6 +15,7 @@ Covers: R4, R7, R10, R67 to R69, R71 to R73. Read: "For the import" in [../docs/
 - [ ] The big countries: Argentina, China, Thailand, Japan, Turkey. Agree on the areas first. Some have no country code, or are cities that are countries (Tibet, Hong Kong, Macau): ask where they belong.
 - [ ] The other countries, the places, walks, trails, experiences and the unsorted ideas.
 - [ ] After each country: `scripts/vault/missing.py` for places without coordinates and `scripts/vault/borders.py` for the borders of its towns and regions, as for the UK (`picks.yaml`, `borders.yaml` in `private/import/uk/`). A town added in the app gets no border by itself; the second script finds these too. Anton looks at what is left (`locations-review.md`).
+- [ ] The trip notes name places too. Bring them in with their country, as normal places (D115), and leave the trips themselves to 15. Vietnam has details and a page "Avoiding smoke" already (13): the import must keep them.
 - [ ] Text in Russian is moved as it is, and marked for translation. Anton arranges the translation.
 - [ ] The check for lost content, over everything. Anton reviews the leftovers and the doubtful locations. Ask whether before the import or after it, as with the UK (D55).
 

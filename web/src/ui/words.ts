@@ -1,8 +1,10 @@
 // Values, devices and records in words, for the question and the lists of changes.
 import { date, duration, km, monthSpan } from "../core/format";
 import type { Library } from "../core/library";
-import type { Conflict, Fact, Location, Place, RoutePart, Season } from "../model.gen";
+import type { Group } from "../core/trip";
+import type { Arrival, Conflict, Fact, Location, Place, RoutePart, Season } from "../model.gen";
 import type { Rec } from "../sync/types";
+import { ways } from "./icons";
 
 export const by = (author: string | null | undefined, me?: string) => {
   if (!author) return "Unknown";
@@ -21,11 +23,22 @@ export const pathOf = (lib: Library, id: unknown) => {
   return p ? [...lib.path(p), p].map((x) => x.name).join(" › ") : id ? "a place that isn't there any more" : "No area (top level)";
 };
 export function recordName(lib: Library, collection: string, id: string): string {
-  const r = lib.record(collection, id) as (Rec & { name?: string; title?: string; text?: string; url?: string; key?: string; placeId?: string }) | undefined;
+  const r = lib.record(collection, id) as (Rec & { name?: string; title?: string; text?: string; url?: string; key?: string; placeId?: string; day?: number }) | undefined;
   const place = r?.placeId ? lib.places.get(r.placeId)?.name : undefined;
   if (collection === "visits") return place ? `Visit to ${place}` : "A visit";
   if (collection === "routes") return [place, r?.name ?? "route"].filter(Boolean).join(", ");
-  return r?.name ?? r?.title ?? r?.text ?? r?.key ?? place ?? r?.url ?? "Something";
+  return r?.name ?? r?.title ?? r?.text ?? r?.key ?? place ?? r?.url ?? (r?.day ? `Day ${r.day}` : undefined) ?? "Something";
+}
+const short = (d: string, more: Intl.DateTimeFormatOptions = {}) => new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC", ...more });
+/** A day of a trip: its date where that is known, and otherwise its number. */
+export function dayName({ day = 1, dates, item }: Pick<Group, "day" | "dates" | "item">): string {
+  if (dates) return dates.to ? `${short(dates.from)} to ${short(dates.to)}` : short(dates.from);
+  return item?.days ? `Days ${day} to ${day + item.days - 1}` : `Day ${day}`;
+}
+/** "18 to 21 Jan": the dates of a stop, where the trip has already said the year. */
+export function stopDates(from?: string, to?: string): string {
+  const plain = { weekday: undefined }; if (!from) return ""; if (from.length !== 10) return date(from); if (!to || to === from) return short(from, plain);
+  return from.slice(0, 7) === to.slice(0, 7) ? `${+from.slice(8)} to ${short(to, plain)}` : `${short(from, plain)} to ${short(to, plain)}`;
 }
 const place = (l: Location) => [l.label, l.address, l.lat != null && `${l.lat}, ${l.lon}`].filter(Boolean).join(", ");
 /** A value as text; undefined for an empty one. */
@@ -40,6 +53,7 @@ export function inWords(lib: Library, q: Pick<Conflict, "collection" | "field">,
   if (f === "duration") return duration(value as Place["duration"]);
   if (f === "season") { const s = value as Season; return [monthSpan(s.months), s.text].filter(Boolean).join(": "); }
   if (f === "parts") return (value as RoutePart[]).map((p, i) => `${i + 1}. ${[p.name, p.distanceKm != null && km(p.distanceKm), p.detour && "a detour"].filter(Boolean).join(", ")}`).join("\n");
+  if (f === "arrival") { const a = value as Arrival; return [a.by && ways[a.by].name, a.text].filter(Boolean).join(": "); }
   if (f === "locations") return (value as Location[]).map(place).join("\n");
   if (f.startsWith("facts.")) { const x = value as Fact; return [x.text, x.source].filter(Boolean).join("\n"); }
   if (typeof value === "boolean") return value ? "Yes" : "No";

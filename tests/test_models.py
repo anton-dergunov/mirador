@@ -67,3 +67,20 @@ def test_a_visit_date_must_exist():
     Visit(id=ID, placeId=ID)
     with pytest.raises(ValidationError):
         Visit(id=ID, placeId=ID, date="2015-02-30")
+
+
+def test_only_a_stop_has_nights_a_date_and_a_way_there():
+    TripItem(id=ID, tripId=ID, kind="stop", text="Harbour Town", nights=0, date="2026-05-02", skipped=True,
+             arrival={"by": "boat", "text": "20:29"})
+    for bad in ({"nights": 2}, {"date": "2026"}, {"arrival": {"by": "boat"}}, {"skipped": True}):
+        with pytest.raises(ValidationError):
+            TripItem(id=ID, tripId=ID, kind="heading", text="Evening", **bad)
+    with pytest.raises(ValidationError):
+        TripItem(id=ID, tripId=ID, kind="stop", text="Harbour Town", arrival={})
+
+
+def test_several_days_need_the_first():
+    TripItem(id=ID, tripId=ID, kind="day", day=3, days=2)
+    for bad in ({"text": "x", "days": 2}, {"day": 3, "days": 1}):
+        with pytest.raises(ValidationError):
+            TripItem(id=ID, tripId=ID, kind="day", **bad)

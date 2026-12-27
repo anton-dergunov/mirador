@@ -112,15 +112,19 @@ The "Good for" group is mostly a second category: a coffee shop that is also goo
 
 | Kind | Use | Fields |
 |---|---|---|
-| `option` | one of several alternatives, at any level: a whole plan, or one of three places for lunch | `text` or `placeId` |
-| `day` | a day or a span of days | `day`, `dayEnd`, `text` |
-| `heading` | anything else that groups: a city, a base for some nights, "Evening" | `text` or `placeId`, `nights` |
+| `option` | an alternative for the whole trip; one without anything in it is only a line, such as one of three places for lunch | `text` or `placeId` |
+| `stop` | a town or base and its nights; what is seen from there stands in it | `placeId` or `text`, `nights`, `date`, `arrival`, `skipped` |
+| `day` | a day or a span of days | `day`, `days` (how many, when more than one), `text` |
+| `heading` | anything else that groups: "Evening", "Farther away" | `text` or `placeId` |
 | `item` | a place, a line of text ("Leave home"), or both ("evening walk" at a place) | `placeId`, `text`, `done` |
+| `todo` | a line of the checklist | `text`, `done` |
 
 All of them can have a `note`, `time` and `timeEnd`, and `ifTime` for "if there is time".
 
-- **Days are numbers, not dates.** With a start date the app shows the date of each day, and moving the trip moves its days. An undated plan simply shows "Day 3".
-- **Ticking a place in a trip creates the visit**, with the trip and the day's date. Unticking removes it. Only a line of plain text keeps its own `done`.
+- **A long journey is one trip made of stops** (D111). Its nights say when the next stop begins. A stop with a `date` of its own, such as a booked flight, starts the count anew. Countries, their dates and the length of the trip are worked out and never stored. Calculations are in [trip.ts](../web/src/core/trip.ts).
+- **`arrival`** is the way to a stop: `by` (plane, train, bus, car, boat, bicycle, foot, other) and a word about it (`text`). **`skipped`** is a stop that was planned and not made: it stays, and its nights don't count.
+- **Days are numbers, not dates.** They count from the start of their stop, or of the trip where there are no stops. So moving a stop moves its days, and an undated plan simply shows "Day 3". `days` took the place of `dayEnd`, so that two devices can't make a day that ends before it begins; `dayEnd` is still read, for the history before 27 December 2026.
+- **Ticking a place in a trip creates the visit**, with the trip and a date: today while the trip is under way, otherwise the day's date or the span of the stop (D112). A place that has only a bare "Visited" gets the date and the trip on that visit, once the trip is over. Unticking removes the visit, and asks first if it has a note. Only a line of plain text keeps its own `done`.
 - **A past trip doesn't make its places visited.** What was planned and not ticked stays as it is: a plan usually holds more than the trip did.
 - **A place is never copied into a trip.** The item points to it, so an edit shows everywhere.
 
@@ -228,7 +232,24 @@ items:
   items:
   - {day: 1-2, items: [Old Mill, Lake steamer]}
   - {day: 3, items: [Upper Falls, {item: Glass Village, ifTime: true}]}
-  - {heading: Fishing Village, nights: 2}
+  - {stop: Fishing Village, nights: 2}
+```
+
+**A journey through two countries**
+
+```yaml
+trip: {name: North and west, date: 2027-01-13/2027-01-27}
+items:
+- stop: Capital
+  nights: 4
+  items: [Harbour Castle, {item: The Tin Museum, ifTime: true}, a boat on the river]
+- stop: Lower Lakes
+  nights: 3
+  arrival: {by: train, text: in the morning}
+  items:
+  - {day: 1-2, items: [Old Mill, Lake steamer]}                     # of this stop
+- {stop: Glass Village, date: 2027-01-20, arrival: {by: plane}}      # the flight is booked, so the date is fixed
+- {todo: Money and the exchange rate}
 ```
 
 **A timed day**
@@ -250,10 +271,12 @@ The first draft came from the requirements and Anton's answers. Writing real not
 - **`locations` became a list**, for chains such as a cafe in four districts, and a label alone is valid.
 - **`officialName` became `otherNames`**, because places have a local-script name, a former name and an "also known as".
 - **Links can be about one category of an area**, because references stand under each section of a long note.
-- **`nights`**, because journeys are planned as bases ("seven nights here, two there").
+- **`nights`**, because journeys are planned as bases ("seven nights here, two there"). Since session 13 a base is a kind of its own, `stop`.
 - **Options at any level**, because a single lunch has three candidates.
 - **`timeEnd`**, for visits with an entry slot and for journeys.
 - **Season is inherited** from the area that has it.
+
+Settings in use: `checklist` and `countryTopics`, both lists of texts for "Before you go" (D114), beside those of the map and the lookup.
 
 Not tried, because the notes have no example: `routes` (there is no GPX file in the vault), `conflicts` and `settings`. Session 04 added them to the model: a route belongs to a place, a visit or a trip, like a picture; a setting has a `key` and a `value`, one per key, and its id is made from the key, so that two devices creating the same setting offline make one record; a conflict (as built in session 05) names the record and the field, its kind (`field` or `delete`), and holds two sides, `present` and `other`, each with value, author and time.
 
@@ -288,7 +311,7 @@ Not tried, because the notes have no example: `routes` (there is no GPX file in 
 | R23 rejected | `state: rejected` |
 | R24 how long it takes | `duration` |
 | R50 visit log | `visits`, with pictures and an optional trip |
-| R51 trips of every size and state | `trips`; the state follows from dates |
+| R51 trips of every size and state | `trips`; the state follows from dates; `tripItems` of kind `stop` |
 | R53 alternatives | `tripItems` of kind `option` |
 | R54 trail, and a trip on it | a trail is a place, a trip points to it |
 | R74 trip notes as input | three of them were among the samples |

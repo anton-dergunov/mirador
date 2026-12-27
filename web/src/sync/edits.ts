@@ -13,7 +13,7 @@ const label: Record<string, string> = {
   name: "name", otherNames: "other names", parentId: "area", alsoIn: "other areas", categoryIds: "categories", state: "state", stateReason: "reason", summary: "description",
   note: "note", rating: "rating", locations: "location", border: "border", season: "season", duration: "how long it takes", distanceKm: "distance", ascentM: "ascent", facts: "practical details",
   countryCode: "country code", position: "order", alsoPositions: "order", group: "group", icon: "icon", date: "date", areaIds: "areas", outcome: "outcome", text: "text", parts: "stages", url: "address", title: "title", body: "text", kind: "kind", value: "value",
-  placeId: "place", tripId: "trip", visitId: "visit", caption: "caption", noPicture: "no picture", keepSmall: "picture kept", file: "picture", credit: "credit", source: "source", time: "time", timeEnd: "end", day: "day", dayEnd: "last day", nights: "nights", done: "done", ifTime: "if there is time",
+  placeId: "place", tripId: "trip", visitId: "visit", caption: "caption", noPicture: "no picture", keepSmall: "picture kept", file: "picture", credit: "credit", source: "source", time: "time", timeEnd: "end", day: "day", days: "number of days", dayEnd: "last day", nights: "nights", arrival: "way there", skipped: "left out", done: "done", ifTime: "if there is time",
 };
 export const fieldName = (path: string) => { const [f, key] = path.split("."); return key ?? label[f] ?? f; };
 

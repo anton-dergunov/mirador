@@ -13,13 +13,13 @@ import { Lines } from "./text";
 
 const iso = (d?: string) => (d && /^\d{4}-\d\d-\d\d$/.test(d) ? d : "");
 /** A date as it is said, and how it was understood. */
-export function DateInput({ value, set, focus }: { value: string; set: (s: string) => void; focus?: boolean }) {
+export function DateInput({ value, set, focus, hint }: { value: string; set: (s: string) => void; focus?: boolean; /** For what lies ahead: then "Today" and "Yesterday" aren't offered. */ hint?: string }) {
   const read = parseDate(value);
-  return <div className="date-input"><label><span>When</span><input value={value} autoFocus={focus} placeholder="summer 2015, about 2015, 14 July 2015" autoCapitalize="off" autoCorrect="off" onChange={(e) => set(e.target.value)} /></label>
-    <div className="chips"><button type="button" className="chip" onClick={() => set(date(parseDate("today")))}>Today</button><button type="button" className="chip" onClick={() => set(date(parseDate("yesterday")))}>Yesterday</button><span className="chip calendar"><CalendarDays size={16} />Calendar<input type="date" aria-label="Calendar" value={iso(read)} onChange={(e) => set(date(e.target.value))} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* opens by itself */ } }} /></span></div>
+  return <div className="date-input"><label><span>When</span><input value={value} autoFocus={focus} placeholder={hint ?? "summer 2015, about 2015, 14 July 2015"} autoCapitalize="off" autoCorrect="off" onChange={(e) => set(e.target.value)} /></label>
+    <div className="chips">{!hint && <><button type="button" className="chip" onClick={() => set(date(parseDate("today")))}>Today</button><button type="button" className="chip" onClick={() => set(date(parseDate("yesterday")))}>Yesterday</button></>}<span className="chip calendar"><CalendarDays size={16} />Calendar<input type="date" aria-label="Calendar" value={iso(read)} onChange={(e) => set(date(e.target.value))} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* opens by itself */ } }} /></span></div>
     {value.trim() && <p className="quiet small" role="status">{read ? (date(read).toLowerCase() === value.trim().toLowerCase() ? "" : date(read)) : "Not understood yet"}</p>}</div>;
 }
-function VisitField({ place, visit, focus, close }: { place: Place; visit?: Visit; focus: boolean; close: () => void }) {
+export function VisitField({ place, visit, focus, close }: { place: Place; visit?: Visit; focus: boolean; close: () => void }) {
   const save = useRecord("visits", visit?.id), draft = useDraft({ when: date(visit?.date), note: visit?.note ?? "" }, (now, was) => {
     const values = (v: typeof was) => { const d = v.when.trim() ? parseDate(v.when) : null; if (d === undefined) throw new Error("The date isn't understood. For example: 2015, summer 2015, about 2015, 14 July 2015."); return { date: d, note: v.note.trim() || null }; };
     return save(values(now), values(was), { placeId: place.id }, `${place.name}: another visit`, `Visit to ${place.name}`);

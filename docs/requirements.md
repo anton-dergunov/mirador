@@ -5,7 +5,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 - **Numbers are stable.** A new requirement takes the next free number, wherever it stands on the page.
 - *(proposed)* marks an idea that came from the agent, not from me. It can be dropped freely.
 - *(later)* and *(low priority)* mean exactly that. They are wanted or welcome, and never bans. What is really ruled out is under [Ruled out](#ruled-out).
-- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), plan files, proposals, pictures, repeatable imports and the UK's places (session 08), the online map with its settings, my position and what is near (session 09), finding and locating places (session 19), the order of lists, the categories and links as a start (session 23), choosing pictures (session 10), looking up details and reading pasted links (session 11), routes with their variants and stages (session 12), and the page of a trail for planning (session 25). Mark a row ✅ or ◐ after its text when that changes.
+- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), plan files, proposals, pictures, repeatable imports and the UK's places (session 08), the online map with its settings, my position and what is near (session 09), finding and locating places (session 19), the order of lists, the categories and links as a start (session 23), choosing pictures (session 10), looking up details and reading pasted links (session 11), routes with their variants and stages (session 12), the page of a trail for planning (session 25), and trips with their stops, ticks and preparation (session 13). Mark a row ✅ or ◐ after its text when that changes.
 
 ## Purpose
 
@@ -36,8 +36,8 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | R18 | Structured details: precise location, links (official site, Instagram reels, articles), ticket cost, opening times, access rules and other practical facts. They are stored in full, and stay out of the way until I open them ✅ | 02, 06, 11 |
 | R19 | An entry can belong to several countries (Tour du Mont Blanc) | 02 |
 | R20 | **A rating**, optional. In practice it runs from mildly to highly positive; it also supports negative. All the places I have now count as positive ✅ | 02, 06, 07 |
-| R21 | Ratings help me choose by situation: at home an ordinary park is fine, but with two days somewhere unique I want only the most interesting places ◐ | 06, 09, 13 |
-| R22 | **Visited or not, and when.** This stands on its own, without a trip ◐ | 02, 07, 13 |
+| R21 | Ratings help me choose by situation: at home an ordinary park is fine, but with two days somewhere unique I want only the most interesting places ✅ | 06, 09, 13 |
+| R22 | **Visited or not, and when.** This stands on its own, without a trip ✅ | 02, 07, 13 |
 | R23 | A list of rejected places, kept apart from everything else and empty at the start. A rejected place isn't suggested again *(this last part: proposed)*. Rejecting by hand isn't needed for now ◐ | 02, 07, 16 |
 | R24 | How long a place usually takes (part of a day, a day, several days, or hours when known), filled from a source that has it; Google Maps shows it for some places ✅ (from the place's own site; Google doesn't hand it out) | 02, 11 |
 
@@ -54,7 +54,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | R31 | Search across everything, offline *(proposed)* ✅ | 06 |
 | R32 | Visual and pleasant: pictures are prominent, because a picture tells me a lot. The interface will be iterated on a lot ✅ | 03, 06, 10 |
 | R33 | Designed for the tablet, which I use most for this, and good on the phone and in a laptop browser | 03, all |
-| R34 | A place shows its history as it is: visited once, twice or more, when, and on which trip ◐ | 06, 13 |
+| R34 | A place shows its history as it is: visited once, twice or more, when, and on which trip ✅ | 06, 13 |
 
 ## Map and offline
 
@@ -96,14 +96,14 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 
 | # | Requirement | Sessions |
 |---|---|---|
-| R50 | A visit log: each visit has a date, a note, and optionally a couple of photos. It can be logged without a trip; if it was part of one, the trip is shown. The photo archive itself stays elsewhere | 02, 13 |
-| R51 | Trips of every size and state: planned without a date, planned with dates, under way, done. A small outing that combines two or three places is a trip, and so is a long journey | 02, 13 |
-| R52 | Plans are easy to change, also during the trip | 13 |
-| R53 | A plan can hold alternatives, such as York in 2, 4 or 7 days | 02, 13 |
-| R54 | A trail is separate from a trip on that trail. A walk is done on foot in a day or a couple of days; a trail takes several days and dedicated equipment | 02, 12, 13 |
-| R55 | Planning by day, adapted to how I plan. I see for myself when a day is full, and may pack it on purpose, so warnings are not needed | 13 |
-| R56 | Adding up how long a day's places take *(low priority)* | 13 |
-| R57 | Past trips, also ones from long ago, can be entered from memory, with approximate dates | 13, 15 |
+| R50 | A visit log: each visit has a date, a note, and optionally a couple of photos. It can be logged without a trip; if it was part of one, the trip is shown. The photo archive itself stays elsewhere ◐ (without photos so far) | 02, 13 |
+| R51 | Trips of every size and state: planned without a date, planned with dates, under way, done. A small outing that combines two or three places is a trip, and so is a long journey ✅ | 02, 13 |
+| R52 | Plans are easy to change, also during the trip ✅ | 13 |
+| R53 | A plan can hold alternatives, such as York in 2, 4 or 7 days ✅ | 02, 13 |
+| R54 | A trail is separate from a trip on that trail. A walk is done on foot in a day or a couple of days; a trail takes several days and dedicated equipment ✅ | 02, 12, 13 |
+| R55 | Planning by day, adapted to how I plan. I see for myself when a day is full, and may pack it on purpose, so warnings are not needed ✅ | 13 |
+| R56 | Adding up how long a day's places take *(low priority)* ✅ | 13 |
+| R57 | Past trips, also ones from long ago, can be entered from memory, with approximate dates ◐ (the app can; five UK trips are in) | 13, 15 |
 
 ## Agents and discovery
 

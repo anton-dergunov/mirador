@@ -8,6 +8,7 @@ import "./styles/shared.css";
 import "./styles/app.css";
 import "./styles/sync.css";
 import "./styles/edit.css";
+import "./styles/trip.css";
 import { createRoot } from "react-dom/client";
 import { engine, replica } from "./app";
 import { applyTheme } from "./core/prefs";

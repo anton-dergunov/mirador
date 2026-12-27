@@ -19,8 +19,8 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 | A country or area | Its name; the trips that go there, or to anything in it; "About", folded; then its areas, and its places, grouped by category when there are many. The area's links about a category stand above that category's places, in line with them, and are edited there |
 | A place | Picture; name; main category, then "also …", and five small stars; visits, with Google Maps and a web search as icons at the end of the line; my note; description; then what folds: links (open), practical details, longer texts; its route, if it has one, above the links; its address, if it has one; trips; my places nearby (folded). A walk or trail ends with its guide, which stands open. Whether links, details and nearby are open stays the same from place to place |
 | What's on | Every place with a programme, by area: the link opens the programme, the name opens the place. A quiet line on Places and in an area leads there, only where there is such a place |
-| Trips | Planned (by date), Ideas (no date), then past trips by year. Each is one line: name and date. Until trips have their page (session 13), a tapped trip is marked and the map shows its places |
-| A trip | Its alternatives as a choice at the top, then the foldable outline. The map shows the chosen alternative |
+| Trips | Planned (by date), Ideas (no date), then past trips by year. Each is one line: name and date. Then "New trip" |
+| A trip | Name, dates and nights, note; its stops with their nights, or the list of places; "Before you go"; links and long texts. The map shows the same: [how it works](#trips) |
 
 - **One slim line above a list:** Fold all and What's on, and at its end two icons: group by category, for this list alone, and tiles.
 - **Beside the path** of a place or an area stand two icons: move it to another area, and add a place (D45).
@@ -80,6 +80,24 @@ Built in sessions 12 and 25. A route belongs to a place, and there is no page or
 - **Adding** (Edit, then "+ Route") takes one or several files. The server reads them, and the field shows what they are together before anything is kept: stages of one route or routes of their own, each with a name that can be changed, moved, left out, or made a detour. A place without a location gets the start of the route, in the same change.
 - **Editing** a variant changes its name, a word about it, its source and its stages. The arrows move it among the variants; the first one is what the place opens with.
 - **Send or save** makes GPX or KML of the whole route or the chosen stage, also offline. "Share" opens the device's own list of apps. "Save file" always stands beside it, because some phones leave apps out of that list. The original file can be saved while the server is there.
+
+## Trips
+
+Built in session 13. A trip can be two words or a long plan, so a name is enough, and everything else shows only where there is something.
+
+- **A short trip is a list of places**, with ticks. **A long one has stops**, one line each: number, town, dates, nights, and how many places are done. Between them stands the way there. The countries stand above their stops, worked out from the places. An opened stop shows what is to be seen from there.
+- **The strip** appears from three stops on: one thin line, each stop as wide as its nights, in one shade per country. A tap goes to the stop.
+- **Nights set the dates.** Changing one stop moves all later ones, unless a stop has a fixed date. If the nights and the trip's own dates differ, the line at the top says "12 of 14 nights", without a warning.
+- **The map** shows the numbered stops with a line between them, or the places of the open stop, with the others faint. It works offline like the rest.
+- **A tick is a visit** (D112). It appears at once, and a quiet line below says its date and offers "Add a word". The field doesn't open by itself, because the rows would jump while several are ticked. "Tick all" marks a stop that was done as planned, during the trip or after it. A visit's date stands there only if it says more than the trip or the day does.
+- **Always there, without Edit:** ticks, a word about a visit just ticked, adding places, days. With Edit come the order, moving, nights, the way there, times and deleting.
+- **Adding places** starts with my places in that town and those near it, on the list and the map alike. The search covers all places. What isn't there can be put in as a line of text, or as a new place. On a place's page an icon adds it to a trip.
+- **"If there is time"** marks a line, and those stand last. There are no alternatives within a town (D113).
+- **Days are optional.** "By day" shows the dates of the stop to drag places into, with "Any day" above them. An empty day isn't stored. A day adds up the hours of its places, as far as they are known, without judging it.
+- **Moving:** by the grip, also into another list, with finger, mouse or arrow keys. "Move to", in the line's own field, does the same without dragging, for the phone and e-ink.
+- **Alternatives for the whole trip** are tabs at the top, each with its own outline. "Keep only this one" removes the rest once it is decided.
+- **"Before you go"**, for a trip that isn't over: what is known about its countries, topic by topic, and the checklist (D114). What is known stands on the country, so the next trip there has it too. Topics without an answer are one quiet line. The checklist is copied into the trip by one tap. Both lists are edited in Settings.
+- **A past trip** shows what was ticked, and the rest folded as "Also planned". Without any tick the list stays as it was, because nothing is known.
 
 ## Adding a place
 
@@ -151,12 +169,6 @@ The exact values are in [tokens.css](../web/src/styles/tokens.css) and [shared.c
 - **Side by side** from 900 px width, or from 640 px when the screen is wider than high. To start with, the text gets 44% of the width there, and the map 34% of the height on an upright screen.
 
 Licences: Lucide is ISC; Simple Icons is CC0; Literata and IBM Plex Sans are under the SIL Open Font License 1.1.
-
-## Still to design
-
-In the app itself.
-
-- **Editing a trip**, in session 13, in the same way as a place.
 
 ## Why: what the research found
 

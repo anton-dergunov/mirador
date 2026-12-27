@@ -244,16 +244,36 @@ class Trip(Record):
     outcome: Literal["done", "dropped"] | None = None
 
 
+class Arrival(M):
+    """How one gets to a stop."""
+
+    by: Literal["plane", "train", "bus", "car", "boat", "bicycle", "foot", "other"] | None = None
+    text: str | None = None
+
+    @model_validator(mode="after")
+    def says_something(self):
+        if not (self.by or self.text):
+            raise ValueError("it needs a way to travel or a word about it")
+        return self
+
+
 class TripItem(Record):
+    """One line of a trip. A stop is a town and its nights, and holds what is seen from there. A day counts from the
+    start of its stop or, outside one, of the trip. A todo is a line of the checklist (D111 to D114)."""
+
     tripId: Id
     parentId: Id | None = None
-    kind: Literal["option", "day", "heading", "item"]
+    kind: Literal["option", "stop", "day", "heading", "item", "todo"]
     placeId: Id | None = None
     text: str | None = None
     note: str | None = None
     day: int | None = Field(None, ge=1)
-    dayEnd: int | None = Field(None, ge=1)
-    nights: int | None = Field(None, ge=0)
+    days: int | None = Field(None, ge=2)  # how many days it stands for, when more than one
+    dayEnd: int | None = Field(None, ge=1)  # until 2026-12-27, now `days`: only so that the history can be undone
+    nights: int | None = Field(None, ge=0)  # of a stop
+    date: Date | None = None  # of a stop, when it is fixed; otherwise it follows from the nights before it
+    arrival: Arrival | None = None  # at a stop
+    skipped: bool = False  # a stop that was planned and not made
     time: Time | None = None
     timeEnd: Time | None = None
     ifTime: bool = False
@@ -266,8 +286,10 @@ class TripItem(Record):
             raise ValueError("a trip item needs a place, a text or a day")
         if self.done and self.placeId:
             raise ValueError("a place is ticked by its visit, not by done")
-        if self.dayEnd is not None and (self.day is None or self.dayEnd < self.day):
-            raise ValueError("dayEnd needs a day before it")
+        if self.days is not None and self.day is None:
+            raise ValueError("days needs the day it starts with")
+        if self.kind != "stop" and (self.nights is not None or self.date or self.arrival or self.skipped):
+            raise ValueError("nights, date, arrival and skipped belong to a stop")
         return self
 
 

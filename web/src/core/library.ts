@@ -3,6 +3,7 @@ import { continentOf, continents } from "./continents";
 import type { Category, Conflict, Link, Page, Picture, Place, Route, Trip, TripItem, Visit } from "../model.gen";
 import type { Data, Name, Rec } from "../sync/types";
 import { lengthOf } from "./route";
+import { tripDate } from "./trip";
 
 export type Rating = NonNullable<Place["rating"]>;
 
@@ -65,7 +66,7 @@ export class Library {
   readonly questions: Conflict[];
   private kids: Map<string, Place[]>; private visits: Map<string, Visit[]>; private links: Map<string, Link[]>;
   private pages: Map<string, Page[]>; private pictures: Map<string, Picture[]>; private routesOf: Map<string, Route[]>;
-  private items: Map<string, TripItem[]>; private byId = new Map<string, Trip>();
+  private items: Map<string, TripItem[]>; private byId = new Map<string, Trip>(); private itemById = new Map<string, TripItem>();
   private belowCache = new Map<string, Place[]>(); private sibling?: Library;
   /** The collection alone, also seen from the library that shows proposals. */
   readonly own: Library;
@@ -87,7 +88,7 @@ export class Library {
     this.links = by(inOrder(data.links), owner); this.pages = by(inOrder(data.pages), owner);
     this.pictures = by(inOrder(data.pictures), (x) => x.placeId); this.routesOf = by(inOrder(data.routes), (x) => x.placeId);
     this.trips = live(data.trips); for (const t of this.trips) this.byId.set(t.id, t);
-    const items = inOrder(data.tripItems);
+    const items = inOrder(data.tripItems); for (const i of items) this.itemById.set(i.id, i);
     this.items = by(items, (i) => i.parentId ?? i.tripId);
     this.questions = live(data.conflicts).filter((c) => { const r = this.record(c.collection, c.recordId); return r && !r.deleted; });
   }
@@ -227,6 +228,7 @@ export class Library {
 
   // ---- trips
   trip = (id: string) => this.byId.get(id);
+  item = (id: string) => this.itemById.get(id);
   itemsOf = (id: string): TripItem[] => this.items.get(id) ?? none;
   /** Trips to a place; for an area, also those to anything in it. */
   tripsOf(p: Place): Trip[] {
@@ -235,23 +237,23 @@ export class Library {
   }
   tripState(t: Trip, today = new Date().toISOString().slice(0, 10)): "idea" | "planned" | "now" | "done" {
     if (t.outcome) return "done";
-    if (!t.date) return "idea";
-    const [from, to = from] = t.date.replaceAll("~", "").split("/");
+    const date = tripDate(this, t); if (!date) return "idea";
+    const [from, to = from] = date.replaceAll("~", "").split("/");
     const n = Math.min(from.length, 10), m = Math.min(to.length, 10);
     // "2026" alone says when it is planned for, not that it is going on now.
     return today.slice(0, n) < from ? "planned" : today.slice(0, m) > to ? "done" : to.length === 4 ? "planned" : "now";
   }
   /** What is coming, what has no date yet, and what is over, by year. */
   tripGroups(today?: string): { name: string; trips: Trip[] }[] {
-    const state = (t: Trip) => this.tripState(t, today), when = (t: Trip) => t.date ?? "";
+    const state = (t: Trip) => this.tripState(t, today), when = (t: Trip) => tripDate(this, t) ?? "";
     const ahead = this.trips.filter((t) => state(t) === "planned" || state(t) === "now").sort((a, b) => when(a).localeCompare(when(b)));
-    const past = by(this.trips.filter((t) => state(t) === "done").sort((a, b) => when(b).localeCompare(when(a))), (t) => t.date?.slice(0, 4) ?? "Some time ago");
+    const past = by(this.trips.filter((t) => state(t) === "done").sort((a, b) => when(b).localeCompare(when(a))), (t) => when(t).slice(0, 4) || "Some time ago");
     return [{ name: "Planned", trips: ahead }, { name: "Ideas", trips: this.trips.filter((t) => state(t) === "idea") }, ...[...past].map(([name, trips]) => ({ name, trips }))].filter((g) => g.trips.length);
   }
   ticked = (i: TripItem) => (i.placeId ? (this.visits.get(i.placeId) ?? none).some((v) => v.tripId === i.tripId) : !!i.done);
   placesIn(id: string): Place[] {
     const out = new Set<Place>();
-    const walk = (x: string) => { for (const i of this.itemsOf(x)) { const p = i.placeId && this.places.get(i.placeId); if (p) out.add(p); walk(i.id); } };
+    const walk = (x: string) => { for (const i of this.itemsOf(x)) { if (i.skipped) continue; const p = i.placeId && this.places.get(i.placeId); if (p) out.add(p); walk(i.id); } };
     walk(id);
     return [...out];
   }

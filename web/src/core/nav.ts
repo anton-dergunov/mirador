@@ -1,22 +1,22 @@
-// Where we are, in the address: #/area/ID/place/ID. Back and forward are the browser's own.
+// Where we are, in the address: #/area/ID/place/ID, or #/trips/trip/ID/stop/ID/place/ID. Back and forward are the browser's own.
 import { useSyncExternalStore } from "react";
 
 export type View = "home" | "trips" | "settings" | "question" | "add" | "programmes" | "rejected" | "near" | "categories" | "pictures" | "small-pictures";
-export interface Where { view: View; area?: string; place?: string; trip?: string; question?: string; /** A spot for a new place: "60.1,5.2", latitude first. */ at?: string; /** The card of a new place, one step after the search it came from. */ card?: boolean }
+export interface Where { view: View; area?: string; place?: string; trip?: string; /** An open stop of the trip. */ stop?: string; /** The page for adding places to a trip. */ pick?: boolean; question?: string; /** A spot for a new place: "60.1,5.2", latitude first. */ at?: string; /** The card of a new place, one step after the search it came from. */ card?: boolean }
 export type Tab = "places" | "trips";
 
 export function parse(hash: string): Where {
   const parts = hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean); const w: Where = { view: "home" };
   for (let i = 0; i < parts.length; i++) {
     const k = parts[i];
-    if (k === "area" || k === "place" || k === "trip" || k === "at") w[k] = parts[++i];
-    else if (k === "card") w.card = true;
+    if (k === "area" || k === "place" || k === "trip" || k === "stop" || k === "at") w[k] = parts[++i];
+    else if (k === "card" || k === "pick") w[k] = true;
     else if (k === "question") { w.view = k; w.question = parts[++i]; }
     else if (["trips", "settings", "add", "programmes", "rejected", "near", "categories", "pictures", "small-pictures"].includes(k)) w.view = k as View;
   }
   return w;
 }
-export const write = (w: Where) => "#/" + [w.view !== "home" && w.view, w.question, w.area && `area/${w.area}`, w.trip && `trip/${w.trip}`, w.place && `place/${w.place}`, w.at && `at/${w.at}`, w.card && "card"].filter(Boolean).join("/");
+export const write = (w: Where) => "#/" + [w.view !== "home" && w.view, w.question, w.area && `area/${w.area}`, w.trip && `trip/${w.trip}`, w.stop && `stop/${w.stop}`, w.pick && "pick", w.place && `place/${w.place}`, w.at && `at/${w.at}`, w.card && "card"].filter(Boolean).join("/");
 export const tabOf = (w: Where): Tab => (w.view === "trips" || w.trip ? "trips" : "places");
 
 let now: Where = typeof location === "undefined" ? { view: "home" } : parse(location.hash);

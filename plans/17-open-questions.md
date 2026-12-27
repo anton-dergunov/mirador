@@ -43,8 +43,19 @@ Not a session of its own. These are questions that can't be answered on paper, o
 
 **Now:** trips without a date stand under "Ideas", between "Planned" and the past ones.
 
-- **Try:** trips in the app (13).
+- **Try:** trips in the app.
 - **Look for:** does it fit a trip that is planned in detail but has no date yet?
+
+## Trips
+
+**Now (D111 to D114):** stops with nights, a thin strip above them, days only when asked for, and "Before you go".
+
+- **Try:** plan a week with three cities on the iPad; tick a place in airplane mode on the phone; read Vietnam's "Before you go".
+- **The strip:** does it help to see how the days are divided, or is it only decoration?
+- **The checklist:** is one list for every trip right, or does each country need its own? Does it repeat what the topics say already?
+- **Avoiding smoke:** are these the steps that help on the spot? What did you do that isn't there?
+- **After a tick:** is it right that the field for a word about it waits for a tap?
+- **Tick all:** useful, or too easy to press?
 
 ## How editable parts are marked
 

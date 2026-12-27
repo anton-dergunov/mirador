@@ -151,6 +151,30 @@ def test_references_trips_and_mentions(folder):
     assert r["tripItems", "trip/Capital/day 1-2/item glass-house"]["placeId"] == glass
 
 
+def test_a_trip_with_stops_and_ticks(folder):
+    text = RECORDS.split("trips:")[0] + """trips:
+- n: Journey
+  at: 2
+  date: 2024-06-03
+  u: [https://example.org/plan]
+  items:
+  - stop: "@capital"
+    nights: 2
+    arrival: {by: train}
+    when: 2024-06-03/2024-06-05
+    items: ["+@glass-house", {todo: Buy a map}, {day: 2-3, items: ["@green-fork"]}]
+"""
+    (folder / "records/1.yaml").write_text(text)
+    b, r = built(folder)
+    stop = r["tripItems", "trip/Journey/stop capital"]
+    assert (stop["kind"], stop["nights"], stop["arrival"]) == ("stop", 2, {"by": "train"}) and "when" not in stop
+    assert r["tripItems", "trip/Journey/stop capital/day 2-3"]["days"] == 2
+    trip, glass = (records.record_id("norland", k) for k in ("trip/Journey", "Norland/glass-house"))
+    assert [f for (c, _), f in r.items() if c == "visits" and f.get("tripId")] == [
+        {"placeId": glass, "tripId": trip, "date": "2024-06-03/2024-06-05"}]
+    assert r["links", "trip/Journey/link/https://example.org/plan"]["tripId"] == trip
+
+
 def test_what_is_lost_or_made_up_is_found(folder):
     b, _ = built(folder)
     # The words that were added by hand to one place, and nothing else.
