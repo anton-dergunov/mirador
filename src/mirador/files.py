@@ -20,6 +20,7 @@ from PIL import Image, ImageOps
 
 from . import routes
 from .db import new_id, now
+from .heights import Heights
 
 CHECKSUM = re.compile(r"^[0-9a-f]{64}$")
 TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp", "GIF": "image/gif",
@@ -30,6 +31,7 @@ VIEW = 800  # pixels on the longer side of what devices keep, and of what is tak
 MAX_PIXELS = 50_000_000  # of a picture that has to be unpacked whole: the server has little memory
 EVERYWHERE = {"image/jpeg", "image/png", "image/webp", "image/gif"}  # what every browser shows
 _converting = threading.Lock()  # one at a time, for the same reason
+_measuring = threading.Lock()
 
 
 class FileError(Exception):
@@ -66,15 +68,25 @@ def is_route(about: dict) -> bool:
     return about["type"] in routes.TYPES.values()
 
 
-def light(directory: Path, checksum: str) -> Path:
-    """The light copy of a stored route file (D98). It is made with the upload, and again if its form has changed since."""
+def light(directory: Path, checksum: str, heights: Heights | None = None) -> tuple[bytes, bool]:
+    """The light copy of a stored route file (D98), and whether it is final. It is made when it is first asked for, and again
+    if its form has changed. While the terrain can't be asked it has the file's own heights, and isn't kept."""
     target = directory / "view" / f"{checksum}.route{routes.LIGHT}.json"
-    if not target.is_file():
+    if target.is_file():
+        return target.read_bytes(), True
+    with _measuring:
+        if target.is_file():  # made meanwhile
+            return target.read_bytes(), True
         try:
-            _write(target, routes.packed((directory / checksum).read_bytes())[1])
+            data, final = routes.packed((directory / checksum).read_bytes(), heights)
         except routes.RouteError as e:
             raise FileError(str(e)) from e
-    return target
+        if final:
+            _write(target, data)
+            for old in target.parent.glob(f"{checksum}.route*.json"):
+                if old != target:
+                    old.unlink(missing_ok=True)
+        return data, final
 
 
 def view(directory: Path, about: dict) -> tuple[Path, str]:
@@ -106,10 +118,10 @@ def store(conn: sqlite3.Connection, directory: Path, checksum: str, data: bytes)
     """Store a picture or a route file under its checksum. Storing it again changes nothing."""
     if hashlib.sha256(data).hexdigest() != checksum:
         raise FileError("the checksum isn't that of the file: it was changed or cut off on the way")
-    kind = width = height = small = None
+    kind = width = height = None
     if routes.looks_like_one(data):
         try:
-            kind, small = routes.packed(data)
+            kind = routes.TYPES[routes.read(data)[0]]
         except routes.RouteError as e:
             raise FileError(str(e)) from e
     else:
@@ -123,8 +135,6 @@ def store(conn: sqlite3.Connection, directory: Path, checksum: str, data: bytes)
     target = directory / checksum
     if not target.is_file():
         _write(target, data)
-    if small:
-        _write(directory / "view" / f"{checksum}.route{routes.LIGHT}.json", small)
     conn.execute("INSERT OR IGNORE INTO files (checksum, type, size, width, height, added) VALUES (?, ?, ?, ?, ?, ?)",
                  (checksum, kind, len(data), width, height, now()))
     return about(conn, directory, checksum)
@@ -143,7 +153,7 @@ def about(conn: sqlite3.Connection, directory: Path, checksum: str) -> dict | No
         with path.open("rb") as f:
             start = f.read(64)
         if routes.looks_like_one(start):
-            kind, _ = routes.packed(path.read_bytes())
+            kind = routes.TYPES[routes.read(path.read_bytes())[0]]
             return {"checksum": checksum, "type": kind, "size": path.stat().st_size, "width": None, "height": None}
         with Image.open(path) as im:
             width, height = measured(im)

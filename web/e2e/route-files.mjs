@@ -5,5 +5,10 @@ const a = [6, 61], b = [6.2, 61.06], c = [6.3, 61.18], one = wave(a, b, 160, 0.0
 const box = (points) => [Math.min(...points.map((p) => p[0])), Math.min(...points.map((p) => p[1])), Math.max(...points.map((p) => p[0])), Math.max(...points.map((p) => p[1]))];
 export const routeFiles = {
   days: [file("day-1.gpx", "To the hut", one, '<wpt lat="61.03" lon="6.12"><name>Cold spring</name></wpt>'), file("day-2.gpx", "Over the pass", two)], whole: file("in one go.gpx", "The west side", other),
+  /** Places beside it: on the first day, further on the same day, on the second, and one that is too far away. */
+  beside: [["Cold Spring Inn", one[40], 0], ["Tarn Mill", one[120], 0.012], ["Pass Chapel", two[80], 0.02], ["Far Tower", one[80], 0.2]].map(([name, [x, y], east]) => ({ name, at: [+(x + east).toFixed(6), +y.toFixed(6)] })),
+  guide: `The way over the hills, from the lake to the old harbour.\n\n${["Preparing", "How many days", "The season", "Where to sleep", "Water and food", "Getting there"].map((h, i) => `## ${h}\n\n${`Part ${i + 1} says what one has to know, in a few plain sentences, and as long as it needs. `.repeat(6 + (i % 3) * 3)}\n\n- The first thing\n- The second thing`).join("\n\n")}`,
+  /** A spot of the line with no place near it. */
+  on: one[100].slice(0, 2),
   map: { first: box(one), second: box(two), all: box([...one, ...two]) },
 };

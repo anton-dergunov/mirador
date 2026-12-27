@@ -1,13 +1,14 @@
 // One place: what I think first, facts after. An area shows the same parts under "About". Each part can turn into its field.
 import { Check, Navigation, Pencil, RotateCcw, Search, Trash2, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { siGooglemaps } from "simple-icons";      // CC0 1.0
 import { replica } from "../app";
 import { flag } from "../core/continents";
 import { count, date, duration, googleDirections, googleMaps, googleSearch, host, km, monthSpan } from "../core/format";
 import type { Library } from "../core/library";
+import { besideLine } from "../core/route";
 import { back, go } from "../core/nav";
-import type { Link, Place, Trip } from "../model.gen";
+import type { Link, Page, Place, Trip } from "../model.gen";
 import { accept, editRecord, insideCount, removePlace, skip } from "../sync/edits";
 import { Asks } from "./asks";
 import { Box, useDraft } from "./fields/draft";
@@ -20,9 +21,9 @@ import { CategoryIcon } from "./icons";
 import { Fold } from "./lists";
 import { Links } from "./links";
 import { PictureField } from "./fields/picture";
-import { RouteSection } from "./route";
+import { isWay, RouteSection, useBeside } from "./route";
 import { inNumbers } from "./tree";
-import { Hero, Pic, RatingMark, ReadByModel, Stars, Text, unformatted, useAction } from "./pieces";
+import { headingsOf, Hero, Pic, RatingMark, ReadByModel, Stars, Text, unformatted, useAction } from "./pieces";
 
 type Open = (p: Place) => void;
 interface One { lib: Library; place: Place }
@@ -60,13 +61,23 @@ function Actions({ lib, place }: One) {
     <a className="round lined" aria-label="Search the web" title="Search the web" href={`https://www.google.com/search?q=${encodeURIComponent(words)}`} target="_blank" rel="noreferrer"><Search size={18} /></a></div>;
 }
 
+/** The first long text of a walk or a trail is its guide, and stands open. Other texts are folded, as on any other page. */
+const guideOf = (lib: Library, place: Place): Page | undefined => (!lib.holds(place) && isWay(lib, place) ? lib.pagesOf(place.id)[0] : undefined);
+const PageLine = ({ page }: { page: Page }) => <div className="page-line"><b>{page.title}</b><small>{unformatted((page.body ?? "").split("\n").find((x) => x.trim()) ?? "")}</small></div>;
+/** It comes last, so that nothing short has to be looked for below a long text. */
+function Guide({ lib, place }: One) {
+  const { on } = usePage(), page = guideOf(lib, place), box = useRef<HTMLDivElement>(null), body = page?.body ?? "", parts = useMemo(() => headingsOf(body), [body]); if (!page) return null;
+  return <section className="guide"><Part id={`page:${page.id}`} label={page.title} field={(close) => <PageField lib={lib} place={place} close={close} page={page} />}>{on ? <PageLine page={page} /> : <><h2>{page.title}</h2>
+    {parts.length > 0 && <nav className="chips" aria-label="Contents">{parts.map((h, i) => <button key={i} className="chip" onClick={() => h.find(box.current!)?.scrollIntoView({ block: "start" })}>{h.name}</button>)}</nav>}<div ref={box}><Text>{body}</Text></div></>}</Part></section>;
+}
+
 /** Opening times, prices and the like, and longer texts: only when there are some. */
 function Practical({ lib, place }: One) {
-  const { on, opened } = usePage(), facts = Object.entries(place.facts ?? {}), name = (k: string) => factNames[k] ?? k, f = { lib, place }, adding = opened.includes("new:fact");
+  const { on, opened } = usePage(), facts = Object.entries(place.facts ?? {}), name = (k: string) => factNames[k] ?? k, f = { lib, place }, adding = opened.includes("new:fact"), guide = guideOf(lib, place);
   return <>{(facts.length > 0 || adding) && <Fold id="details" title="Practical details" held={on || adding} count={facts.map(([k]) => name(k).toLowerCase()).join(", ") || undefined}><dl className="facts">
     {facts.map(([k, x]) => <Part key={k} id={`fact:${k}`} label={name(k)} className="one" field={(close) => <FactField {...f} close={close} name={k} />}><dt>{name(k)}</dt><dd><Text inline>{x.text}</Text>{(x.checkedAt || x.source) && <small>{x.checkedAt && `${x.byModel ? "looked up" : "checked"} ${date(x.checkedAt)} `}{x.source && (/^https?:/.test(x.source) ? <a href={x.source} target="_blank" rel="noreferrer">{host(x.source)}</a> : x.source)}</small>}{x.byModel && <ReadByModel />}</dd></Part>)}
     <Part id="new:fact" label="practical detail" empty field={(close) => <FactField {...f} close={close} />} /></dl></Fold>}
-    {lib.pagesOf(place.id).map((p) => <Part key={p.id} id={`page:${p.id}`} label={p.title} field={(close) => <PageField {...f} close={close} page={p} />}>{on ? <div className="page-line"><b>{p.title}</b><small>{unformatted((p.body ?? "").split("\n").find((x) => x.trim()) ?? "")}</small></div> : <Fold id={p.id} title={p.title}><Text>{p.body ?? ""}</Text></Fold>}</Part>)}
+    {lib.pagesOf(place.id).filter((p) => p !== guide).map((p) => <Part key={p.id} id={`page:${p.id}`} label={p.title} field={(close) => <PageField {...f} close={close} page={p} />}>{on ? <PageLine page={p} /> : <Fold id={p.id} title={p.title}><Text>{p.body ?? ""}</Text></Fold>}</Part>)}
     <Part id="new:page" label="text" empty field={(close) => <PageField {...f} close={close} />} /></>;
 }
 /** Where it is, in words. The numbers help nobody who reads, so they are only in the field. */
@@ -91,9 +102,12 @@ function PartOf({ lib, place }: One) {
   const trips = lib.tripsOf(place);
   return trips.length ? <section className="part-of"><h4>Trips</h4>{trips.map((t) => <TripRow key={t.id} lib={lib} trip={t} />)}</section> : null;
 }
+/** Along a route they stand in the order in which one passes them; otherwise the nearest come first. */
+const FIRST = 12;
 function Near({ lib, place, open }: One & { open: Open }) {
-  const list = lib.near(place);
-  return list.length ? <Fold id="near" title="My places nearby" count={list.length}><ul className="near">{list.map(({ place: p, km: d }) => <li key={p.id}><button onClick={() => open(p)}><Pic lib={lib} place={p} /><span><b>{p.name}</b><small>{km(d)} <RatingMark rating={lib.rating(p)} size={12} /></small></span></button></li>)}</ul>
+  const along = useBeside(lib, place), [all, showAll] = useState(false), list = along.length ? along.map((x) => ({ place: x.place, where: besideLine(x) })) : lib.near(place).map((x) => ({ place: x.place, where: km(x.km) }));
+  return list.length ? <Fold id="near" title={along.length ? "My places near the route" : "My places nearby"} count={list.length}><ul className={`near ${along.length ? "along" : ""}`}>{(all ? list : list.slice(0, FIRST)).map(({ place: p, where }) => <li key={p.id}><button onClick={() => open(p)}><Pic lib={lib} place={p} /><span><b>{p.name}</b><small>{where} <RatingMark rating={lib.rating(p)} size={12} /></small></span></button></li>)}</ul>
+    {!all && list.length > FIRST && <button className="quiet-btn all-near" onClick={() => showAll(true)}>Show all {list.length}</button>}
     <button className="quiet-btn all-near" onClick={() => go({ view: "near", place: place.id })}>All nearby, on the map</button></Fold> : null;
 }
 
@@ -168,6 +182,6 @@ function NamesField({ place, close }: { place: Place; close: () => void }) {
 
 export function PlacePage({ lib, place, open }: One & { open: Open }) {
   return <Editable id={place.id} key={place.id}><article className="page place"><Cover lib={lib} place={place} /><Title lib={lib} place={place} /><Kinds lib={lib} place={place} />
-    <div className="place-body"><Proposal lib={lib} place={place} /><Rejected lib={lib} place={place} /><Asks lib={lib} place={place} /><Body lib={lib} place={place} links={lib.linksOf(place.id)} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} /><Ending lib={lib} place={place} /></div></article></Editable>;
+    <div className="place-body"><Proposal lib={lib} place={place} /><Rejected lib={lib} place={place} /><Asks lib={lib} place={place} /><Body lib={lib} place={place} links={lib.linksOf(place.id)} /><PartOf lib={lib} place={place} /><Near lib={lib} place={place} open={open} /><Guide lib={lib} place={place} /><Ending lib={lib} place={place} /></div></article></Editable>;
 }
 export const areaLine = (lib: Library, p: Place) => { const v = lib.visitedBelow(p); return `${inNumbers(lib.counts(p.id), count)}${v ? `, ${v} visited` : ""}`; };

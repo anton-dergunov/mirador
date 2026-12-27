@@ -24,6 +24,8 @@
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@lezer/highlight": "^1.2.5",
     "@protomaps/basemaps": "^5.7.2",
+    "d3-scale": "^4.0.3",
+    "d3-shape": "^3.2.1",
     "idb": "^8.0.4",
     "lucide-react": "^1.96.0",
     "maplibre-contour": "^0.2.0",
@@ -36,6 +38,8 @@
     "topojson-client": "^3.1.0"
   },
   "devDependencies": {
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.2.0",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

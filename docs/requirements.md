@@ -5,7 +5,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 - **Numbers are stable.** A new requirement takes the next free number, wherever it stands on the page.
 - *(proposed)* marks an idea that came from the agent, not from me. It can be dropped freely.
 - *(later)* and *(low priority)* mean exactly that. They are wanted or welcome, and never bans. What is really ruled out is under [Ruled out](#ruled-out).
-- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), plan files, proposals, pictures, repeatable imports and the UK's places (session 08), the online map with its settings, my position and what is near (session 09), finding and locating places (session 19), the order of lists, the categories and links as a start (session 23), choosing pictures (session 10), looking up details and reading pasted links (session 11), and routes with their variants and stages (session 12). Mark a row ✅ or ◐ after its text when that changes.
+- Status: built so far: the server, its command line and backups (session 04), the installable app with offline edits and sync (session 05), browsing (session 06), editing in place (session 07), plan files, proposals, pictures, repeatable imports and the UK's places (session 08), the online map with its settings, my position and what is near (session 09), finding and locating places (session 19), the order of lists, the categories and links as a start (session 23), choosing pictures (session 10), looking up details and reading pasted links (session 11), routes with their variants and stages (session 12), and the page of a trail for planning (session 25). Mark a row ✅ or ◐ after its text when that changes.
 
 ## Purpose
 
@@ -65,7 +65,7 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | R37 | Adding and editing work offline and sync when the device is online again ✅ | 05, 07 |
 | R38 | If two devices changed the same thing, the app shows both versions and asks which to keep. This will be rare ✅ | 05 |
 | R39 | **"Open in Google Maps"** on every place ✅ | 06, 09 |
-| R40 | The app's own map shows what Google Maps can't: my other places nearby, my notes on them, and the route of a walk or trail. I can read about a place, and add a note, while moving around on the map ◐ (reading, notes and routes work; a trail's guide comes in 25) | 09, 12, 25 |
+| R40 | The app's own map shows what Google Maps can't: my other places nearby, my notes on them, and the route of a walk or trail. I can read about a place, and add a note, while moving around on the map ✅ | 09, 12, 25 |
 | R41 | Show where I am, on the map and on a route. **The app may use my location freely:** it is my own app and I control the code ✅ | 01, 09, 12 |
 | R75 | **Lock the map's orientation**, as an option, for example in Settings: zooming with two fingers then no longer turns the map, and north stays up ✅ | 09 |
 | R76 | **Where no area is downloaded, the map comes from the internet**, straight to the device and in full detail. The app looks on the device first, then on the server if it can be reached, then on the internet. An option turns the internet off, to save mobile data: the app then uses only the maps stored on the device. Where nothing is found, the coarse overview stays; the map never shows an error ✅ | 09, 21 |
@@ -75,8 +75,8 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 | R42 | **Hold the route files of walks, trails, cycling, motorcycle and car routes**, show them on the map, and hand them to other apps and GPS devices, which do the navigating. Most walks and trails will have no file, and that is normal ◐ (the files of more walks come in 26) | 12, 26 |
 | R82 | **A trail can have several variants, and each can be split into stages:** the whole trail in one file, day by day, from different people. An extra detour doesn't count in the length ✅ | 12 |
 | R83 | GPX, KML and KMZ files go in; GPX and KML come out, whichever went in, also offline ✅ | 12 |
-| R84 | **A trail has a guide:** how to prepare, how many days, the season, where to sleep, how to get there. It is as long as needed, and stands open on the page | 25, 26 |
-| R85 | A small elevation profile of a route, to judge it while planning | 25 |
+| R84 | **A trail has a guide:** how to prepare, how many days, the season, where to sleep, how to get there. It is as long as needed, and stands open on the page ◐ (the page is ready; the guides are written in 26) | 25, 26 |
+| R85 | A small elevation profile of a route, to judge it while planning ✅ | 25 |
 | R43 | Record my route as I walk or cycle, if a web app can do it reliably *(later, optional)*. Dedicated apps and devices already do it well, so Mirador doesn't compete with them (2026-12-27) | 01, 27 |
 
 ## Adding and enriching

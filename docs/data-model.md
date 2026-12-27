@@ -45,7 +45,7 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 | `border` | for a region or a town: its outline as `polygons`, longitude before latitude, and its `source`. Looked up, never typed. A country has none, because the app knows it by `countryCode` |
 | `season` | `months` for filtering, `text` for the details ("peak in early July") |
 | `duration` | how long it takes: `min`, `max`, in hours or days; `byModel` as for a fact |
-| `distanceKm`, `ascentM` | what was typed for a walk, trail or other route. A route file has its own numbers, and what was typed wins in lists |
+| `distanceKm`, `ascentM` | what was typed for a walk, trail or other route. A route file has its own numbers, and what was typed wins in lists. In the parts of a route, `ascentM` is measured on the terrain and not taken from the file (D104) |
 | `facts` | practical details by name: `opening`, `price`, `booking`, `access`, `transport`, `facilities`, or any other. Each has `text`, `source` and `checkedAt`, and `byModel` if a model read it on a page and nobody has edited or confirmed it since |
 | `countryCode` | for a country: gives the flag, and the continent |
 | `position` | order among its neighbours, in its home area. Without one it comes last |

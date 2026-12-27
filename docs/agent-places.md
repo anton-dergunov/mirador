@@ -102,7 +102,9 @@ They wait in the app, left out of lists and search until the owner asks to see t
 bin/mirador route "Norland/Tarn Way" day-1.gpx day-2.gpx --name "Two days" --dry-run
 ```
 
-It reads GPX, KML and KMZ files, says what they are together, and with a dry run sends nothing. Files that follow each other become the stages of one variant; what is another way to do the same becomes a variant of its own. `--as stages` or `--as variants` settles it where the guess is wrong, and `--name` names a single variant. A place without a location gets the start of the route. Call it again for one more variant.
+It reads GPX, KML and KMZ files, says what they are together, and with a dry run sends nothing. Files that follow each other become the stages of one variant; what is another way to do the same becomes a variant of its own. `--as stages` or `--as variants` settles it where the guess is wrong, and `--name` names a single variant. A place without a location gets the start of the route. Call it again for one more variant. Climb is measured on the terrain, whatever the file says; it needs the internet, and without it the file's own heights are used.
+
+**A trail's guide** is a page of the place, with position 1 so that it is the first one. It stands open on the page. Divide it with `##` headings: with three or more, their names stand above it to jump to.
 
 The kind of route is the place's category: Walks, Trails, Cycling routes, Motorcycle routes, Car routes. A walk without a file is normal. Files come from other people, so say where each is from (`source` of the route, filled in from the file when it says so).
 

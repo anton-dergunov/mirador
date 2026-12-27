@@ -2,8 +2,14 @@
 
 import pytest
 
-from mirador import db
+from mirador import db, heights
 from mirador.apply import apply
+
+
+@pytest.fixture(autouse=True)
+def no_real_heights(monkeypatch):
+    """No test asks the real service: this address refuses at once, and routes then keep the heights of their files."""
+    monkeypatch.setattr(heights, "TILES", "http://127.0.0.1:9/{z}/{x}/{y}")
 
 
 @pytest.fixture

@@ -13,11 +13,11 @@ dependencies = [
     "ddgs>=9.16",
     "opening-hours-py>=2.1.6",
     "defusedxml>=0.7.1",
+    "pmtiles>=3.8.2",
 ]
 
 [dependency-groups]
 dev = [
-    "pmtiles>=3.8.2",
     "pytest>=8",
     "pyyaml>=6.0.5",
     "ruff>=0.8",

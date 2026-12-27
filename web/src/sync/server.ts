@@ -77,9 +77,9 @@ export class Server {
   pictureSizes = (token: string) => this.ask<Record<string, [number, number]>>("/api/files?sizes=1", 30_000, token);
   sendPicture = (token: string, checksum: string, data: ArrayBuffer) => this.raw(`/api/files/${checksum}`, 600_000, token, data);
   viewPicture = (token: string, checksum: string) => this.raw(viewPath(checksum), 60_000, token);
-  // Route files. The server reads them, and says what they are together.
+  // Route files. The server reads them, measures them on the terrain, and says what they are together.
   sendFile = this.sendPicture;
-  arrange = (token: string, files: { checksum: string; name: string }[], how?: "stages" | "variants") => this.ask<Arranged>("/api/routes/arrange", 30_000, token, { files, how: how ?? null });
+  arrange = (token: string, files: { checksum: string; name: string }[], how?: "stages" | "variants") => this.ask<Arranged>("/api/routes/arrange", 120_000, token, { files, how: how ?? null });
   lightRoute = (token: string, checksum: string, form: number) => this.raw(routePath(checksum, form), 60_000, token);
   wholeFile = (token: string, checksum: string) => this.raw(fullPath(checksum), 120_000, token);
   private async raw(path: string, limit: number, token: string, body?: ArrayBuffer) {

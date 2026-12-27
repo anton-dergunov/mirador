@@ -678,12 +678,13 @@ def cmd_upload(cfg, a):
 def cmd_route(cfg, a):
     """The files are read here, so that a dry run sends nothing. Files that follow each other become stages."""
     from . import routes
+    from .heights import Heights
 
-    api, read = Api(cfg), []
+    api, read, terrain = Api(cfg), [], Heights(os.environ.get("MIRADOR_HEIGHT_SOURCE"))
     for f in (Path(x).expanduser() for x in a.files):
         data = f.read_bytes()
         try:
-            read.append((hashlib.sha256(data).hexdigest(), f.name, json.loads(routes.packed(data)[1]), f))
+            read.append((hashlib.sha256(data).hexdigest(), f.name, json.loads(routes.packed(data, terrain)[0]), f))
         except routes.RouteError as e:
             raise Fail(f"{f.name}: {e}") from None
     found = routes.arrange([r[:3] for r in read], a.how)

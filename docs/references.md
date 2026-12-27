@@ -98,6 +98,23 @@ Looked at on 2026-12-24, for R76. For a town that is empty in the mockup, OpenFr
 - **In MapLibre 6.23 a wheel zoom starts without its original event**; only the end of the move has it. To know that a person moved the map, look at both.
 - **Playwright can't intercept requests in WebKit from a page that a service worker controls**: they reach the real services. Tests that play the map services block the service worker.
 
+### How much a route climbs
+
+Measured on 2026-12-27 with 23 GPX files from different people, for D104. "Terrain" is Mapterhorn's zoom 12, a look every 20 m, averaged over 100 m to each side, counting ups of more than 5 m.
+
+| Route | Climb by the files | By the terrain |
+|---|---|---|
+| A long British trail, three files of the same way | 2,403 / 2,893 / 3,947 m | 2,948 / 2,871 / 2,925 m |
+| An alpine trail in five days, recorded by a good device | 9,375 m | 9,482 m |
+| Two days of cycling over low hills | 1,019 m | 1,069 m |
+| A loop of 300 km on mountain roads | 6,417 m | 7,021 m |
+| A walk and a coastal ride without heights | none | 121 m and 952 m |
+
+- **Files of the same trail differ by more than half, the terrain by 3%.** Where a device measured height well, both agree to about 1%.
+- **Without averaging**, a road on a steep slope climbs too much, because a line that is a few metres off lies higher or lower.
+- **In a city it is of no use:** walls, steps and bridges aren't in it.
+- All 23 files together need 116 tiles, and each took 2 seconds at most.
+
 ### Finding places by name
 
 Looked at on 2026-12-25, for session 19.

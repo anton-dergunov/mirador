@@ -6,7 +6,7 @@ import { ServerError, type Server } from "../sync/server";
 import type { Waiting } from "../sync/types";
 
 /** Where the pictures are kept, by checksum. */
-export interface Shelf { names(): Promise<string[]>; put(checksum: string, answer: Response): Promise<void>; remove(checksum: string): Promise<void> }
+export interface Shelf { names(): Promise<string[]>; /** Those that are good enough to show, and are to be fetched once more. */ again?(): Promise<string[]>; put(checksum: string, answer: Response): Promise<void>; remove(checksum: string): Promise<void> }
 export type Size = [width: number, height: number];
 export interface AlbumState { held: number; wanted: number; sending: number; refused: string[]; busy: boolean }
 interface Parts {
@@ -20,7 +20,7 @@ interface Parts {
 const AT_ONCE = 4, DAY = 86_400_000;
 
 export class Album {
-  private waiting = new Map<string, { url: string; at: number }>(); private held = new Set<string>(); private refused = new Map<string, string>();
+  private waiting = new Map<string, { url: string; at: number }>(); private held = new Set<string>(); private old = new Set<string>(); private refused = new Map<string, string>();
   private sizes: Map<string, Size>; private listeners = new Set<() => void>(); private running?: Promise<boolean>; private again = false; private ready?: Promise<void>;
   private state: AlbumState = { held: 0, wanted: 0, sending: 0, refused: [], busy: false };
   constructor(private p: Parts) { this.sizes = p.sizes ?? new Map(); }
@@ -37,7 +37,7 @@ export class Album {
   load = () => (this.ready ??= (async () => {
     // First what only this device has: until that is known, nobody can say where a picture is.
     try { for (const c of this.p.fetched ? [] : await this.p.db.waitingFiles()) { const f = await this.p.db.waitingFile(c); if (f) this.show(f); } } finally { this.known = true; this.tell(); }
-    this.held = new Set(await this.p.shelf.names().catch(() => [])); this.tell();
+    this.held = new Set(await this.p.shelf.names().catch(() => [])); this.old = new Set(await this.p.shelf.again?.().catch(() => [])); this.tell();
   })());
   /** Whether it is known what still waits here. */
   known = false;
@@ -82,12 +82,12 @@ export class Album {
       await this.sent(c); this.tell();
     }
 
-    const wanted = this.p.wanted(), missing = [...wanted].filter((c) => !this.held.has(c) && !this.waiting.has(c));
+    const wanted = this.p.wanted(), missing = [...wanted].filter((c) => (!this.held.has(c) || this.old.has(c)) && !this.waiting.has(c));
     if (!this.p.fetched && [...wanted].some((c) => !this.sizes.has(c))) { for (const [c, s] of Object.entries(await server.pictureSizes(token))) this.sizes.set(c, s); this.p.keepSizes?.(this.sizes); }
     this.tell(); let absent = 0, failed: unknown;
     await Promise.all(Array.from({ length: AT_ONCE }, async () => {
       for (let c; !failed && (c = missing.shift()); ) {
-        try { await shelf.put(c, await (this.p.fetched ?? server.viewPicture)(token, c)); this.held.add(c); if (this.held.size % 10 === 0) this.tell(); }
+        try { await shelf.put(c, await (this.p.fetched ?? server.viewPicture)(token, c)); this.held.add(c); this.old.delete(c); if (this.held.size % 10 === 0) this.tell(); }
         catch (e) { if (e instanceof ServerError && e.status === 404) absent++; /* another device has yet to send it */ else failed = e; }
       }
     }));

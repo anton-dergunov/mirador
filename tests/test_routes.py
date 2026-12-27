@@ -3,14 +3,20 @@
 import hashlib
 import io
 import json
+import math
 import zipfile
+from dataclasses import replace
 from itertools import pairwise
 
+import invented_map
 import pytest
+from PIL import Image
 from test_api import app, paired  # noqa: F401
 
-from mirador import backup, db, files, routes
+from mirador import backup, db, files, heights, routes
+from mirador.api import create_app
 from mirador.apply import apply
+from mirador.heights import SIZE, HeightError, Heights
 
 KM = 1 / 111.195  # degrees of latitude in a kilometre
 
@@ -57,8 +63,8 @@ def kmz(**parts):
     return out.getvalue()
 
 
-def light(data):
-    return json.loads(routes.packed(data)[1])
+def light(data, heights=None):
+    return json.loads(routes.packed(data, heights)[0])
 
 
 def name(data):
@@ -82,7 +88,7 @@ def test_kml_and_kmz_say_the_same_as_gpx():
     want = light(gpx(("Mill Path", points)))["lines"]
     assert light(data)["lines"] == want
     assert light(kmz(doc_kml=data, icon_png=b"x"))["lines"] == want
-    assert [routes.packed(d)[0] for d in (data, kmz(doc_kml=data))] == [routes.TYPES["kml"], routes.TYPES["kmz"]]
+    assert [routes.TYPES[routes.read(d)[0]] for d in (data, kmz(doc_kml=data))] == [routes.TYPES["kml"], routes.TYPES["kmz"]]
 
 
 def test_a_recording_in_kml():
@@ -254,15 +260,122 @@ def test_a_file_with_the_whole_and_its_days():
     assert [p["line"] for p in only["parts"]] == [0, 1, 2]
 
 
+# --- on the terrain -----------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def hills(tmp_path_factory):
+    return Heights(str(invented_map.heights(tmp_path_factory.mktemp("hills") / "heights.pmtiles")))
+
+
+def slope(tile):
+    """Ground that rises to the north by 100 m in each tile of the finest zoom, and the same on coarser ones."""
+    z, _, y = tile
+    im = Image.new("RGB", (SIZE, SIZE))
+    for row in range(SIZE):
+        metres = 32768 + 3000 - 100 * ((y + (row + 0.5) / SIZE) * 2 ** (12 - z) - 1200)
+        im.paste((int(metres // 256), int(metres % 256), int(metres * 256 % 256)), (0, row, SIZE, row + 1))
+    out = io.BytesIO()
+    im.save(out, "WEBP", lossless=True)
+    return out.getvalue()
+
+
+def test_the_height_of_a_spot(hills):
+    # Every tile of the invented map has a round hill of 800 m in its middle.
+    n = 2**12
+    x, y = int((5.2 + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(60.1))) / math.pi) / 2 * n)
+    lon = (x + 0.5) / n * 360 - 180
+
+    def lat(at):
+        return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + at) / n))))
+    top, half, foot = hills.of([(lon, lat(0.5)), (lon, lat(0.75)), (lon, lat(0.999))])
+    assert top == pytest.approx(795, abs=10) and half == pytest.approx(400, abs=15) and foot == pytest.approx(0, abs=15)
+
+
+def test_the_terrain_counts_and_not_the_file(hills):
+    def line(height):
+        return gpx(("Over the hills", straight(60.05, 8, 5.2, 0.4, height)))
+    without, wrong = light(line(None), hills), light(line(lambda k: 3000 + 40 * k), hills)
+    assert without["lines"] == wrong["lines"] and without["heights"] == "terrain" and without["lines"][0]["up"] > 300
+    assert light(line(None))["heights"] is None and light(line(lambda k: 40 * k))["heights"] == "file"
+
+
+def test_a_file_with_few_points_gets_the_hills_between_them(hills):
+    (few,) = light(gpx(("Two points", [(5.2, 60.05, None), (5.2, 60.05 + 8 * KM, None)])), hills)["lines"]
+    (many,) = light(gpx(("Many points", straight(60.05, 8, 5.2, 0.05))), hills)["lines"]
+    points = few["segments"][0]
+    assert len(points) > 10 and few["km"] == many["km"] == 8.0 and few["up"] == pytest.approx(many["up"], rel=0.02)
+    assert {p[0] for p in points} == {5.2} and [p[1] for p in points] == sorted(p[1] for p in points)
+    assert max(p[2] for p in points) - min(p[2] for p in points) > 200
+
+
+def test_climb_on_even_ground():
+    ground = Heights(get=slope)
+    (north,) = light(gpx(("Up", straight(60, 10))), ground)["lines"]
+    (south,) = light(gpx(("Down", straight(60, 10)[::-1])), ground)["lines"]
+    a, b = north["segments"][0][0][2], north["segments"][0][-1][2]
+    assert north["up"] == pytest.approx(b - a, abs=6) and b - a > 150 and south["up"] == 0
+    # What lies between two segments doesn't count, as with the length.
+    (pause,) = light(gpx(("Lift", straight(60, 2), straight(60.2, 2))), ground)["lines"]
+    assert pause["up"] == pytest.approx(2 * north["up"] * 0.2, abs=12) and len(pause["segments"]) == 2
+
+
+def test_a_long_route_takes_coarser_tiles():
+    asked = []
+    ground = Heights(get=lambda t: asked.append(t))
+    with pytest.raises(HeightError, match="any part"):
+        ground.of([(lon / 10, 60) for lon in range(-1000, 1000)])
+    assert {t[0] for t in asked} == {8} and len(asked) <= heights.MOST
+
+
+def test_the_sea_is_at_zero():
+    first = []
+    ground = Heights(get=lambda t: slope(t) if first in ([], [t]) and not first.extend([t] if not first else []) else None)
+    here, sea = ground.of([(5, 60), (6, 60)])
+    assert here > 100 and sea == 0
+
+
+def test_a_service_that_fails_is_left_alone(monkeypatch):
+    asked = []
+
+    def broken(t):
+        asked.append(t)
+        raise OSError("gone")
+    ground = Heights(get=broken)
+    for _ in range(2):
+        with pytest.raises(HeightError):
+            ground.of([(5, 60)])
+    assert len(asked) == 1
+    monkeypatch.setattr(ground, "_until", 0)
+    with pytest.raises(HeightError):
+        ground.of([(5, 60)])
+    assert len(asked) == 2
+
+
+def test_heights_of_the_file_only_until_the_terrain_is_there(tmp_path, hills):
+    data = gpx(("Over the hills", straight(60.05, 8, 5.2, 0.4, lambda k: 40 * k)))
+    (tmp_path / name(data)).write_bytes(data)
+    (tmp_path / "view").mkdir()
+    old = tmp_path / "view" / f"{name(data)}.route1.json"
+    old.write_text("{}")
+    first, final = files.light(tmp_path, name(data), Heights("nowhere.pmtiles"))
+    assert not final and json.loads(first)["heights"] == "file" and list((tmp_path / "view").iterdir()) == [old]
+    then, final = files.light(tmp_path, name(data), hills)
+    assert final and json.loads(then)["heights"] == "terrain" and not old.exists()
+    assert files.light(tmp_path, name(data)) == (then, True)
+
+
 # --- stored, served and backed up ---------------------------------------------------------------------------
 
 
-def test_a_route_file_is_kept_and_a_light_copy_served(app):  # noqa: F811
+def test_a_route_file_is_kept_and_a_light_copy_served(app, hills, tmp_path):  # noqa: F811
+    app = create_app(replace(app.state.settings, data=tmp_path / "data2", height_source=hills.source))
     c, data = paired(app, "laptop", kind="cli"), gpx(("Mill Path", straight()))
     url = f"/api/files/{name(data)}"
     r = c.put(url, content=data)
     assert r.json() == {"checksum": name(data), "type": "application/gpx+xml", "size": len(data), "width": None, "height": None}
     assert c.get(url).content == data
+    assert not (app.state.settings.files / "view").exists()  # nothing is measured while a file is stored
     r = c.get(f"{url}/route")
     assert r.json()["lines"][0]["name"] == "Mill Path" and "immutable" in r.headers["cache-control"]
     assert c.get(f"{url}/view").status_code == 400
@@ -272,6 +385,14 @@ def test_a_route_file_is_kept_and_a_light_copy_served(app):  # noqa: F811
     for f in (app.state.settings.files / "view").iterdir():
         f.unlink()
     assert c.get(f"{url}/route").json()["lines"][0]["km"] == 10.0 and c.get("/api/files?sizes=1").json() == {}
+
+
+def test_without_the_terrain_a_light_copy_is_not_for_good(app):  # noqa: F811
+    c, data = paired(app, "laptop", kind="cli"), gpx(("Mill Path", straight(height=lambda k: 20 * k)))
+    c.put(f"/api/files/{name(data)}", content=data)
+    r = c.get(f"/api/files/{name(data)}/route")
+    assert r.json()["heights"] == "file" and r.json()["lines"][0]["up"] == 200 and r.headers["cache-control"] == "no-store"
+    assert not (app.state.settings.files / "view").exists()
 
 
 def test_what_cant_be_used_is_refused(app):  # noqa: F811
@@ -305,7 +426,7 @@ def test_a_backup_holds_every_file_of_a_route(conn, norland, tmp_path):
     backup.rebuild(out, tmp_path / "again.db", tmp_path / "files2")
     again = db.connect(tmp_path / "again.db")
     assert files.about(again, tmp_path / "files2", name(days[0]))["type"] == "application/gpx+xml"
-    assert files.light(tmp_path / "files2", name(days[0])).is_file()
+    assert json.loads(files.light(tmp_path / "files2", name(days[0]))[0])["lines"][0]["km"] == 10.0
     again.close()
 
 

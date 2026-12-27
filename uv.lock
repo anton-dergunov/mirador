@@ -277,6 +277,7 @@ dependencies = [
     { name = "httpx" },
     { name = "opening-hours-py" },
     { name = "pillow" },
+    { name = "pmtiles" },
     { name = "pydantic" },
     { name = "qrcode" },
     { name = "uvicorn" },
@@ -284,7 +285,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "pmtiles" },
     { name = "pytest" },
     { name = "pyyaml" },
     { name = "ruff" },
@@ -298,6 +298,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "opening-hours-py", specifier = ">=2.1.6" },
     { name = "pillow", specifier = ">=13.0.0" },
+    { name = "pmtiles", specifier = ">=3.8.2" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "qrcode", specifier = ">=8.0" },
     { name = "uvicorn", specifier = ">=0.32" },
@@ -305,7 +306,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pmtiles", specifier = ">=3.8.2" },
     { name = "pytest", specifier = ">=8" },
     { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "ruff", specifier = ">=0.8" },

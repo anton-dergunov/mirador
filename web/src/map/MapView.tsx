@@ -13,6 +13,7 @@ import type { Drawn, RoutePoint } from "../core/route";
 import { tellPosition } from "../core/position";
 import type { Place } from "../model.gen";
 import { CategoryIcon, groupColour } from "../ui/icons";
+import { pointed } from "../ui/pointed";
 import { borders, loadBorders, nothing, spotlight, tinted } from "./borders";
 import { base, chooseBase, chooseStored, other, plainGround, sourceOf, type Chosen, type Look } from "./base";
 import { internet, keeper } from "../offline";
@@ -38,6 +39,8 @@ export interface Pins {
 }
 /** The route of the open place: its lines, and the one that was chosen, if any. `box` is what the map shows of it. */
 export interface Shown { key: string; lines: Drawn[]; only?: number; named: { name: string; at: [number, number] }[]; box: Bounds }
+/** The route of another place, as a thin line: `id` is the place, and `from` the zoom at which it is large enough to see. */
+export interface Trail { id: string; segments: RoutePoint[][]; from: number }
 interface Props {
   lib: Library; places: Place[]; spots?: Spot[]; selected?: string; names?: boolean; look: Look;
   /** The online map chosen in Settings, and Protomaps' key. North stays up unless `northUp` is off (R75). */
@@ -50,7 +53,7 @@ interface Props {
   tint?: boolean; countries?: string[];
   /** My position, when a page is about it (near me). */
   me?: [number, number];
-  pins?: Pins; route?: Shown;
+  pins?: Pins; route?: Shown; trails: Trail[];
   /** A box is being chosen to keep on this device: its corners can be dragged. `kept` are the boxes that are there. */
   box?: Box; kept?: Box[]; onBox?: (b: Box) => void;
   /** The button for that was pressed. */
@@ -113,7 +116,7 @@ let left: { page: string; center: maplibregl.LngLat; zoom: number; bearing: numb
 const pageOf = ({ frame, selected }: Props) => `${frame}|${selected}`;
 
 export default function MapView(props: Props) {
-  const { lib, places, spots, selected, names, look: theme, area, tint, countries, frame, size, service, mapKey, northUp, storedOnly, me, pins, box: chosenBox, kept, route } = props;
+  const { lib, places, spots, selected, names, look: theme, area, tint, countries, frame, size, service, mapKey, northUp, storedOnly, me, pins, box: chosenBox, kept, route, trails } = props, touched = pointed.use();
   const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props), byHand = useRef(false), stays = useRef<string>(undefined);
   /** The service under the pins now, if any; and the compass, there only while the map may turn. */
   const used = useRef<Service>(undefined), compass = useRef<maplibregl.NavigationControl>(undefined), refetch = useRef<() => Promise<void>>(undefined);
@@ -144,6 +147,11 @@ export default function MapView(props: Props) {
     return { type: "FeatureCollection", features: !r ? [] : [...r.named.map((n) => spot(n.at, "named", n.name)), ...(last ? [spot(last, "end")] : []), ...shown.map((l) => spot(l.segments[0][0], "start", several && !l.detour ? String(main.indexOf(l) + 1) : ""))] };
   };
 
+  const others = (): FeatureCollection<MultiLineString> => ({ type: "FeatureCollection", features: latest.current.trails.map(({ id, segments, from }) => ({ type: "Feature", geometry: { type: "MultiLineString", coordinates: segments.map((s) => s.map(([x, y]) => [x, y])) }, properties: { id, from } })) });
+  const spot = useRef(touched); spot.current = touched;
+  /** The spot that is touched on the route's profile. */
+  const dot = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: spot.current ? [{ type: "Feature", geometry: { type: "Point", coordinates: spot.current.at }, properties: {} }] : [] });
+
   const boxes = (): FeatureCollection<LineString> => ({ type: "FeatureCollection", features: (latest.current.box ? [...(latest.current.kept ?? []).map((b) => [b, 0] as const), [latest.current.box, 1] as const] : []).map(([[w, s, e, n], now]) => ({ type: "Feature", geometry: { type: "LineString", coordinates: [[w, s], [e, s], [e, n], [w, n], [w, s]] }, properties: { now } })) });
 
   /** My places on top of the ground, or of the service's map. */
@@ -155,7 +163,7 @@ export default function MapView(props: Props) {
       me: { type: "geojson", data: mine() },
       results: { type: "geojson", data: results() },
       lands: { type: "geojson", data: lands() },
-      boxes: { type: "geojson", data: boxes() }, ways: { type: "geojson", data: ways(), tolerance: 0.2 }, stops: { type: "geojson", data: stops() },
+      boxes: { type: "geojson", data: boxes() }, ways: { type: "geojson", data: ways(), tolerance: 0.2 }, stops: { type: "geojson", data: stops() }, trails: { type: "geojson", data: others(), tolerance: 0.5 }, dot: { type: "geojson", data: dot() },
       veil: { type: "geojson", data: nothing, tolerance: 1 }, edge: { type: "geojson", data: nothing, tolerance: 1 }, mine: { type: "geojson", data: nothing }, "mine-edge": { type: "geojson", data: nothing },
       places: { type: "geojson", data: points(), cluster: true, clusterRadius: 34, clusterMaxZoom: 13 },
     });
@@ -169,7 +177,10 @@ export default function MapView(props: Props) {
       { id: "edge-glow", type: "line", source: "edge", layout: round, paint: still ? { "line-color": halo, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3, 8, 6], "line-opacity": 0 } : { "line-color": main, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 3, 5, 6, 8, 16], "line-blur": ["interpolate", ["linear"], ["zoom"], 2, 2, 5, 5, 8, 14], "line-opacity": 0 } },
       { id: "edge", type: "line", source: "edge", layout: round, paint: { "line-color": main, "line-width": ["interpolate", ["linear"], ["zoom"], 2, still ? 1.1 : 0.8, 5, still ? 1.4 : 1.1, 8, still ? 2.1 : 1.8], "line-opacity": 0 } });
     const way = ROUTE[theme], thick = (more: number): maplibregl.ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 6, 2.2 + more, 11, 3.4 + more, 16, 5.5 + more], strength = (faint: number): maplibregl.ExpressionSpecification => ["case", ["==", ["get", "on"], 1], 1, faint], plainWay: maplibregl.FilterSpecification = ["==", ["get", "aside"], 0], asideWay: maplibregl.FilterSpecification = ["==", ["get", "aside"], 1];
+    const seen: maplibregl.FilterSpecification = [">=", ["zoom"], ["get", "from"]], thin = (more: number): maplibregl.ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 6, 1.2 + more, 11, 2 + more, 16, 3.2 + more];
     s.layers.push(
+      { id: "trail-edge", type: "line", source: "trails", filter: seen, layout: round, paint: { "line-color": halo, "line-width": thin(2), "line-opacity": 0.7 } },
+      { id: "trail", type: "line", source: "trails", filter: seen, layout: round, paint: { "line-color": way, "line-width": thin(0), "line-opacity": still ? 1 : 0.8 } },
       { id: "way-edge", type: "line", source: "ways", layout: { ...round, "line-sort-key": ["get", "on"] }, paint: { "line-color": halo, "line-width": thick(still ? 4 : 3), "line-opacity": strength(0.4) } },
       { id: "way-aside", type: "line", source: "ways", filter: asideWay, layout: { "line-join": "round" }, paint: { "line-color": way, "line-width": thick(-0.6), "line-dasharray": [1.6, 1.1], "line-opacity": strength(0.4) } },
       { id: "way", type: "line", source: "ways", filter: plainWay, layout: { ...round, "line-sort-key": ["get", "on"] }, paint: { "line-color": way, "line-width": thick(0), "line-opacity": strength(still ? 0.45 : 0.35) } },
@@ -188,6 +199,7 @@ export default function MapView(props: Props) {
       { id: "result", type: "circle", source: "results", layout: { "circle-sort-key": ["-", 0, ["get", "n"]] }, paint: { "circle-color": main, "circle-radius": 13, "circle-stroke-width": 2, "circle-stroke-color": halo } },
       { id: "result-n", type: "symbol", source: "results", layout: { "text-field": ["to-string", ["get", "n"]], "text-font": FONT, "text-size": 14, "text-allow-overlap": true, "symbol-sort-key": ["-", 0, ["get", "n"]] }, paint: { "text-color": halo } },
       { id: "result-name", type: "symbol", source: "results", layout: { ...label, "text-field": ["get", "name"], "symbol-sort-key": ["get", "n"] }, paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.6 } },
+      { id: "dot", type: "circle", source: "dot", paint: { "circle-color": way, "circle-radius": 8, "circle-stroke-width": 3, "circle-stroke-color": halo } },
       { id: "me", type: "circle", source: "me", paint: { "circle-color": still ? "#000000" : "#1c7ed6", "circle-radius": 7, "circle-stroke-width": 3, "circle-stroke-color": halo } },
     );
     return s;
@@ -352,7 +364,7 @@ export default function MapView(props: Props) {
       const { pins, onPin, onMiss } = latest.current; if (latest.current.box) return;
       if (pins?.placing) return onPin?.(round(e.lngLat));
       if (pins?.choose) { const id = under(e, "result", "result-name")?.properties.id as string | undefined; if (id) pins.choose(id); return; }
-      const hit = under(e, ...own);
+      const hit = under(e, ...own) ?? under(e, "trail");      // The pins lie on top of the lines.
       if (!hit) return onMiss?.();
       if (hit.properties.cluster) { byHand.current = true; return void m.easeTo({ center: (hit.geometry as Point).coordinates as [number, number], zoom: m.getZoom() + 2.2, duration: still ? 0 : 500 }); }
       latest.current.onSelect?.(hit.properties.id as string);
@@ -371,10 +383,15 @@ export default function MapView(props: Props) {
 
   const update = () => {
     const m = map.current; if (!m?.getSource("places")) return;
-    (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands()); (m.getSource("me") as maplibregl.GeoJSONSource).setData(mine()); (m.getSource("results") as maplibregl.GeoJSONSource).setData(results()); (m.getSource("boxes") as maplibregl.GeoJSONSource).setData(boxes()); (m.getSource("ways") as maplibregl.GeoJSONSource).setData(ways()); (m.getSource("stops") as maplibregl.GeoJSONSource).setData(stops());
+    (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands()); (m.getSource("me") as maplibregl.GeoJSONSource).setData(mine()); (m.getSource("results") as maplibregl.GeoJSONSource).setData(results()); (m.getSource("boxes") as maplibregl.GeoJSONSource).setData(boxes()); (m.getSource("ways") as maplibregl.GeoJSONSource).setData(ways()); (m.getSource("trails") as maplibregl.GeoJSONSource).setData(others()); (m.getSource("stops") as maplibregl.GeoJSONSource).setData(stops());
     m.setLayerZoomRange("one-name", latest.current.names ? 0 : 12, 24);
   };
-  useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("styledata", update); }, [lib, places, spots, selected, names, me, pins?.results, route]);
+  useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("styledata", update); }, [lib, places, spots, selected, names, me, pins?.results, route, trails]);
+  useEffect(() => {
+    const m = map.current; (m?.getSource("dot") as maplibregl.GeoJSONSource | undefined)?.setData(dot());
+    if (!m || !touched?.follow || m.isMoving()) return; const { x, y } = m.project(touched.at), { clientWidth: w, clientHeight: h } = m.getContainer();
+    if (x < 12 || y < 12 || x > w - 12 || y > h - 12) m.easeTo({ center: touched.at, duration: still ? 0 : 300, essential: true });
+  }, [touched]);
   useEffect(highlight, [lib, area, countries, tint, !pins, !chosenBox]);
   useEffect(drawPin, [pins?.at?.[0], pins?.at?.[1]]);
   useEffect(drawBox, [chosenBox?.join(), kept]);

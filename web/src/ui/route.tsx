@@ -5,15 +5,17 @@ import { useMemo, useState } from "react";
 import { engine, replica } from "../app";
 import { host, km } from "../core/format";
 import type { Library } from "../core/library";
-import { boxOf, called, climbOf, detours, drawn, lengthOf, measures, namedOf, stages, write, type Files, type Format } from "../core/route";
+import { meaningOf } from "../core/kinds";
+import { beside, boxOf, called, climbOf, detours, drawn, lengthOf, looked, measures, namedOf, reach, seenFrom, stages, walk, write, type Beside, type Files, type Format, type Walk } from "../core/route";
 import { useRouteFiles } from "../offline/routes";
-import type { Shown } from "../map/MapView";
+import type { Shown, Trail } from "../map/MapView";
 import type { Place, Route, RoutePart } from "../model.gen";
 import { Order, Seg } from "./fields/place";
 import { Part, usePage } from "./fields/part";
 import { RouteAdd, RouteField } from "./fields/route";
 import { lasting, Sheet } from "./lists";
 import { Text, useAction } from "./pieces";
+import { Profile } from "./profile";
 
 /** The variant and the stage that were tapped, for as long as the place is open. */
 const picked = lasting<{ place: string; route: string; part?: number } | undefined>(undefined);
@@ -26,9 +28,29 @@ const files = (r?: Route) => r?.parts.map((p) => p.file) ?? [];
 export function useShownRoute(lib: Library, place?: Place): Shown | undefined {
   const { route, part } = useChosen(lib, place), read = useRouteFiles(files(route));
   return useMemo(() => {
-    if (!route) return undefined; const lines = drawn(route, read), looked = part === undefined ? lines.filter((l) => !l.detour) : lines.filter((l) => l.index === part), box = boxOf(looked.length ? looked : lines);
+    if (!route) return undefined; const lines = drawn(route, read), about = looked(lines, part), box = boxOf(about.length ? about : lines);
     return box && { key: `${route.id}|${part ?? ""}|${lines.length}`, lines, only: part, named: namedOf(route.parts, read), box };
   }, [route, part, read]);
+}
+/** What is shown of it, as one way from its start. Nothing until every line of it is on this device. */
+function useWalk(lib: Library, place: Place): Walk | undefined {
+  const { route, part } = useChosen(lib, place), read = useRouteFiles(files(route));
+  return useMemo(() => { const lines = route ? looked(drawn(route, read), part) : []; return lines.length && lines.length === (part === undefined ? stages(route!).length : 1) ? walk(lines) : undefined; }, [route, part, read]);
+}
+/** What is travelled along, and not only looked at: what one does with it, and whether on wheels. */
+const ways = ["walk", "trail", "cycling", "motorcycle", "car"], onWheels = ["cycling", "motorcycle", "car"];
+const meanings = (lib: Library, place: Place) => (place.categoryIds ?? []).flatMap((id) => meaningOf(lib.categories.get(id)?.name ?? "") ?? []);
+export const isWay = (lib: Library, place: Place) => lib.routes(place).length > 0 || meanings(lib, place).some((m) => ways.includes(m));
+/** My places near what is shown of the route, in the order along it. */
+export function useBeside(lib: Library, place: Place): Beside[] {
+  const way = useWalk(lib, place), { route } = useChosen(lib, place), wheels = onWheels.includes(meanings(lib, place)[0]);
+  // How far is near depends on the whole route, also while one stage is looked at.
+  return useMemo(() => (way ? beside(way, lib.located().filter((x) => x.place.id !== place.id), reach((route && lengthOf(route)) ?? way.km, wheels)) : []), [lib, place, way, route, wheels]);
+}
+/** The first variant of every one of these places that has a route, for the map of an area. */
+export function useTrails(lib: Library, places: Place[]): Trail[] {
+  const some = useMemo(() => places.flatMap((place) => { const [route] = lib.routes(place); return route ? [{ place, route }] : []; }), [lib, places]), read = useRouteFiles(some.flatMap((x) => files(x.route)));
+  return useMemo(() => some.flatMap(({ place, route }) => { const lines = looked(drawn(route, read)), box = boxOf(lines); return box ? [{ id: place.id, segments: lines.flatMap((l) => l.segments), from: seenFrom(box) }] : []; }), [some, read]);
 }
 /** The box around the whole route, for keeping its part of the map. */
 export const useWholeBox = (shown?: Shown) => useMemo(() => shown && boxOf(shown.lines), [shown]);
@@ -37,7 +59,7 @@ function Line({ part, n, on, tap }: { part: RoutePart; n?: number; on: boolean; 
   return <li><button aria-pressed={on} onClick={tap}>{n !== undefined && <i>{n}</i>}<b>{part.name ?? (n ? `Stage ${n}` : "Detour")}</b><small>{measures(part.distanceKm, part.ascentM)}</small></button></li>;
 }
 export function RouteSection({ lib, place }: { lib: Library; place: Place }) {
-  const { all, route, part } = useChosen(lib, place), { opened } = usePage(), [sending, send] = useState(false), read = useRouteFiles(files(route));
+  const { all, route, part } = useChosen(lib, place), { opened } = usePage(), [sending, send] = useState(false), read = useRouteFiles(files(route)), way = useWalk(lib, place);
   const adding = <Part id="new:route" label="route" empty field={(close) => <RouteAdd place={place} close={close} />} />;
   if (!route) return opened.includes("new:route") ? <section className="route">{adding}</section> : null;
   const days = stages(route), aside = detours(route), choose = (r: Route, i?: number) => picked.set({ place: place.id, route: r.id, part: i }), tap = (p: RoutePart) => { const i = route.parts.indexOf(p); choose(route, i === part ? undefined : i); };
@@ -47,6 +69,7 @@ export function RouteSection({ lib, place }: { lib: Library; place: Place }) {
     <Part key={id} id={id} label="route" field={(close) => <RouteField place={place} route={route} close={close} extra={<Order collection="routes" list={all} id={route.id} message={`${place.name}, routes: order`} />} />}>
       <p className="route-sum"><b>{total || called(route)}</b>{days.length > 1 && route.name && <small>{days.length} stages</small>}{route.source && <small>{/^https?:/.test(route.source) ? <a href={route.source} target="_blank" rel="noreferrer">{host(route.source)}</a> : route.source}</small>}</p>
       {route.note && <Text>{route.note}</Text>}</Part>
+    {!opened.includes(id) && way && <Profile walk={way} numbered={part === undefined && days.length > 1} />}
     {!opened.includes(id) && (days.length > 1 || aside.length > 0) && <ol className="stages">{days.length > 1 && days.map((p, i) => <Line key={i} part={p} n={i + 1} on={route.parts.indexOf(p) === part} tap={() => tap(p)} />)}
       {aside.length > 0 && <li className="aside"><small>{aside.length > 1 ? "Detours" : "Detour"}</small></li>}{aside.map((p, i) => <Line key={`a${i}`} part={p} on={route.parts.indexOf(p) === part} tap={() => tap(p)} />)}</ol>}
     {missing && <p className="quiet small">The line isn't on this device yet. It comes by itself once the server can be reached.</p>}

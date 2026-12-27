@@ -26,6 +26,7 @@ from . import (
     files,
     gemini,
     google,
+    heights,
     importing,
     jobs,
     links,
@@ -156,6 +157,7 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     lock = threading.RLock()
     timetable = jobs.Jobs(conn, lock, settings)
     areas = maps.Maps(settings.maps, settings.map_source, settings.height_source)
+    terrain = heights.Heights(settings.height_source)
     internet = fetch.Fetch(contact=settings.contact)  # one for both, so that Wikimedia's limits are kept
     finder = pictures.Pictures(settings.picture_source, fetch=internet)
     calls = google.Calls(settings.data / "google-calls.json", settings.google_most)
@@ -384,21 +386,23 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
             raise HTTPException(400, "this is a route, and not a picture")
         return picture(*files.view(settings.files, about))
 
-    def light_copy(checksum: str) -> Path:
+    def light_copy(checksum: str) -> tuple[bytes, bool]:
+        # Outside the lock: measuring it on the terrain asks the internet.
         if not files.is_route(stored(checksum)):
             raise HTTPException(400, "this is a picture, and not a route")
-        return files.light(settings.files, checksum)
+        return files.light(settings.files, checksum, terrain)
 
     @app.get("/api/files/{checksum}/route")
     def route_file(_: Device, checksum: str):
         """The light copy of a route file, which devices keep (D98)."""
-        return FileResponse(light_copy(checksum), media_type="application/json",
-                            headers={"Cache-Control": "private, max-age=31536000, immutable"})
+        data, final = light_copy(checksum)
+        return Response(data, media_type="application/json", headers={
+            "Cache-Control": "private, max-age=31536000, immutable" if final else "no-store"})
 
     @app.post("/api/routes/arrange")
     def arrange_routes(_: Device, body: ArrangeIn):
         """What uploaded route files are together: stages or variants (D97). Nothing is stored."""
-        return routes.arrange([(f.checksum, f.name, json.loads(light_copy(f.checksum).read_bytes())) for f in body.files],
+        return routes.arrange([(f.checksum, f.name, json.loads(light_copy(f.checksum)[0])) for f in body.files],
                               body.how)
 
     @app.post("/api/pictures/search")

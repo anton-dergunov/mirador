@@ -1,7 +1,8 @@
 """Route files: GPX, KML and KMZ read into one form, and made light for the devices (docs/architecture.md, "Files").
 
 The original stays as it came. From it comes the light copy that every device keeps: the lines with their heights, and
-the named points, without times, heart rate or a point every metre (D98). `arrange` proposes what several files are
+the named points, without times, heart rate or a point every metre (D98). Its heights are those of the terrain, whatever
+the file says (D104), as long as they can be had. `arrange` proposes what several files are
 together: the stages of one variant, or variants of their own (D97).
 
 The files come from strangers, so they are read with defusedxml, as a stream, and with limits.
@@ -15,7 +16,7 @@ import math
 import re
 import zipfile
 import zlib
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 from xml.etree.ElementTree import Element, ParseError
@@ -23,9 +24,15 @@ from xml.etree.ElementTree import Element, ParseError
 from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import iterparse
 
-LIGHT = 1  # the form of the light copy. The app keeps its number in the cache's name (web/src/offline/routes.ts)
+from .heights import HeightError, Heights
+
+LIGHT = 2  # the form of the light copy. The app keeps its number in the cache's name (web/src/offline/routes.ts)
 ASIDE, UPWARD = 3.0, 5.0  # metres that the light line may be off, sideways and in height
 STEADY = 10.0  # metres of up or down that count as climb: less is mostly noise of the device
+# On the terrain: metres between two looks at it, how far to each side they are averaged, and what counts as climb. With
+# these, the climb of a walk recorded by a good device comes out the same (docs/references.md).
+LOOK, EVEN, STEADY_GROUND = 20.0, 100.0, 5.0
+MOST_LOOKS = 100_000
 NEAR = 1.5  # km between the end of one stage and the start of the next
 MAX_UNPACKED = 40 * 1024 * 1024
 MAX_POINTS, MAX_NAMED = 300_000, 300
@@ -295,15 +302,87 @@ def length(line: Line) -> float:
 def climb(line: Line) -> float | None:
     """Metres up in all, without the small ups and downs that are mostly noise."""
     heights = [p[2] for p in line.points()]
-    if None in heights or not heights:
-        return None
+    return None if None in heights or not heights else _ups(heights, STEADY)
+
+
+def _ups(heights: Sequence[float], steady: float) -> float:
     up, at = 0.0, heights[0]
     for h in heights:
-        if h > at + STEADY:
+        if h > at + steady:
             up, at = up + h - at, h
-        elif h < at - STEADY:
+        elif h < at - steady:
             at = h
     return up
+
+
+def _between(a: Point, b: Point, t: float) -> tuple[float, float]:
+    return a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+
+
+@dataclass
+class Walked:
+    """A segment with looks at the ground at even distances. `far` is how far each of its points is along it, in metres."""
+
+    points: list[Point]
+    far: list[float]
+    step: float
+    looks: list[tuple[float, float]]
+
+    @classmethod
+    def along(cls, points: list[Point], step: float) -> Walked:
+        far = [0.0]
+        for a, b in pairwise(points):
+            far.append(far[-1] + km(a, b) * 1000)
+        n = max(1, math.ceil(far[-1] / step))
+        step, looks, i = far[-1] / n, [], 0
+        for k in range(n + 1):
+            d = k * step
+            while i < len(points) - 2 and far[i + 1] < d:
+                i += 1
+            gap = far[i + 1] - far[i]
+            looks.append(_between(points[i], points[i + 1], min(1.0, (d - far[i]) / gap) if gap else 0.0))
+        return cls(points, far, step, looks)
+
+    def on(self, ground: list[float]) -> tuple[list[Point], float]:
+        """Its points at the height of the ground, with more of them where the file has few, and how much it climbs."""
+        side = round(EVEN / self.step) if self.step else 0
+        added = [0.0]
+        for h in ground:
+            added.append(added[-1] + h)
+        even = []
+        for i in range(len(ground)):
+            a, b = max(0, i - side), min(len(ground), i + side + 1)
+            even.append((added[b] - added[a]) / (b - a))
+
+        def height(d: float) -> float:
+            at = d / self.step if self.step else 0.0
+            i = min(int(at), len(even) - 2)
+            return even[i] + (even[i + 1] - even[i]) * min(1.0, at - i)
+        every = max(1, side)
+        more = [(k * self.step, self.looks[k]) for k in range(every, len(self.looks) - 1, every)]
+        out, i = [], 0
+        for p, d in zip(self.points, self.far, strict=True):
+            while i < len(more) and more[i][0] < d:
+                out.append((*more[i][1], height(more[i][0])))
+                i += 1
+            out.append((p[0], p[1], height(d)))
+        return out, _ups(even, STEADY_GROUND)
+
+
+def on_ground(lines: list[Line], heights: Heights) -> list[tuple[Line, float]]:
+    """The lines at the heights of the terrain, each with its climb. As with the length, a pause doesn't count."""
+    step = max(LOOK, sum(map(length, lines)) * 1000 / MOST_LOOKS)
+    walked = [[Walked.along(s, step) for s in x.segments] for x in lines]
+    ground, at, out = heights.of([p for x in walked for s in x for p in s.looks]), 0, []
+    for x, segments in zip(lines, walked, strict=True):
+        line, up = Line(x.name), 0.0
+        for s in segments:
+            points, ups = s.on(ground[at:at + len(s.looks)])
+            at += len(s.looks)
+            line.segments.append(points)
+            up += ups
+        out.append((line, up))
+    return out
 
 
 def thin(points: list[Point], at_once: int = 2000) -> list[Point]:
@@ -336,25 +415,32 @@ def thin(points: list[Point], at_once: int = 2000) -> list[Point]:
     return [points[i] for i in sorted(keep)]
 
 
-def light(kind: str, r: Read) -> dict:
-    """The light copy, as devices keep it. A point is [longitude, latitude] or [longitude, latitude, height]."""
+def light(kind: str, r: Read, heights: Heights | None = None) -> dict:
+    """The light copy, as devices keep it. A point is [longitude, latitude] or [longitude, latitude, height]. `heights`
+    says where these are from: the terrain, or the file while the terrain can't be had, or nowhere."""
     def short(p: Point) -> list[float]:
         at = [round(p[0], 6), round(p[1], 6)]
         return at if p[2] is None else [*at, round(p[2])]
 
-    lines = []
-    for x in r.lines:
-        up = climb(x)
-        lines.append({"name": x.name, "km": round(length(x), 2), "up": None if up is None else round(up),
-                      "segments": [[short(p) for p in thin(s)] for s in x.segments]})
-    return {"format": LIGHT, "kind": kind, "source": r.source, "lines": lines,
+    origin, measured = None, [(x, climb(x)) for x in r.lines]
+    if any(up is not None for _, up in measured):
+        origin = "file"
+    if heights:
+        try:
+            origin, measured = "terrain", on_ground(r.lines, heights)
+        except HeightError:
+            pass
+    lines = [{"name": x.name, "km": round(length(whole), 2), "up": None if up is None else round(up),
+              "segments": [[short(p) for p in thin(s)] for s in x.segments]}
+             for whole, (x, up) in zip(r.lines, measured, strict=True)]
+    return {"format": LIGHT, "kind": kind, "source": r.source, "heights": origin, "lines": lines,
             "named": [{"name": n, "at": [round(x, 6), round(y, 6)]} for n, x, y in r.named]}
 
 
-def packed(data: bytes) -> tuple[str, bytes]:
-    """A route file's type, and its light copy as JSON."""
-    kind, r = read(data)
-    return TYPES[kind], json.dumps(light(kind, r), ensure_ascii=False, separators=(",", ":")).encode()
+def packed(data: bytes, heights: Heights | None = None) -> tuple[bytes, bool]:
+    """The light copy of a route file as JSON, and whether it is final: with other heights it is made again later."""
+    about = light(*read(data), heights)
+    return json.dumps(about, ensure_ascii=False, separators=(",", ":")).encode(), about["heights"] == "terrain"
 
 
 # --- what several files are together ------------------------------------------------------------------------

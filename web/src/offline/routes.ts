@@ -8,10 +8,13 @@ import { Album, type Shelf } from "./album";
 import { keepUp, reachable } from "./pictures";
 
 /** LIGHT in routes.py. With another form of the light copy, all of them are fetched again into a cache of a new name. */
-const FORM = 1, CACHE = `routes-${FORM}`, nameIn = (url: string) => new URL(url).pathname.split("/")[3];
+const FORM = 2, CACHE = `routes-${FORM}`, nameIn = (url: string) => new URL(url).pathname.split("/")[3];
+/** Marks a copy that has only the heights of its file, because the server couldn't ask for those of the terrain (D104). */
+const FOR_NOW = "X-For-Now";
 const shelf: Shelf = {
   names: async () => (await (await caches.open(CACHE)).keys()).map((r) => nameIn(r.url)),
-  put: async (c, answer) => { const body = await answer.text(), light = JSON.parse(body) as LightRoute; await (await caches.open(CACHE)).put(routePath(c, FORM), new Response(body, { headers: { "Content-Type": "application/json" } })); hold(c, light); },
+  again: async () => { const cache = await caches.open(CACHE), all = await cache.keys(), marked = await Promise.all(all.map(async (r) => !!(await cache.match(r))?.headers.has(FOR_NOW))); return all.filter((_, i) => marked[i]).map((r) => nameIn(r.url)); },
+  put: async (c, answer) => { const body = await answer.text(), light = JSON.parse(body) as LightRoute; await (await caches.open(CACHE)).put(routePath(c, FORM), new Response(body, { headers: { "Content-Type": "application/json", ...(light.heights !== "terrain" && { [FOR_NOW]: "1" }) } })); hold(c, light); },
   remove: async (c) => { await (await caches.open(CACHE)).delete(routePath(c, FORM)); },
 };
 const wanted = () => new Set(replica.data().routes.filter((r) => !r.deleted).flatMap((r) => r.parts.map((p) => p.file)));

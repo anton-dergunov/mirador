@@ -212,6 +212,14 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D103. What several files are together is worked out once, on the server** (session 12), for the app and the command line. It only proposes: the person sees it before anything is kept, and can switch between stages and variants.
 
+**D104. All routes are measured on the terrain** (Anton, 2026-12-27). Files say very different things: three of the same trail climbed 2,400, 2,900 and 3,950 m, and on the terrain all three 2,900 m. Where a good device recorded the height, both agree to about 1%; [the numbers](references.md#how-much-a-route-climbs). So variants can be compared, and files without heights get them. The original file stays as it is. What was recorded before was measured anew in one change.
+
+**D105. A trail's guide stands open, with its headings on top to jump to** (Anton, 2026-12-27). It is the first long text of anything with a route or in the categories for walking, cycling and driving. It comes last on the page, because links and places nearby would be lost below a long text.
+
+**D106. My places near a route stand in the order along it** (Anton, 2026-12-27), because that is how days and stops are planned. How near depends on the length and on how one travels: 2 km for every route would have listed half of London beside a walk of 5 km.
+
+**D107. A route appears on an area's map once it is large enough to be told apart** (session 25): 60 pixels on the screen, worked out for each route. One zoom for all would show long trails too late or short walks as dots. Only the first variant is drawn, because the others mostly lie on the same way.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

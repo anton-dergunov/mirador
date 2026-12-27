@@ -107,3 +107,10 @@ Left from session 21, the map without internet:
 
 - **Try:** on the iPhone and on Android, share a stage from Mirador to the apps in use, and save one and open it from there. Copy one to the eTrex 30, whole and as a single stage.
 - **Look for:** does each app take the file, and does the eTrex show all of a long trail? If it cuts one off, a file for it needs fewer points.
+
+## A trail's page
+
+**Now (D105, D106):** the guide is the last thing on the page, and near the route means 5% of its length, from 500 m to 2 km on foot and to 5 km on wheels.
+
+- **Try:** plan a day or two of a real trail with the page, once the first guide is there (26).
+- **Look for:** is the guide found at the end, or should it stand right below the route? Are places missing from "near the route", or are there too many? Do the thin lines help on the map of a country, or get in the way?

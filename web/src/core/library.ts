@@ -211,11 +211,13 @@ export class Library {
     const all = places.flatMap((p) => { const at = this.at(p); return at ? [at] : []; }), mid = (k: 0 | 1) => all.map((x) => x[k]).sort((a, b) => a - b)[all.length >> 1];
     return all.length ? [mid(0), mid(1)] : undefined;
   }
+  /** Every place that has a location, areas and proposals left out. */
+  located = (): { place: Place; at: [number, number] }[] => [...this.places.values()].flatMap((place) => { const at = this.hidden(place) || this.isArea(place) ? undefined : this.at(place); return at ? [{ place, at }] : []; });
   /** The places nearest to a point, with their distance: not areas, and fitting the filter if there is one. */
   nearTo(at: [number, number], { filter, count = 50, exclude }: { filter?: Filter; count?: number; exclude?: string } = {}): { place: Place; km: number }[] {
     const on = !!filter && isFiltering(filter);
-    return [...this.places.values()].filter((x) => x.id !== exclude && !this.hidden(x) && !this.isArea(x) && this.at(x) && (!on || this.matches(x, filter)))
-      .map((place) => ({ place, km: distance(at, this.at(place)!) })).sort((a, b) => a.km - b.km).slice(0, count);
+    return this.located().filter(({ place: x }) => x.id !== exclude && (!on || this.matches(x, filter)))
+      .map(({ place, at: there }) => ({ place, km: distance(at, there) })).sort((a, b) => a.km - b.km).slice(0, count);
   }
   near(p: Place, count = 6): { place: Place; km: number }[] {
     const here = this.at(p);

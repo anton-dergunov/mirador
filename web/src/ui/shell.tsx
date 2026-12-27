@@ -29,7 +29,7 @@ import { PlacePage } from "./place";
 import { looksAt, movePin, spotOf, stopPlacing, usePicked, usePlacing, type At } from "./picking";
 import { Add, InViewPage, PlacesPage, ProgrammesPage, RejectedPage, TripsPage, type Found } from "./places";
 import { QuestionPage } from "./question";
-import { useShownRoute, useWholeBox } from "./route";
+import { useShownRoute, useTrails, useWholeBox } from "./route";
 import { SettingsPage } from "./settings";
 import { SignIn } from "./signin";
 import { Toast } from "./toast";
@@ -99,6 +99,8 @@ export function Shell() {
   const following = only && inView && !place && !spots ? inView : undefined;
 
   const route = useShownRoute(lib, browsing ? place : undefined), wholeRoute = useWholeBox(route);
+  // Beside an open route the others would only confuse.
+  const trails = useTrails(lib, spots || (place && lib.routes(place).length) ? nothing : onMap);
 
   // Editing ends with the page.
   const edited = useEdited(), fields = useFields(), target = place ?? area, [moving, setMoving] = useState(false);
@@ -150,7 +152,7 @@ export function Shell() {
         {target && view === "home" && <span className="steps"><button className="round" aria-label="Move to another area" title="Move to another area" onClick={() => setMoving(true)}><FolderInput size={20} /></button><Add area={area} place={place} /></span>}</div>}
       {moving && target && <MoveSheet lib={all} place={target} close={() => setMoving(false)} />}
       <Scroll keep={keep} reveal={!leaf && before.current} key={leaf || !browsing ? key : "list"}>{page}</Scroll></main>
-    {withMap && <aside className="map-side" aria-label="Map"><Guard><Suspense fallback={<div className="map" />}><MapView lib={lib} places={spots ? nothing : onMap} spots={spots} area={tab === "places" && !near ? area : undefined} countries={countries} tint={prefs.tint} selected={place?.id} names={onMap.length < 25} look={look} size={`${way} ${split}`} box={keeping?.box} kept={kept} onBox={(box) => setKeeping((k) => k && { ...k, box })} onKeep={(view) => setKeeping(startKeeping(lib, place ? undefined : area, !!inView, view, place && wholeRoute && { name: place.name, box: wholeRoute }))} frame={keeping ? `keeping|${frame}` : picked ? `${frame}|${looksAt(picked).frame}|${!!placing}` : frame} onSelect={select} pins={pins} route={route}
+    {withMap && <aside className="map-side" aria-label="Map"><Guard><Suspense fallback={<div className="map" />}><MapView lib={lib} places={spots ? nothing : onMap} spots={spots} area={tab === "places" && !near ? area : undefined} countries={countries} tint={prefs.tint} selected={place?.id} names={onMap.length < 25} look={look} size={`${way} ${split}`} box={keeping?.box} kept={kept} onBox={(box) => setKeeping((k) => k && { ...k, box })} onKeep={(view) => setKeeping(startKeeping(lib, place ? undefined : area, !!inView, view, place && wholeRoute && { name: place.name, box: wholeRoute }))} frame={keeping ? `keeping|${frame}` : picked ? `${frame}|${looksAt(picked).frame}|${!!placing}` : frame} onSelect={select} pins={pins} route={route} trails={trails}
       onPin={(at) => (placing ? movePin(at) : picked ? picked.set(at) : browsing && tab === "places" && setSpot(at))} onMiss={() => setSpot(undefined)}
       service={usable(prefs.service, online.key)} mapKey={online.key} northUp={prefs.northUp} storedOnly={prefs.storedOnly} me={near && !centre ? position?.at : undefined} onMoved={moved} /></Suspense></Guard>
       {inView && !keeping && !spots && !place && !picked && !offered && tab === "places" && <button className="on-map" aria-pressed={only} onClick={() => setOnly(!only)}>{only ? "Show all" : "Only what is on the map"}</button>}

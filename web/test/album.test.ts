@@ -101,8 +101,12 @@ test("route files are only fetched: the light copy, on every device, and gone wi
   const d = await device("r1"), token = d.replica.meta.token!, line = [0, 1, 2, 3].map((i) => `<trkpt lat="${60 + i / 100}" lon="5"><ele>${i * 100}</ele></trkpt>`).join(""), data = new TextEncoder().encode(`<gpx version="1.1" creator="invented"><trk><name>North</name><trkseg>${line}</trkseg></trk></gpx>`).buffer as ArrayBuffer, sum = createHash("sha256").update(new Uint8Array(data)).digest("hex");
   await d.engine.server.sendFile(token, sum, data); const { variants } = await d.engine.server.arrange(token, [{ checksum: sum, name: "north.gpx" }]); expect(variants).toHaveLength(1);
   const id = await addPlace(d.replica, { name: "North Way" }); await addRoutes(d.replica, id, variants); expect(place(d, id).locations?.[0]).toMatchObject({ lat: 60, lon: 5 }); await d.sync();
-  const shelf = new Memory(), album = new Album({ db: d.db, shelf, server: d.engine.server, token: () => token, reachable: () => true, wanted: () => new Set(d.replica.data().routes.filter((r) => !r.deleted).flatMap((r) => r.parts.map((p) => p.file))), fetched: (t, c) => d.engine.server.lightRoute(t, c, 1) });
-  expect(await album.goOn()).toBe(true); expect(album.getState()).toMatchObject({ held: 1, wanted: 1, sending: 0 }); expect(JSON.parse(new TextDecoder().decode(shelf.all.get(sum)!))).toMatchObject({ format: 1, kind: "gpx", lines: [{ name: "North", up: 300 }] });
+  // The test's server can't ask for the terrain, so the copy is only for now.
+  let asked = 0; const shelf = Object.assign(new Memory(), { again: async () => [...shelf.all].filter(([, x]) => JSON.parse(new TextDecoder().decode(x)).heights !== "terrain").map(([c]) => c) }), make = () => new Album({ db: d.db, shelf, server: d.engine.server, token: () => token, reachable: () => true, wanted: () => new Set(d.replica.data().routes.filter((r) => !r.deleted).flatMap((r) => r.parts.map((p) => p.file))), fetched: (t, c) => (asked++, d.engine.server.lightRoute(t, c, 2)) });
+  let album = make(); expect(await album.goOn()).toBe(true); expect(album.getState()).toMatchObject({ held: 1, wanted: 1, sending: 0 }); expect(JSON.parse(new TextDecoder().decode(shelf.all.get(sum)!))).toMatchObject({ format: 2, kind: "gpx", heights: "file", lines: [{ name: "North", up: 300 }] });
+  // It is there all the same, and asked for once more when the app is opened again, until it is final.
+  await album.goOn(); expect(asked).toBe(1); album = make(); await album.load(); expect(album.getState()).toMatchObject({ held: 1, wanted: 1 }); expect(await album.goOn()).toBe(true); expect(asked).toBe(2);
+  shelf.all.set(sum, new TextEncoder().encode('{"heights":"terrain"}').buffer as ArrayBuffer); album = make(); await album.goOn(); expect(asked).toBe(2);
   await removeRecord(d.replica, "routes", d.replica.data().routes[0].id, "Gone");
   expect(await album.goOn()).toBe(true); expect(shelf.all.size).toBe(0);
 });

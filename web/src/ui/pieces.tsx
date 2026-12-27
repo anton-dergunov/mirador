@@ -63,6 +63,13 @@ export function Text({ children, inline }: { children: string; inline?: boolean 
   return inline ? <span className="text" onClick={click} dangerouslySetInnerHTML={{ __html: safe }} /> : <div className="text" onClick={click} dangerouslySetInnerHTML={{ __html: safe }} />;
 }
 
+/** The headings to jump to in a long text: those of the highest level that divides it, which is not a title on top alone.
+ *  `find` looks for the same one where the text is shown. */
+export function headingsOf(body: string): { name: string; find: (shown: Element) => Element | undefined }[] {
+  const all = md.lexer(body).flatMap((t) => (t.type === "heading" ? [t as { depth: number; text: string }] : []));
+  for (let depth = 1; depth <= 6; depth++) { const some = all.filter((h) => h.depth === depth); if (some.length > 2) return some.map((h, i) => ({ name: unformatted(h.text), find: (shown) => shown.querySelectorAll(`.text > h${depth}`)[i] })); }
+  return [];
+}
 /** A text in one line, without its marks. */
 export const unformatted = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[#*_`]/g, "");
 
