@@ -43,8 +43,8 @@ export function Box<T>({ label, draft, close, children, extra, save = "Save" }: 
   return <form className="field" noValidate aria-label={label} onKeyDown={key} onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); void done(); }}><h4>{label}</h4>{children}{draft.problem}
     <div className="field-end">{extra}<span className="gap" /><button type="button" className="btn" onClick={cancel}>Cancel</button><button className="btn main" disabled={draft.busy}>{save}</button></div></form>;
 }
-/** A field whose choices count at once. */
-export function Choices({ label, close, children }: { label: string; close: () => void; children: ReactNode }) {
+/** A field whose choices count at once, or that has a button of its own to keep them (`extra`). */
+export function Choices({ label, close, children, extra, done = "Done" }: { label: string; close: () => void; children: ReactNode; extra?: ReactNode; done?: string }) {
   useOneMoreField();
-  return <section className="field" aria-label={label} onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) close(); }}><h4>{label}</h4>{children}<div className="field-end"><span className="gap" /><button type="button" className="btn main" onClick={close}>Done</button></div></section>;
+  return <section className="field" aria-label={label} onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) close(); }}><h4>{label}</h4>{children}<div className="field-end"><span className="gap" /><button type="button" className={`btn ${extra ? "" : "main"}`} onClick={close}>{done}</button>{extra}</div></section>;
 }

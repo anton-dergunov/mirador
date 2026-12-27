@@ -208,8 +208,12 @@ def tree(conn: sqlite3.Connection, files_dir: Path) -> Tree:
         for r in items:
             out[f"records/{collection}/{r['id']}.json"] = _json(r)
             n += 1
-            if collection in ("pictures", "routes") and not r.get("deleted"):
+            if r.get("deleted"):
+                continue
+            if collection == "pictures":
                 wanted_files.add(r["file"])
+            elif collection == "routes":
+                wanted_files.update(part["file"] for part in r["parts"])
     out.update(_markdown(recs))
     blobs, missing = {}, 0
     for checksum in sorted(wanted_files):

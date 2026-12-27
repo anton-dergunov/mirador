@@ -17,7 +17,7 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 |---|---|
 | Places | A search field with + beside it, then countries by continent, each with its flag and the number of places. What belongs to no country comes last, under "Elsewhere". While something is searched for, the results stand there instead |
 | A country or area | Its name; the trips that go there, or to anything in it; "About", folded; then its areas, and its places, grouped by category when there are many. The area's links about a category stand above that category's places, in line with them, and are edited there |
-| A place | Picture; name; main category, then "also …", and five small stars; visits, with Google Maps and a web search as icons at the end of the line; my note; description; then what folds: links (open), practical details, longer texts; its address, if it has one; trips; my places nearby (folded). Whether links, details and nearby are open stays the same from place to place |
+| A place | Picture; name; main category, then "also …", and five small stars; visits, with Google Maps and a web search as icons at the end of the line; my note; description; then what folds: links (open), practical details, longer texts; its route, if it has one, above the links; its address, if it has one; trips; my places nearby (folded). Whether links, details and nearby are open stays the same from place to place |
 | What's on | Every place with a programme, by area: the link opens the programme, the name opens the place. A quiet line on Places and in an area leads there, only where there is such a place |
 | Trips | Planned (by date), Ideas (no date), then past trips by year. Each is one line: name and date. Until trips have their page (session 13), a tapped trip is marked and the map shows its places |
 | A trip | Its alternatives as a choice at the top, then the foldable outline. The map shows the chosen alternative |
@@ -43,6 +43,7 @@ Chosen with Anton in session 03, after three richer mockups had turned out to be
 - **The first page colours my countries.** Settings → Map → "My countries on the globe" turns it off. Up to eight countries are shown whole; more, or those around the world, as the globe.
 - **The map's own buttons**, at the top right: my position (after a tap; it then follows me), and the compass only while the map may turn. North stays up by default (D62); Settings → Map → Turning sets it free. Settings → Map also chooses the online map, and says when the other one stands in.
 - **Keeping a part of the map** (D74): the button with the arrow down puts a box on the map, around the open area's places, or in what is in view once the map was moved. Its corners can be dragged, or moved with the arrow keys. The bar below has a name, says how large the download is, and holds "Keep on this device" and Cancel. The map goes on working while it downloads.
+- **A route on the map** is one strong line with a pale edge, in a colour that nothing else on the maps has; black on e-ink. It lies below the pins, with a dot where each stage starts, numbered when there are several, an open one at the end, and the named points once the map is close. A detour is dashed. Opening the place shows the whole route and not just the pin, and "Keep a part of the map" starts with the box around it.
 - **Directions in Google Maps** sit next to "Open in Google Maps", for a place with a location.
 - **The number above which lists are grouped** is in Settings, and is the same on every device.
 - **A picture** on top of a page is never larger than it is, because many of the old ones are small. On a narrow screen its height is the same with and without the map, so that nothing moves when editing starts. Its room is there before it is, so the text doesn't jump. A tap shows it as large as the screen, in full size when the server is there. Without one, or while it can't be loaded, a list shows the icon of the category.
@@ -64,6 +65,17 @@ Built in session 07. The page itself is edited; there is no form with all fields
 - **Picking on the map:** a tap sets the pin, and it can be dragged. Nothing changes before "Use this spot". On the phone the map covers the text meanwhile, and what was typed is still there afterwards. While a location's field is open, a long press or a right click sets the pin directly.
 - **The order of a list:** while an area is edited, each of its entries has a grip at its end, to be dragged by mouse or finger. On a keyboard, the arrow keys move the entry whose grip is focused. Areas move among areas, and places among places, or within their category. What is unfolded below belongs to another area and has no grips. A place that stands in several areas has its own place in each list (D68). What is new comes last.
 - **"Delete this place"** stands at the very end of the page while editing, and asks once more. Rejected places, if there are any, have a quiet line on Places, and can be restored (D47).
+
+## Routes
+
+Built in session 12. A route belongs to a place, and there is no page or tab of its own for them (D96).
+
+- **On the page:** the variants as a choice, only where there are several, each with its length; then length and climb, a word about it and where it is from; then the stages, numbered as on the map, and the detours.
+- **A tap on a stage** shows it alone: strong on the map, with the rest faint, and the map goes there. A second tap shows all of it again.
+- **Climb is always "about"**, and rounded, because two files of the same trail differ by a third.
+- **Adding** (Edit, then "+ Route") takes one or several files. The server reads them, and the field shows what they are together before anything is kept: stages of one route or routes of their own, each with a name that can be changed, moved, left out, or made a detour. A place without a location gets the start of the route, in the same change.
+- **Editing** a variant changes its name, a word about it, its source and its stages. The arrows move it among the variants; the first one is what the place opens with.
+- **Send or save** makes GPX or KML of the whole route or the chosen stage, also offline. "Share" opens the device's own list of apps. "Save file" always stands beside it, because some phones leave apps out of that list. The original file can be saved while the server is there.
 
 ## Adding a place
 

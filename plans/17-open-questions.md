@@ -100,3 +100,10 @@ Left from session 21, the map without internet:
 - **Internet, but not the server:** map, places and edits, also in an area never opened before.
 - **From the globe to a street on the old iPhone:** is the pause of up to 0.9 s gone?
 - **Do the files stay for days?** In the installed test app of session 01: Report → Check the files.
+
+## Routes in other apps
+
+**Now (D99):** GPX is written as tracks, and "Save file" stands beside "Share" (session 12).
+
+- **Try:** on the iPhone and on Android, share a stage from Mirador to the apps in use, and save one and open it from there. Copy one to the eTrex 30, whole and as a single stage.
+- **Look for:** does each app take the file, and does the eTrex show all of a long trail? If it cuts one off, a file for it needs fewer points.

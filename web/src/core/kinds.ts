@@ -5,7 +5,7 @@ import type { Category } from "../model.gen";
 /** The first that fits is the meaning: "Attractions & theme parks" is no park. */
 const meanings = [
   ["castle", /castle|palace/i], ["museum", /museum/i], ["landmark", /^landmark/i], ["street", /street|quarter/i], ["church", /temple|church/i], ["ruin", /ruin|ancient/i], ["village", /village/i],
-  ["attraction", /theme park|attraction/i], ["garden", /garden|park/i], ["landscape", /landscape/i], ["beach", /beach/i], ["wildlife", /wildlife|zoo/i], ["walk", /^walk/i], ["trail", /trail/i], ["cycling", /cycl/i],
+  ["attraction", /theme park|attraction/i], ["garden", /garden|park/i], ["landscape", /landscape/i], ["beach", /beach/i], ["wildlife", /wildlife|zoo/i], ["walk", /^walk/i], ["trail", /trail/i], ["motorcycle", /motor(cycl|bik)/i], ["car", /^cars?\b/i], ["cycling", /cycl/i],
   ["train", /train/i], ["cafe", /^cafe/i], ["coffee", /coffee/i], ["theatre", /theatre/i], ["tea", /\btea/i], ["restaurant", /restaurant/i], ["market", /market/i], ["class", /class|workshop/i], ["shop", /shop/i],
   ["cinema", /cinema/i], ["concert", /concert/i], ["activity", /activit/i], ["swimming", /swim|\bspas?\b/i], ["season", /season/i], ["experience", /experience/i], ["photo", /photo/i], ["work", /work/i],
   ["vegan", /vegan/i], ["stay", /stay/i],

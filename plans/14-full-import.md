@@ -10,6 +10,7 @@ Covers: R4, R7, R10, R67 to R69, R71 to R73. Read: "For the import" in [../docs/
 
 - [ ] Bring in what changed in the UK notes since session 08, with Anton's answers to `private/import/uk/review.md`. The commands are in the README there. The UK's list of hiking trails and two notes on trails are still to come in as well.
 - [ ] Before each country: were categories merged or removed in the app? The import still names the old ones, and a new place would come in without a category. Point the short names under `categories` in the import's settings at the category that took them in.
+- [ ] France and Vietnam are there already, each with one trail from session 12 (Tour du Mont Blanc, Ha Giang Loop). The import must take these records and not make a second one. The same goes for the West Highland Way, Round the Island and the Cotswolds by bicycle in the UK.
 - [ ] The big countries: Argentina, China, Thailand, Japan, Turkey. Agree on the areas first. Some have no country code, or are cities that are countries (Tibet, Hong Kong, Macau): ask where they belong.
 - [ ] The other countries, the places, walks, trails, experiences and the unsorted ideas.
 - [ ] After each country: `scripts/vault/missing.py` for places without coordinates and `scripts/vault/borders.py` for the borders of its towns and regions, as for the UK (`picks.yaml`, `borders.yaml` in `private/import/uk/`). A town added in the app gets no border by itself; the second script finds these too. Anton looks at what is left (`locations-review.md`).

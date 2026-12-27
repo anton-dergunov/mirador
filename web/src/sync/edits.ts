@@ -3,7 +3,7 @@ import { positionIn, type Library } from "../core/library";
 import { kindOf } from "../core/shared";
 import type { Category, Fact, Link, Location, Picture, Place, Visit } from "../model.gen";
 import type { Replica } from "./replica";
-import type { FoundDetail } from "./server";
+import type { FoundDetail, Variant } from "./server";
 import { newId, same, settingId, type Edit, type Name, type Op, type Rec, type Waiting } from "./types";
 
 export function changed(now: Rec, values: Record<string, unknown>): Record<string, Edit> {
@@ -12,7 +12,7 @@ export function changed(now: Rec, values: Record<string, unknown>): Record<strin
 const label: Record<string, string> = {
   name: "name", otherNames: "other names", parentId: "area", alsoIn: "other areas", categoryIds: "categories", state: "state", stateReason: "reason", summary: "description",
   note: "note", rating: "rating", locations: "location", border: "border", season: "season", duration: "how long it takes", distanceKm: "distance", ascentM: "ascent", facts: "practical details",
-  countryCode: "country code", position: "order", alsoPositions: "order", group: "group", icon: "icon", date: "date", areaIds: "areas", outcome: "outcome", text: "text", url: "address", title: "title", body: "text", kind: "kind", value: "value",
+  countryCode: "country code", position: "order", alsoPositions: "order", group: "group", icon: "icon", date: "date", areaIds: "areas", outcome: "outcome", text: "text", parts: "stages", url: "address", title: "title", body: "text", kind: "kind", value: "value",
   placeId: "place", tripId: "trip", visitId: "visit", caption: "caption", noPicture: "no picture", keepSmall: "picture kept", file: "picture", credit: "credit", source: "source", time: "time", timeEnd: "end", day: "day", dayEnd: "last day", nights: "nights", done: "done", ifTime: "if there is time",
 };
 export const fieldName = (path: string) => { const [f, key] = path.split("."); return key ?? label[f] ?? f; };
@@ -64,6 +64,14 @@ export function takeDetails(replica: Replica, id: string, taken: FoundDetail[], 
   if (Object.keys(facts).length) values.facts = { ...now.facts, ...facts };
   const fields = changed(now as unknown as Rec, values);
   return replica.commit(`${now.name}: details looked up`, [...(Object.keys(fields).length ? [{ op: "update", collection: "places", id, fields } as Op] : []), ...links]);
+}
+
+/** Gives a place one or more variants of its route, in one change. A place that isn't on the map yet gets the start as its location. */
+export function addRoutes(replica: Replica, id: string, variants: Variant[]) {
+  const now = replica.get("places", id) as Place | undefined; if (!now || now.deleted) return Promise.reject(new Error("This place isn't there any more."));
+  const first = atEnd(replica.data().routes.filter((r) => !r.deleted && r.placeId === id)), [lon, lat] = variants[0].start, all = now.locations ?? [];
+  return replica.commit(`${now.name}: route added`, [...variants.map((v, i): Op => ({ op: "create", collection: "routes", id: newId(), fields: { placeId: id, parts: v.parts, ...(v.name && { name: v.name }), ...(v.source && { source: v.source }), position: first + i } })),
+    ...(all.some((l) => l.lat != null) ? [] : [{ op: "update", collection: "places", id, fields: { locations: { old: now.locations ?? null, new: [{ ...all[0], lat, lon, precision: "exact", source: "start of the route" }, ...all.slice(1)] } } } as Op])]);
 }
 
 type Placed = { id: string; position?: number };

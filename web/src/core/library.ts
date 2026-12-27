@@ -2,6 +2,7 @@
 import { continentOf, continents } from "./continents";
 import type { Category, Conflict, Link, Page, Picture, Place, Route, Trip, TripItem, Visit } from "../model.gen";
 import type { Data, Name, Rec } from "../sync/types";
+import { lengthOf } from "./route";
 
 export type Rating = NonNullable<Place["rating"]>;
 
@@ -194,6 +195,8 @@ export class Library {
   pagesOf = (id: string): Page[] => this.pages.get(id) ?? none;
   picturesOf = (p: Place): Picture[] => this.pictures.get(p.id) ?? none;
   routes = (p: Place): Route[] => this.routesOf.get(p.id) ?? none;
+  /** How long a walk or trail is: as it was typed, or else the length of its first route. */
+  long = (p: Place): number | undefined => p.distanceKm ?? (this.routes(p)[0] && lengthOf(this.routes(p)[0]));
   /** Its own picture. An area never borrows one from what is in it: that made it unclear which of the two was meant. */
   cover = (p: Place): Picture | undefined => this.picturesOf(p)[0];
   /** Whose picture is asked for: a country has one of its own, and so has every place, but not the regions and towns between. */
@@ -271,6 +274,7 @@ export class Library {
       ...(p.categoryIds ?? none).flatMap((id) => { const c = this.categories.get(id); return c ? parts(c, () => [["Category", c.name]]) : []; }),
       ...this.linksOf(p.id).flatMap((l) => parts(l, () => [["Link", l.title], ["Link", l.note], ["Link", l.url]])),
       ...this.pagesOf(p.id).flatMap((x) => parts(x, () => [["Text", x.title], ["Text", x.body]])),
+      ...this.routes(p).flatMap((r) => parts(r, () => [["Route", r.name], ["Route", r.note], ["Route", r.parts.flatMap((x) => x.name ?? []).join("\n")]])),
       ...(this.visits.get(p.id) ?? none).flatMap((v) => parts(v, () => [["Visit", v.note]])),
     ];
   }

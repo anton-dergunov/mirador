@@ -2,13 +2,14 @@
 import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { FeatureCollection, LineString, Point } from "geojson";
+import type { FeatureCollection, LineString, MultiLineString, Point } from "geojson";
 import { Download } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { landOf, viewOf } from "../core/land";
 import { distance, type Library } from "../core/library";
 import { standIn, type Service } from "../core/online-map";
+import type { Drawn, RoutePoint } from "../core/route";
 import { tellPosition } from "../core/position";
 import type { Place } from "../model.gen";
 import { CategoryIcon, groupColour } from "../ui/icons";
@@ -35,6 +36,8 @@ export interface Pins {
   /** Every tap moves the pin, and without a place of its own it starts in the middle. */
   placing?: boolean;
 }
+/** The route of the open place: its lines, and the one that was chosen, if any. `box` is what the map shows of it. */
+export interface Shown { key: string; lines: Drawn[]; only?: number; named: { name: string; at: [number, number] }[]; box: Bounds }
 interface Props {
   lib: Library; places: Place[]; spots?: Spot[]; selected?: string; names?: boolean; look: Look;
   /** The online map chosen in Settings, and Protomaps' key. North stays up unless `northUp` is off (R75). */
@@ -47,7 +50,7 @@ interface Props {
   tint?: boolean; countries?: string[];
   /** My position, when a page is about it (near me). */
   me?: [number, number];
-  pins?: Pins;
+  pins?: Pins; route?: Shown;
   /** A box is being chosen to keep on this device: its corners can be dragged. `kept` are the boxes that are there. */
   box?: Box; kept?: Box[]; onBox?: (b: Box) => void;
   /** The button for that was pressed. */
@@ -80,6 +83,9 @@ const VEIL = { light: 0.5, dark: 0.5, contrast: 0 }, LIFT = { light: 0, dark: 0.
 const fading = (strength: number, from: number): maplibregl.ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], from, strength, from + 2, 0];
 const OWN = 14, FAR = 8, SMALLEST = 9.5, wholeAt = ([w, s, e, n]: number[]) => Math.log2(360 / Math.max(e - w, (n - s) / Math.cos((((s + n) / 2) * Math.PI) / 180)));
 
+/** The line of a route: nothing else on the maps has this colour, neither roads, water nor paths. */
+const ROUTE = { light: "#a31d8c", dark: "#f07fd8", contrast: "#000000" };
+
 /** One marker as an image: a disc in the group's colour, the category's icon, and a tick when visited. A proposed one is hollow, with a dashed ring. */
 async function drawMarker(id: string, lib: Library, theme: Look): Promise<ImageData | undefined> {
   const [, category, visited, chosen, proposed] = id.split("|"), hollow = chosen || proposed; const c = lib.categories.get(category);
@@ -107,7 +113,7 @@ let left: { page: string; center: maplibregl.LngLat; zoom: number; bearing: numb
 const pageOf = ({ frame, selected }: Props) => `${frame}|${selected}`;
 
 export default function MapView(props: Props) {
-  const { lib, places, spots, selected, names, look: theme, area, tint, countries, frame, size, service, mapKey, northUp, storedOnly, me, pins, box: chosenBox, kept } = props;
+  const { lib, places, spots, selected, names, look: theme, area, tint, countries, frame, size, service, mapKey, northUp, storedOnly, me, pins, box: chosenBox, kept, route } = props;
   const box = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map>(undefined), latest = useRef(props), byHand = useRef(false), stays = useRef<string>(undefined);
   /** The service under the pins now, if any; and the compass, there only while the map may turn. */
   const used = useRef<Service>(undefined), compass = useRef<maplibregl.NavigationControl>(undefined), refetch = useRef<() => Promise<void>>(undefined);
@@ -129,6 +135,15 @@ export default function MapView(props: Props) {
   const lands = (): FeatureCollection<Point> => ({ type: "FeatureCollection", features: (latest.current.spots ?? []).map(({ id, name, at, n }) => (
     { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { id, name, n: n || "", r: 13 + Math.min(11, Math.sqrt(n) * 1.2) } })) });
 
+  /** The lines of the route: `on` is what was chosen, or everything while nothing is; the rest stays faint. */
+  const ways = (): FeatureCollection<MultiLineString> => { const r = latest.current.route; return { type: "FeatureCollection", features: (r?.lines ?? []).map((l) => ({ type: "Feature", geometry: { type: "MultiLineString", coordinates: l.segments.map((s) => s.map(([x, y]) => [x, y])) }, properties: { on: r!.only === undefined || r!.only === l.index ? 1 : 0, aside: l.detour ? 1 : 0 } })) }; };
+  /** Where each stage starts, with its number if there are several, where the last one ends, and the named points. */
+  const stops = (): FeatureCollection<Point> => {
+    const r = latest.current.route, main = (r?.lines ?? []).filter((l) => !l.detour), shown = r?.only === undefined ? main : r.lines.filter((l) => l.index === r.only), last = shown.at(-1)?.segments.at(-1)?.at(-1), several = main.length > 1;
+    const spot = ([x, y]: RoutePoint | [number, number], kind: string, name = "") => ({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [x, y] }, properties: { kind, name } });
+    return { type: "FeatureCollection", features: !r ? [] : [...r.named.map((n) => spot(n.at, "named", n.name)), ...(last ? [spot(last, "end")] : []), ...shown.map((l) => spot(l.segments[0][0], "start", several && !l.detour ? String(main.indexOf(l) + 1) : ""))] };
+  };
+
   const boxes = (): FeatureCollection<LineString> => ({ type: "FeatureCollection", features: (latest.current.box ? [...(latest.current.kept ?? []).map((b) => [b, 0] as const), [latest.current.box, 1] as const] : []).map(([[w, s, e, n], now]) => ({ type: "Feature", geometry: { type: "LineString", coordinates: [[w, s], [e, s], [e, n], [w, n], [w, s]] }, properties: { now } })) });
 
   /** My places on top of the ground, or of the service's map. */
@@ -140,7 +155,7 @@ export default function MapView(props: Props) {
       me: { type: "geojson", data: mine() },
       results: { type: "geojson", data: results() },
       lands: { type: "geojson", data: lands() },
-      boxes: { type: "geojson", data: boxes() },
+      boxes: { type: "geojson", data: boxes() }, ways: { type: "geojson", data: ways(), tolerance: 0.2 }, stops: { type: "geojson", data: stops() },
       veil: { type: "geojson", data: nothing, tolerance: 1 }, edge: { type: "geojson", data: nothing, tolerance: 1 }, mine: { type: "geojson", data: nothing }, "mine-edge": { type: "geojson", data: nothing },
       places: { type: "geojson", data: points(), cluster: true, clusterRadius: 34, clusterMaxZoom: 13 },
     });
@@ -153,7 +168,15 @@ export default function MapView(props: Props) {
       { id: "veil", type: "fill", source: "veil", filter: ["==", ["get", "land"], 0], paint: { "fill-color": dark ? "#0c0e11" : "#f4efe4", "fill-antialias": false, "fill-opacity": 0 } },
       { id: "edge-glow", type: "line", source: "edge", layout: round, paint: still ? { "line-color": halo, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3, 8, 6], "line-opacity": 0 } : { "line-color": main, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 3, 5, 6, 8, 16], "line-blur": ["interpolate", ["linear"], ["zoom"], 2, 2, 5, 5, 8, 14], "line-opacity": 0 } },
       { id: "edge", type: "line", source: "edge", layout: round, paint: { "line-color": main, "line-width": ["interpolate", ["linear"], ["zoom"], 2, still ? 1.1 : 0.8, 5, still ? 1.4 : 1.1, 8, still ? 2.1 : 1.8], "line-opacity": 0 } });
+    const way = ROUTE[theme], thick = (more: number): maplibregl.ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 6, 2.2 + more, 11, 3.4 + more, 16, 5.5 + more], strength = (faint: number): maplibregl.ExpressionSpecification => ["case", ["==", ["get", "on"], 1], 1, faint], plainWay: maplibregl.FilterSpecification = ["==", ["get", "aside"], 0], asideWay: maplibregl.FilterSpecification = ["==", ["get", "aside"], 1];
     s.layers.push(
+      { id: "way-edge", type: "line", source: "ways", layout: { ...round, "line-sort-key": ["get", "on"] }, paint: { "line-color": halo, "line-width": thick(still ? 4 : 3), "line-opacity": strength(0.4) } },
+      { id: "way-aside", type: "line", source: "ways", filter: asideWay, layout: { "line-join": "round" }, paint: { "line-color": way, "line-width": thick(-0.6), "line-dasharray": [1.6, 1.1], "line-opacity": strength(0.4) } },
+      { id: "way", type: "line", source: "ways", filter: plainWay, layout: { ...round, "line-sort-key": ["get", "on"] }, paint: { "line-color": way, "line-width": thick(0), "line-opacity": strength(still ? 0.45 : 0.35) } },
+      { id: "stop", type: "circle", source: "stops", minzoom: 0, filter: ["!=", ["get", "kind"], "named"], paint: { "circle-color": ["case", ["==", ["get", "kind"], "end"], halo, way], "circle-radius": ["case", ["!=", ["get", "name"], ""], 9, 5.5], "circle-stroke-width": 2, "circle-stroke-color": ["case", ["==", ["get", "kind"], "end"], way, halo] } },
+      { id: "stop-n", type: "symbol", source: "stops", filter: ["==", ["get", "kind"], "start"], layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 12, "text-allow-overlap": true }, paint: { "text-color": halo } },
+      { id: "named", type: "circle", source: "stops", minzoom: 9, filter: ["==", ["get", "kind"], "named"], paint: { "circle-color": halo, "circle-radius": 3.5, "circle-stroke-width": 2, "circle-stroke-color": way } },
+      { id: "named-name", type: "symbol", source: "stops", minzoom: 9, filter: ["==", ["get", "kind"], "named"], layout: { ...label, "text-field": ["get", "name"], "text-offset": [0, 0.6] }, paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.6 } },
       { id: "box", type: "line", source: "boxes", paint: { "line-color": main, "line-width": ["case", ["==", ["get", "now"], 1], 3, 1.5], "line-opacity": ["case", ["==", ["get", "now"], 1], 1, 0.7] } },
       { id: "land", type: "circle", source: "lands", layout: { "circle-sort-key": ["get", "r"] }, paint: { "circle-color": main, "circle-radius": ["get", "r"], "circle-stroke-width": 2, "circle-stroke-color": halo } },
       { id: "land-n", type: "symbol", source: "lands", layout: { "text-field": ["to-string", ["get", "n"]], "text-font": FONT, "text-size": 13, "text-allow-overlap": true }, paint: { "text-color": halo } },
@@ -220,6 +243,11 @@ export default function MapView(props: Props) {
     if (pins?.at && (pins.placing || pins.close || !pins.results.length)) return void m.easeTo({ center: pins.at, zoom: Math.max(m.getZoom(), 14), padding: PAD, ...opts });
     // The same name exists on every continent: what is near the best match counts, and not the whole globe.
     if (pins?.results.length) return void m.fitBounds(pins.results.filter((r) => distance(r.at, pins.results[0].at) < 1500).reduce((x, r) => x.extend(r.at), new maplibregl.LngLatBounds(pins.results[0].at, pins.results[0].at)), { padding: PAD, maxZoom: 15, ...opts });
+    if (latest.current.route) {
+      // The map adds the room that its last move left, so that is taken off again: on a phone a route needs all there is. The buttons are on the right.
+      const held = m.getPadding(), room = (side: keyof typeof PAD, n: number) => Math.max(0, n - (held[side] ?? 0));
+      return void m.fitBounds(latest.current.route.box, { padding: { top: room("top", 36), bottom: room("bottom", 36), left: room("left", 36), right: room("right", 72) }, maxZoom: 15, ...opts });
+    }
     if (at) return void m.easeTo({ center: at, zoom: Math.max(m.getZoom(), chosen && lib.holds(chosen) ? 8 : 12.5), padding: PAD, ...opts });
     // A few countries are shown whole; many, or those around the world, as the globe.
     const frames = borders()?.frames, { countries } = latest.current, whole = (countries ?? []).flatMap((c) => (frames?.[c] ? [frames[c]] : [])), side = (i: number, most: (...n: number[]) => number) => most(...whole.map((b) => b[i])); waits.current = !!countries && !frames;
@@ -343,10 +371,10 @@ export default function MapView(props: Props) {
 
   const update = () => {
     const m = map.current; if (!m?.getSource("places")) return;
-    (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands()); (m.getSource("me") as maplibregl.GeoJSONSource).setData(mine()); (m.getSource("results") as maplibregl.GeoJSONSource).setData(results()); (m.getSource("boxes") as maplibregl.GeoJSONSource).setData(boxes());
+    (m.getSource("places") as maplibregl.GeoJSONSource).setData(points()); (m.getSource("lands") as maplibregl.GeoJSONSource).setData(lands()); (m.getSource("me") as maplibregl.GeoJSONSource).setData(mine()); (m.getSource("results") as maplibregl.GeoJSONSource).setData(results()); (m.getSource("boxes") as maplibregl.GeoJSONSource).setData(boxes()); (m.getSource("ways") as maplibregl.GeoJSONSource).setData(ways()); (m.getSource("stops") as maplibregl.GeoJSONSource).setData(stops());
     m.setLayerZoomRange("one-name", latest.current.names ? 0 : 12, 24);
   };
-  useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("styledata", update); }, [lib, places, spots, selected, names, me, pins?.results]);
+  useEffect(() => { const m = map.current; if (!m) return; if (m.getSource("places")) update(); else m.once("styledata", update); }, [lib, places, spots, selected, names, me, pins?.results, route]);
   useEffect(highlight, [lib, area, countries, tint, !pins, !chosenBox]);
   useEffect(drawPin, [pins?.at?.[0], pins?.at?.[1]]);
   useEffect(drawBox, [chosenBox?.join(), kept]);
@@ -357,6 +385,8 @@ export default function MapView(props: Props) {
   const asked = useRef(storedOnly); useEffect(() => { if (asked.current === storedOnly) return; asked.current = storedOnly; void refetch.current?.(); }, [storedOnly]);
   // Not only when the map is idle: new places make it load again, and it would then stay where it was.
   useEffect(() => { const same = stays.current === pageOf(latest.current); stays.current = undefined; if (!same) show(true); }, [frame, selected]);
+  // Another variant or stage was chosen. A route that only now has been read moves the map unless somebody has moved it.
+  const drawnRoute = useRef(route?.key); useEffect(() => { const was = drawnRoute.current; drawnRoute.current = route?.key; if (route && was !== route.key && (was || !byHand.current)) show(true); }, [route?.key]);
   // Picking without a pin yet: it starts in the middle, once the map stands still.
   useEffect(() => {
     const m = map.current; if (!m || !pins?.placing || pins.at) return; const drop = () => { const { pins, onPin } = latest.current; if (pins?.placing && !pins.at) onPin?.(round(m.getCenter())); };

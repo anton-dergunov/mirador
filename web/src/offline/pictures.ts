@@ -16,17 +16,18 @@ export async function pictureBytes() { const all = await (await caches.open(CACH
 
 function readSizes() { try { return new Map(Object.entries(JSON.parse(localStorage.getItem(SIZES) ?? "{}") as Record<string, Size>)); } catch { return new Map<string, Size>(); } }
 const keepSizes = (sizes: Map<string, Size>) => { try { localStorage.setItem(SIZES, JSON.stringify(Object.fromEntries(sizes))); } catch { /* they are asked for again */ } };
-const reachable = () => ["idle", "syncing"].includes(engine.getStatus().state);
+export const reachable = () => ["idle", "syncing"].includes(engine.getStatus().state);
 export const album = new Album({ db: replica.db, shelf, server: engine.server, token: () => replica.meta.token, reachable, sizes: readSizes(), keepSizes,
   wanted: () => new Set(replica.data().pictures.filter((x) => !x.deleted).map((x) => x.file)) });
 export const useAlbum = () => useSyncExternalStore(album.subscribe, album.getState);
 
-/** Once at the start, and whenever there may be something to do. */
-export function startPictures() {
-  const on = () => { if (document.visibilityState === "visible") void album.goOn().then((all) => { if (all) void caches.delete(BEFORE); /* what earlier versions kept: the originals that were seen */ }); };
+export const startPictures = () => keepUp(album, "pictures", () => void caches.delete(BEFORE)); /* what earlier versions kept: the originals that were seen */
+/** Lets an album go on once at the start, and whenever there may be something to do. */
+export function keepUp(album: Album, collection: "pictures" | "routes", complete = () => {}) {
+  const on = () => { if (document.visibilityState === "visible") void album.goOn().then((all) => { if (all) complete(); }); };
   void album.load().then(on); addEventListener("online", on); document.addEventListener("visibilitychange", on);
-  let last = replica.data().pictures, reached = reachable(), soon: ReturnType<typeof setTimeout> | undefined;
+  let last: { id: string }[] = replica.data()[collection], reached = reachable(), soon: ReturnType<typeof setTimeout> | undefined;
   const later = () => { clearTimeout(soon); soon = setTimeout(on, 400); };
-  replica.subscribe(() => { const now = replica.data().pictures; if (now.length !== last.length || now.some((x, i) => x !== last[i])) later(); last = now; });
+  replica.subscribe(() => { const now: { id: string }[] = replica.data()[collection]; if (now.length !== last.length || now.some((x, i) => x !== last[i])) later(); last = now; });
   engine.subscribe(() => { const before = reached; reached = reachable(); if (reached && !before) later(); });
 }

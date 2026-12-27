@@ -1,10 +1,12 @@
 // Opens every screen on every size of device and puts the pictures on sheets, to be looked at. Fails on page errors, sideways scrolling and small targets.
 //   npm run look [phone,light]      only some devices or themes      BROWSER=webkit      SHOTS=folder
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import * as playwright from "playwright";
 import { SCHEMA_VERSION } from "../src/model.gen.ts";
 import { TestServer } from "../test/python.ts";
 import { ask, check, deadline, fill, launch, mapService, sample, shots } from "./common.mjs";
+import { routeFiles } from "./route-files.mjs";
 
 const devices = { ipad: [1180, 820], upright: [744, 1133], phone: [390, 844], boox: [930, 1240] }, themes = ["light", "dark", "contrast"], only = process.argv[2]?.split(",") ?? [], wanted = (list) => { const some = list.filter((x) => only.includes(x)); return some.length ? some : list; };
 deadline(75, () => "looking");
@@ -18,6 +20,10 @@ const reply = await call("/api/sync", phone, { schemaVersion: SCHEMA_VERSION, da
   change(2, "Lower Lakes: deleted", { op: "delete", collection: "places", id: lakes, seen: 0 }),
   change(3, "Harbour Castle: area", { op: "update", collection: "places", id: castle, fields: { parentId: { old: "elsewhere000000", new: lakes } } }),
 ] });
+{ // The route files, and the routes made of them.
+  const { days, whole } = routeFiles, token = phone, put = async (f) => { const c = createHash("sha256").update(f.buffer).digest("hex"); const r = await fetch(`${server.url}/api/files/${c}`, { method: "PUT", headers: { Authorization: `Bearer ${token}` }, body: f.buffer }); if (!r.ok) throw new Error(await r.text()); return c; }, [one, two, all] = await Promise.all([...days, whole].map(put)), placeId = id("Hill Farm");
+  await call("/api/changes", token, { ops: [{ op: "create", collection: "routes", fields: { placeId, position: 1, name: "Two days", note: "With a night in the hut, which has to be booked.", source: "https://trails.example/tarn", parts: [{ file: one, name: "To the hut above the lake", distanceKm: 15.2, ascentM: 710 }, { file: two, name: "Over the pass", distanceKm: 17.4, ascentM: 690 }, { file: all, name: "The west side", distanceKm: 28.1, ascentM: 700, detour: true }] } }, { op: "create", collection: "routes", fields: { placeId, position: 2, name: "In one go, for runners", parts: [{ file: all, distanceKm: 28.1, ascentM: 700 }] } }], message: "Routes" });
+}
 const questions = Object.fromEntries(reply.records.conflicts.map((q) => [q.kind === "delete" ? "delete" : q.field, q.id]));
 check("three questions", Object.keys(questions).sort().join() === "delete,note,parentId", JSON.stringify(reply.results.map((r) => r.status)));
 
@@ -58,6 +64,8 @@ async function look(name, theme, code) {
     const go = (h) => page.evaluate((x) => (location.hash = x), h), results = page.locator(".found-list li button"), shown = async (n) => { await n.waitFor(); await page.waitForTimeout(400); };
     await go(`#/add/area/${id("Norland")}`); await page.getByLabel("Find a place to add").fill("castle"); await shown(results.nth(2)); await shot(theme, "found"); await results.first().click(); await shot(theme, "the card"); await go(`#/add/area/${id("Norland")}/at/60.13,5.21`); await shown(results.first()); await shot(theme, "at a spot");
     await go(`#/place/${id("Quay Theatre")}`); await page.getByRole("heading", { level: 1, name: "Quay Theatre" }).waitFor(); await shot(theme, "no location yet"); await tap("Edit"); await tap("Location"); await shown(results.first()); await results.first().click(); await bring(".field"); await shot(theme, "a location"); await tap("Pick on the map"); await shown(page.locator(".the-pin")); await shot(theme, "picking"); await page.locator(".map-bar").getByRole("button", { name: "Cancel" }).click(); await page.locator(".field").getByRole("button", { name: "Cancel" }).click(); await tap("Done");
+    // A route with two variants, one of them in stages with a detour.
+    await go(`#/place/${id("Hill Farm")}`); await page.locator(".stages button").first().waitFor(); await bring(".route"); await page.waitForTimeout(500); await shot(theme, "a route"); await page.locator(".stages button").nth(1).click(); await page.waitForTimeout(500); await shot(theme, "one stage"); await tap("Send or save the route"); await shot(theme, "sending a route"); await tap("Close"); await tap("Edit"); await tap("Edit route"); await bring(".field"); await shot(theme, "editing a route"); await tap("Cancel"); await tap("Done");
     await go("#/settings"); await page.getByText("On the server, for other devices").waitFor(); await bring("h3:has-text('Maps on this device'), h2:has-text('Maps on this device')"); await shot(theme, "stored maps");
     await go(screens.grouped); await page.getByRole("heading", { level: 1, name: "Capital & Nearby" }).waitFor(); await tap("Keep a part of the map on this device"); await page.getByText("113 MB, and once 121 MB").waitFor(); await page.waitForTimeout(800); await shot(theme, "keeping a part of the map");
     const bar = await page.locator(".keeping").boundingBox(); const controls = await Promise.all((await page.locator(".maplibregl-ctrl-top-right button").all()).map((b) => b.boundingBox())); for (const c of await page.locator(".corner").all()) { const b = await c.boundingBox(); if (b.y < 0 || b.x < 0 || b.x + b.width > width || b.y + b.height > bar.y || controls.some((k) => k && k.x < b.x + b.width && b.x < k.x + k.width && k.y < b.y + b.height && b.y < k.y + k.height)) bad.push(`${name}: a corner of the box is out of reach`); } await tap("Cancel");

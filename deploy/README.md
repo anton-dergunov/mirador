@@ -43,7 +43,7 @@ The first command that needs the API signs this computer in by itself: it asks t
 |---|---|---|
 | `ROOT/data/mirador.db` | the database | snapshots, Git |
 | `ROOT/data/google-calls.json` | how many calls were made to Google in each month. Don't delete it: the count would start again | no |
-| `ROOT/files/` | pictures and GPX files, by checksum | Git |
+| `ROOT/files/` | pictures and route files, by checksum | Git |
 | `ROOT/maps/` | the map areas that were cut for the devices | no, they can be cut again |
 | `ROOT/snapshots/` | copies of the database | only on this server |
 | `ROOT/backup/` | the Git backup's working copy | can always be fetched again |
@@ -70,7 +70,7 @@ git clone <backup repository> /tmp/mirador-backup
 MIRADOR_TARGET=local MIRADOR_ROOT=/tmp/restored bin/mirador restore --git /tmp/mirador-backup
 ```
 
-This builds a new database from the record files, with a new dataset id, and copies the pictures and GPX files. The history of changes isn't in it: `git log` on a record's file holds it. Then copy `/tmp/restored/data/mirador.db` and `/tmp/restored/files/` into `ROOT/data/` and `ROOT/files/` on the server, with the container stopped (`ssh server sudo -n deploy-mirador down`), and deploy.
+This builds a new database from the record files, with a new dataset id, and copies the pictures and route files. The history of changes isn't in it: `git log` on a record's file holds it. Then copy `/tmp/restored/data/mirador.db` and `/tmp/restored/files/` into `ROOT/data/` and `ROOT/files/` on the server, with the container stopped (`ssh server sudo -n deploy-mirador down`), and deploy.
 
 **Undoing a mistake is not a restore.** A deleted place, a wrong edit or a bad import is undone with `bin/mirador undo CHANGE` (`bin/mirador changes` lists them). Records are never erased, so nothing is lost and no device needs to ask.
 

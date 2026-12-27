@@ -58,7 +58,7 @@ export function AlsoInField({ lib, place, close }: FieldProps) {
 type Kind = NonNullable<Link["kind"]>;
 export const asAddress = (s: string) => { const text = s.trim(), url = /^https?:\/\//i.test(text) ? text.replace(/^https?/i, (x) => x.toLowerCase()) : `https://${text}`; try { return new URL(url).hostname.includes(".") && !/\s/.test(text) ? url : undefined; } catch { return undefined; } };
 /** Moves something within its list, one step at a time. `peers` are those of the list that stand together with it. */
-function Order({ collection, list, peers = list, id, message }: { collection: Name; list: { id: string; position?: number }[]; peers?: { id: string }[]; id: string; message: string }) {
+export function Order({ collection, list, peers = list, id, message }: { collection: Name; list: { id: string; position?: number }[]; peers?: { id: string }[]; id: string; message: string }) {
   const at = peers.findIndex((x) => x.id === id), where = (x: string) => list.findIndex((y) => y.id === x), move = (by: number) => void replica.commit(message, moveOps(collection, list, id, where(peers[at + by].id) - where(id)));
   return peers.length > 1 ? <><button type="button" className="round small" aria-label="Move up" disabled={at <= 0} onClick={() => move(-1)}><ArrowUp size={17} /></button><button type="button" className="round small" aria-label="Move down" disabled={at === peers.length - 1} onClick={() => move(1)}><ArrowDown size={17} /></button></> : null;
 }

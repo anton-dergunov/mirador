@@ -15,8 +15,9 @@ import { say } from "./toast";
 /** What comes along with the overview from the map service itself: styles, icons and relief. */
 export const BASICS = 9e6;
 export interface Keeping { name: string; box: Box }
-/** The box to start with: around the open area's places, or in what is in view once the map was moved by hand. */
-export function startKeeping(lib: Library, area: Place | undefined, moved: boolean, view: Bounds): Keeping {
+/** The box to start with: around the route of the open place, or the open area's places, or in what is in view once the map was moved by hand. */
+export function startKeeping(lib: Library, area: Place | undefined, moved: boolean, view: Bounds, route?: { name: string; box: Bounds }): Keeping {
+  if (route && !moved) return { name: route.name, box: boxAround([[route.box[0], route.box[1]], [route.box[2], route.box[3]]])! };
   const own = area && !moved ? boxAround([area, ...lib.below(area.id)].flatMap((p) => { const at = lib.at(p); return at ? [at] : []; })) : undefined; if (own) return { name: area!.name, box: own };
   const box = boxWithin(view), near = lib.nearTo([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], {})[0]; return { name: near && near.km < 50 ? `Around ${near.place.name}` : "A part of the map", box };
 }

@@ -14,6 +14,8 @@ interface Parts {
   /** The files that records name, the ones that still wait included. */
   wanted: () => Set<string>;
   sizes?: Map<string, Size>; keepSizes?: (sizes: Map<string, Size>) => void;
+  /** For files that are only fetched: nothing is added here, and they have no size. It says how to get one. */
+  fetched?: (token: string, checksum: string) => Promise<Response>;
 }
 const AT_ONCE = 4, DAY = 86_400_000;
 
@@ -34,7 +36,7 @@ export class Album {
   /** What is on the device. Called by itself before anything else. */
   load = () => (this.ready ??= (async () => {
     // First what only this device has: until that is known, nobody can say where a picture is.
-    try { for (const c of await this.p.db.waitingFiles()) { const f = await this.p.db.waitingFile(c); if (f) this.show(f); } } finally { this.known = true; this.tell(); }
+    try { for (const c of this.p.fetched ? [] : await this.p.db.waitingFiles()) { const f = await this.p.db.waitingFile(c); if (f) this.show(f); } } finally { this.known = true; this.tell(); }
     this.held = new Set(await this.p.shelf.names().catch(() => [])); this.tell();
   })());
   /** Whether it is known what still waits here. */
@@ -81,11 +83,11 @@ export class Album {
     }
 
     const wanted = this.p.wanted(), missing = [...wanted].filter((c) => !this.held.has(c) && !this.waiting.has(c));
-    if ([...wanted].some((c) => !this.sizes.has(c))) { for (const [c, s] of Object.entries(await server.pictureSizes(token))) this.sizes.set(c, s); this.p.keepSizes?.(this.sizes); }
+    if (!this.p.fetched && [...wanted].some((c) => !this.sizes.has(c))) { for (const [c, s] of Object.entries(await server.pictureSizes(token))) this.sizes.set(c, s); this.p.keepSizes?.(this.sizes); }
     this.tell(); let absent = 0, failed: unknown;
     await Promise.all(Array.from({ length: AT_ONCE }, async () => {
       for (let c; !failed && (c = missing.shift()); ) {
-        try { await shelf.put(c, await server.viewPicture(token, c)); this.held.add(c); if (this.held.size % 10 === 0) this.tell(); }
+        try { await shelf.put(c, await (this.p.fetched ?? server.viewPicture)(token, c)); this.held.add(c); if (this.held.size % 10 === 0) this.tell(); }
         catch (e) { if (e instanceof ServerError && e.status === 404) absent++; /* another device has yet to send it */ else failed = e; }
       }
     }));

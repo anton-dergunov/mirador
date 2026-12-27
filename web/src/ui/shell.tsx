@@ -29,6 +29,7 @@ import { PlacePage } from "./place";
 import { looksAt, movePin, spotOf, stopPlacing, usePicked, usePlacing, type At } from "./picking";
 import { Add, InViewPage, PlacesPage, ProgrammesPage, RejectedPage, TripsPage, type Found } from "./places";
 import { QuestionPage } from "./question";
+import { useShownRoute, useWholeBox } from "./route";
 import { SettingsPage } from "./settings";
 import { SignIn } from "./signin";
 import { Toast } from "./toast";
@@ -97,6 +98,8 @@ export function Shell() {
   const moved = (b?: Bounds) => { setInView(b); if (!b) setOnly(false); };
   const following = only && inView && !place && !spots ? inView : undefined;
 
+  const route = useShownRoute(lib, browsing ? place : undefined), wholeRoute = useWholeBox(route);
+
   // Editing ends with the page.
   const edited = useEdited(), fields = useFields(), target = place ?? area, [moving, setMoving] = useState(false);
   useEffect(() => { if (edited && target?.id !== edited) edit(undefined); setMoving(false); }, [target?.id]);
@@ -147,13 +150,13 @@ export function Shell() {
         {target && view === "home" && <span className="steps"><button className="round" aria-label="Move to another area" title="Move to another area" onClick={() => setMoving(true)}><FolderInput size={20} /></button><Add area={area} place={place} /></span>}</div>}
       {moving && target && <MoveSheet lib={all} place={target} close={() => setMoving(false)} />}
       <Scroll keep={keep} reveal={!leaf && before.current} key={leaf || !browsing ? key : "list"}>{page}</Scroll></main>
-    {withMap && <aside className="map-side" aria-label="Map"><Guard><Suspense fallback={<div className="map" />}><MapView lib={lib} places={spots ? nothing : onMap} spots={spots} area={tab === "places" && !near ? area : undefined} countries={countries} tint={prefs.tint} selected={place?.id} names={onMap.length < 25} look={look} size={`${way} ${split}`} box={keeping?.box} kept={kept} onBox={(box) => setKeeping((k) => k && { ...k, box })} onKeep={(view) => setKeeping(startKeeping(lib, place ? undefined : area, !!inView, view))} frame={keeping ? `keeping|${frame}` : picked ? `${frame}|${looksAt(picked).frame}|${!!placing}` : frame} onSelect={select} pins={pins}
+    {withMap && <aside className="map-side" aria-label="Map"><Guard><Suspense fallback={<div className="map" />}><MapView lib={lib} places={spots ? nothing : onMap} spots={spots} area={tab === "places" && !near ? area : undefined} countries={countries} tint={prefs.tint} selected={place?.id} names={onMap.length < 25} look={look} size={`${way} ${split}`} box={keeping?.box} kept={kept} onBox={(box) => setKeeping((k) => k && { ...k, box })} onKeep={(view) => setKeeping(startKeeping(lib, place ? undefined : area, !!inView, view, place && wholeRoute && { name: place.name, box: wholeRoute }))} frame={keeping ? `keeping|${frame}` : picked ? `${frame}|${looksAt(picked).frame}|${!!placing}` : frame} onSelect={select} pins={pins} route={route}
       onPin={(at) => (placing ? movePin(at) : picked ? picked.set(at) : browsing && tab === "places" && setSpot(at))} onMiss={() => setSpot(undefined)}
       service={usable(prefs.service, online.key)} mapKey={online.key} northUp={prefs.northUp} storedOnly={prefs.storedOnly} me={near && !centre ? position?.at : undefined} onMoved={moved} /></Suspense></Guard>
       {inView && !keeping && !spots && !place && !picked && !offered && tab === "places" && <button className="on-map" aria-pressed={only} onClick={() => setOnly(!only)}>{only ? "Show all" : "Only what is on the map"}</button>}
       {keeping ? <KeepBar keeping={keeping} change={setKeeping} close={() => setKeeping(undefined)} /> : placing ? <div className="map-bar"><p>Tap the spot, or drag the pin.</p><button className="btn main" disabled={!placing.at} onClick={() => { picked?.set(placing.at!); stopPlacing(); }}>Use this spot</button><button className="btn" onClick={stopPlacing}>Cancel</button></div>
         : offered ? <div className="map-bar"><button className="btn main" onClick={() => go({ view: "add", area: area?.id, at: spotOf(offered) })}><Plus size={18} />Add a place here</button><button className="round" aria-label="Take the pin away" title="Take the pin away" onClick={() => setSpot(undefined)}><X size={20} /></button></div>
-        : unplaced && <div className="no-spot"><span>{unplaced.name} has no location yet</span><button className="btn" onClick={() => openPart(unplaced.id, unplaced.locations?.length ? "location:0" : "new:location")}>Set the location</button></div>}<Divider key={way} way={way} /></aside>}
+        : unplaced && !route && <div className="no-spot"><span>{unplaced.name} has no location yet</span><button className="btn" onClick={() => openPart(unplaced.id, unplaced.locations?.length ? "location:0" : "new:location")}>Set the location</button></div>}<Divider key={way} way={way} /></aside>}
     <Toast />
   </div>;
 }

@@ -44,7 +44,7 @@ export const inTurn = (list: Node[]): Place[] => [...new Set(list.flatMap((n) =>
 
 const factsLine = (lib: Library, p: Place) => {
   const s = lib.season(p);
-  return [duration(p.duration), p.distanceKm && km(p.distanceKm), p.ascentM && `${p.ascentM} m up`, s?.months?.length && monthSpan(s.months), p.locations?.[0]?.label].filter(Boolean).join(" · ");
+  return [duration(p.duration), lib.long(p) && km(lib.long(p)!), p.ascentM && `${p.ascentM} m up`, s?.months?.length && monthSpan(s.months), p.locations?.[0]?.label].filter(Boolean).join(" · ");
 };
 /** What it is in a few words, or at least its kind, unless the heading above says that already. */
 const secondLine = (lib: Library, p: Place, under?: Category) => { const kind = lib.category(p); return unformatted(p.summary ?? p.note ?? (p.state === "proposed" ? p.stateReason : "") ?? "") || factsLine(lib, p) || (kind === under ? "" : (kind?.name ?? "")); };

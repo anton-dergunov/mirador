@@ -1,7 +1,9 @@
-"""Pictures, stored by their checksum: the same picture is stored once, and never changes (docs/architecture.md).
+"""Pictures and route files, stored by their checksum: the same file is stored once, and never changes
+(docs/architecture.md).
 
 The bytes are kept exactly as they came. Pillow says what kind of picture it is, and how large as one sees it. Devices get
-the picture itself when it is small, and otherwise a copy that is made once (`view`).
+the picture itself when it is small, and otherwise a copy that is made once (`view`). Of a route file they get the light
+copy (`light`), which routes.py makes.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from . import routes
 from .db import new_id, now
 
 CHECKSUM = re.compile(r"^[0-9a-f]{64}$")
@@ -59,6 +62,21 @@ def shrink(data: bytes | Path, longest: int = VIEW, quality: int = 80) -> bytes:
             raise FileError("this isn't a picture that can be read") from e
 
 
+def is_route(about: dict) -> bool:
+    return about["type"] in routes.TYPES.values()
+
+
+def light(directory: Path, checksum: str) -> Path:
+    """The light copy of a stored route file (D98). It is made with the upload, and again if its form has changed since."""
+    target = directory / "view" / f"{checksum}.route{routes.LIGHT}.json"
+    if not target.is_file():
+        try:
+            _write(target, routes.packed((directory / checksum).read_bytes())[1])
+        except routes.RouteError as e:
+            raise FileError(str(e)) from e
+    return target
+
+
 def view(directory: Path, about: dict) -> tuple[Path, str]:
     """What a device shows and keeps: the file and its type. The copy is made when it is first asked for."""
     original = directory / about["checksum"]
@@ -85,26 +103,35 @@ def _write(target: Path, data: bytes) -> None:
 
 
 def store(conn: sqlite3.Connection, directory: Path, checksum: str, data: bytes) -> dict:
-    """Store a picture under its checksum. Storing it again changes nothing."""
+    """Store a picture or a route file under its checksum. Storing it again changes nothing."""
     if hashlib.sha256(data).hexdigest() != checksum:
         raise FileError("the checksum isn't that of the file: it was changed or cut off on the way")
-    try:
-        with Image.open(io.BytesIO(data)) as im:
-            kind, (width, height) = TYPES.get(im.format or ""), measured(im)
-    except NOT_A_PICTURE:
-        kind = None
-    if kind is None:
-        raise FileError("only JPEG, PNG, WebP, AVIF and GIF pictures are stored")
+    kind = width = height = small = None
+    if routes.looks_like_one(data):
+        try:
+            kind, small = routes.packed(data)
+        except routes.RouteError as e:
+            raise FileError(str(e)) from e
+    else:
+        try:
+            with Image.open(io.BytesIO(data)) as im:
+                kind, (width, height) = TYPES.get(im.format or ""), measured(im)
+        except NOT_A_PICTURE:
+            pass
+        if kind is None:
+            raise FileError("this is neither a route (GPX, KML, KMZ) nor a picture (JPEG, PNG, WebP, AVIF, GIF)")
     target = directory / checksum
     if not target.is_file():
         _write(target, data)
+    if small:
+        _write(directory / "view" / f"{checksum}.route{routes.LIGHT}.json", small)
     conn.execute("INSERT OR IGNORE INTO files (checksum, type, size, width, height, added) VALUES (?, ?, ?, ?, ?, ?)",
                  (checksum, kind, len(data), width, height, now()))
     return about(conn, directory, checksum)
 
 
 def about(conn: sqlite3.Connection, directory: Path, checksum: str) -> dict | None:
-    """What is known about a stored picture; None if it isn't here."""
+    """What is known about a stored file; None if it isn't here. A route file has no width and height."""
     path = directory / checksum
     if not CHECKSUM.match(checksum) or not path.is_file():
         return None
@@ -113,11 +140,16 @@ def about(conn: sqlite3.Connection, directory: Path, checksum: str) -> dict | No
         return dict(row)
     # The file is here and the database doesn't know it: an older database was restored.
     try:
+        with path.open("rb") as f:
+            start = f.read(64)
+        if routes.looks_like_one(start):
+            kind, _ = routes.packed(path.read_bytes())
+            return {"checksum": checksum, "type": kind, "size": path.stat().st_size, "width": None, "height": None}
         with Image.open(path) as im:
             width, height = measured(im)
             return {"checksum": checksum, "type": TYPES[im.format or ""], "size": path.stat().st_size,
                     "width": width, "height": height}
-    except (KeyError, *NOT_A_PICTURE):
+    except (KeyError, routes.RouteError, *NOT_A_PICTURE):
         return None
 
 
@@ -129,4 +161,4 @@ def sizes(conn: sqlite3.Connection, directory: Path) -> dict[str, list[int]]:
     """Width and height of every stored picture, so that a page can leave room for one before it is there."""
     known = {r["checksum"]: r for r in conn.execute("SELECT checksum, width, height FROM files")}
     found = {c: known.get(c) or about(conn, directory, c) for c in held(directory)}
-    return {c: [r["width"], r["height"]] for c, r in found.items() if r}
+    return {c: [r["width"], r["height"]] for c, r in found.items() if r and r["width"]}

@@ -1,7 +1,7 @@
 // Values, devices and records in words, for the question and the lists of changes.
-import { date, duration, monthSpan } from "../core/format";
+import { date, duration, km, monthSpan } from "../core/format";
 import type { Library } from "../core/library";
-import type { Conflict, Fact, Location, Place, Season } from "../model.gen";
+import type { Conflict, Fact, Location, Place, RoutePart, Season } from "../model.gen";
 import type { Rec } from "../sync/types";
 
 export const by = (author: string | null | undefined, me?: string) => {
@@ -24,6 +24,7 @@ export function recordName(lib: Library, collection: string, id: string): string
   const r = lib.record(collection, id) as (Rec & { name?: string; title?: string; text?: string; url?: string; key?: string; placeId?: string }) | undefined;
   const place = r?.placeId ? lib.places.get(r.placeId)?.name : undefined;
   if (collection === "visits") return place ? `Visit to ${place}` : "A visit";
+  if (collection === "routes") return [place, r?.name ?? "route"].filter(Boolean).join(", ");
   return r?.name ?? r?.title ?? r?.text ?? r?.key ?? place ?? r?.url ?? "Something";
 }
 const place = (l: Location) => [l.label, l.address, l.lat != null && `${l.lat}, ${l.lon}`].filter(Boolean).join(", ");
@@ -38,6 +39,7 @@ export function inWords(lib: Library, q: Pick<Conflict, "collection" | "field">,
   if (f === "date") return date(String(value));
   if (f === "duration") return duration(value as Place["duration"]);
   if (f === "season") { const s = value as Season; return [monthSpan(s.months), s.text].filter(Boolean).join(": "); }
+  if (f === "parts") return (value as RoutePart[]).map((p, i) => `${i + 1}. ${[p.name, p.distanceKm != null && km(p.distanceKm), p.detour && "a detour"].filter(Boolean).join(", ")}`).join("\n");
   if (f === "locations") return (value as Location[]).map(place).join("\n");
   if (f.startsWith("facts.")) { const x = value as Fact; return [x.text, x.source].filter(Boolean).join("\n"); }
   if (typeof value === "boolean") return value ? "Yes" : "No";

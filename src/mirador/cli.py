@@ -11,7 +11,9 @@
                                                value: text, JSON (5, [..], {..}, null) or @file
   mirador delete PATH|ID [--children up]
   mirador apply FILE|-                         a plan file (docs/agent-places.md), or a JSON list of operations
-  mirador upload FILE...                       pictures; prints the checksum that a record names as its file
+  mirador upload FILE...                       pictures and route files; prints the checksum that a record names
+  mirador route PATH|ID FILE... [--name NAME] [--as stages|variants]
+                                               gives a place its route from GPX, KML or KMZ files
   mirador import FILE [--dry-run]              everything a source has, again and again (docs/architecture.md)
   mirador undo CHANGE                          a change's id or revision number
   mirador history PATH|ID | changes [-n N]
@@ -568,8 +570,10 @@ def cmd_show(cfg, a):
     for coll, label in (("visits", "visit"), ("links", "link"), ("pages", "page"), ("pictures", "picture"),
                         ("routes", "route")):
         mine = [r for r in ix.records.get(coll, []) if r.get("placeId") == p["id"] and not r.get("deleted")]
-        for r in mine:
+        for r in sorted(mine, key=lambda r: r.get("position") or 0):
             desc = r.get("date") or r.get("url") or r.get("title") or r.get("name") or r.get("file") or ""
+            if coll == "routes":
+                desc = f"{desc or 'without a name'}, {len(r['parts'])} line{'s' * (len(r['parts']) > 1)}"
             print(f"  {label}: {desc}  {r['id']}" + (f"  ({r['note']})" if r.get("note") else ""))
     for c in ix.children.get(p["id"], []):
         print(f"  inside: {ix.line(c)}")
@@ -669,6 +673,47 @@ def cmd_upload(cfg, a):
     api = Api(cfg)
     for f in a.files:
         print(f"{_upload(api, Path(f).expanduser())}  {f}")
+
+
+def cmd_route(cfg, a):
+    """The files are read here, so that a dry run sends nothing. Files that follow each other become stages."""
+    from . import routes
+
+    api, read = Api(cfg), []
+    for f in (Path(x).expanduser() for x in a.files):
+        data = f.read_bytes()
+        try:
+            read.append((hashlib.sha256(data).hexdigest(), f.name, json.loads(routes.packed(data)[1]), f))
+        except routes.RouteError as e:
+            raise Fail(f"{f.name}: {e}") from None
+    found = routes.arrange([r[:3] for r in read], a.how)
+    ix = Index(api)
+    p = ix.find(a.ref)
+    if a.name and len(found["variants"]) > 1:
+        raise Fail(f"--name is for one variant, and these files are {len(found['variants'])}. Add them one after another, "
+                   "or say --as stages")
+    there = [r for r in ix.records.get("routes", []) if r.get("placeId") == p["id"] and not r.get("deleted")]
+    at, ops = max([r.get("position") or 0 for r in there], default=0), []
+    for i, v in enumerate(found["variants"], 1):
+        name, stages = a.name or v["name"], [x for x in v["parts"] if not x.get("detour")]
+        fields = {"name": name, "source": v["source"], "parts": v["parts"], "placeId": p["id"], "position": at + i}
+        ops.append({"op": "create", "collection": "routes", "fields": {k: x for k, x in fields.items() if x is not None}})
+        print(f"{name or 'without a name'}: {sum(x['distanceKm'] for x in stages):.1f} km")
+        for x in v["parts"] if len(v["parts"]) > 1 else []:
+            print(f"  {x.get('name') or '(the main line)'}, {x['distanceKm']} km" + (", a detour" if x.get("detour") else ""))
+    if found["twice"]:
+        print(f"left out, the same line in another format: {', '.join(found['twice'])}")
+    if not any(x.get("lat") is not None for x in p.get("locations", [])):
+        lon, lat = found["variants"][0]["start"]
+        start = {"lat": lat, "lon": lon, "precision": "exact", "source": "start of the route"}
+        ops.append({"op": "update", "collection": "places", "id": p["id"],
+                    "fields": {"locations": [start, *p.get("locations", [])]}})
+    if not a.dry_run:
+        used, held = {x["file"] for v in found["variants"] for x in v["parts"]}, set(api.get("/api/files"))
+        for checksum, _, _, path in read:
+            if checksum in used - held:
+                _upload(api, path, checksum)
+    write(api, a, ops, message=f"{p['name']}: route", ix=ix)
 
 
 def cmd_import(cfg, a):
@@ -850,8 +895,13 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--children", choices=["up"], help="move what is inside one level up")
     p = writes(sub.add_parser("apply"))
     p.add_argument("file")
-    p = sub.add_parser("upload", help="store pictures")
+    p = sub.add_parser("upload", help="store pictures and route files")
     p.add_argument("files", nargs="+")
+    p = writes(sub.add_parser("route", help="give a place its route, from GPX, KML or KMZ files"))
+    p.add_argument("ref")
+    p.add_argument("files", nargs="+")
+    p.add_argument("--name", help="what this variant is called, such as: Five days, running")
+    p.add_argument("--as", dest="how", choices=["stages", "variants"], help="what several files are, if it is guessed wrong")
     p = sub.add_parser("import", help="bring in the records of a source, also when it has changed")
     p.add_argument("file")
     p.add_argument("--dry-run", action="store_true", help="show what would change, write nothing")

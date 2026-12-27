@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { Library } from "../src/core/library";
 import { SCHEMA_VERSION } from "../src/model.gen";
 import { Album, type Shelf } from "../src/offline/album";
-import { addPlace, choosePicture, keepSmall, noPicture } from "../src/sync/edits";
+import { addPlace, addRoutes, choosePicture, keepSmall, noPicture, removeRecord } from "../src/sync/edits";
 import { Db } from "../src/sync/db";
 import { Replica } from "../src/sync/replica";
 import type { Waiting } from "../src/sync/types";
@@ -57,7 +57,7 @@ describe("pictures", () => {
   test("one that the server refuses stays here, and holds up nothing", async () => {
     const a = await device("p4"), good = picture(192), bad: Waiting = { ...good, checksum: createHash("sha256").update("no picture").digest("hex"), data: new TextEncoder().encode("no picture").buffer as ArrayBuffer };
     const x = await addPlace(a.replica, { name: "Bad Mill" }), y = await addPlace(a.replica, { name: "Good Mill" }); await choosePicture(a.replica, lib(a), place(a, x), { file: bad.checksum }, bad); await choosePicture(a.replica, lib(a), place(a, y), { file: good.checksum }, good); await a.sync();
-    const { album } = albumOf(a); await album.goOn(); expect(await a.db.waitingFiles()).toEqual([bad.checksum]); expect(album.getState().refused[0]).toMatch(/only JPEG/); expect(album.local(bad.checksum)).toBeTruthy(); expect(album.has(good.checksum)).toBe(true);
+    const { album } = albumOf(a); await album.goOn(); expect(await a.db.waitingFiles()).toEqual([bad.checksum]); expect(album.getState().refused[0]).toMatch(/neither a route/); expect(album.local(bad.checksum)).toBeTruthy(); expect(album.has(good.checksum)).toBe(true);
   });
 
   test("another one takes its place, one Undo brings the first back, and what nobody names goes", async () => {
@@ -95,4 +95,14 @@ test("a device's storage from before pictures is opened, with what waits in it",
   await old.put("queue", { id: "waits", seq: 1, at: "2026-12-24T10:00:00Z", message: "Mill: note", ops: [{ op: "update", collection: "places", id: "mill", fields: { note: { old: null, new: "Mine" } } }] }); old.close();
   const db = new Db(name), r = new Replica(db); await r.load(); expect(await db.waitingFiles()).toEqual([]);
   expect(r.waiting().map((c) => c.id)).toEqual(["waits"]); expect(r.get("places", "mill")).toMatchObject({ name: "Mill", note: "Mine" }); expect(r.meta.cursor).toBe(3);
+});
+
+test("route files are only fetched: the light copy, on every device, and gone with the route", async () => {
+  const d = await device("r1"), token = d.replica.meta.token!, line = [0, 1, 2, 3].map((i) => `<trkpt lat="${60 + i / 100}" lon="5"><ele>${i * 100}</ele></trkpt>`).join(""), data = new TextEncoder().encode(`<gpx version="1.1" creator="invented"><trk><name>North</name><trkseg>${line}</trkseg></trk></gpx>`).buffer as ArrayBuffer, sum = createHash("sha256").update(new Uint8Array(data)).digest("hex");
+  await d.engine.server.sendFile(token, sum, data); const { variants } = await d.engine.server.arrange(token, [{ checksum: sum, name: "north.gpx" }]); expect(variants).toHaveLength(1);
+  const id = await addPlace(d.replica, { name: "North Way" }); await addRoutes(d.replica, id, variants); expect(place(d, id).locations?.[0]).toMatchObject({ lat: 60, lon: 5 }); await d.sync();
+  const shelf = new Memory(), album = new Album({ db: d.db, shelf, server: d.engine.server, token: () => token, reachable: () => true, wanted: () => new Set(d.replica.data().routes.filter((r) => !r.deleted).flatMap((r) => r.parts.map((p) => p.file))), fetched: (t, c) => d.engine.server.lightRoute(t, c, 1) });
+  expect(await album.goOn()).toBe(true); expect(album.getState()).toMatchObject({ held: 1, wanted: 1, sending: 0 }); expect(JSON.parse(new TextDecoder().decode(shelf.all.get(sum)!))).toMatchObject({ format: 1, kind: "gpx", lines: [{ name: "North", up: 300 }] });
+  await removeRecord(d.replica, "routes", d.replica.data().routes[0].id, "Gone");
+  expect(await album.goOn()).toBe(true); expect(shelf.all.size).toBe(0);
 });

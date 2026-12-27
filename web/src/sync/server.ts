@@ -3,10 +3,16 @@ import { SCHEMA_VERSION } from "../model.gen";
 import type { Sent } from "./replica";
 import type { Box } from "../offline/box";
 import type { Area, Listing, Sizes } from "../offline/keeper";
+import type { Route } from "../model.gen";
 import type { Grouped, Reply, Restored } from "./types";
 
 /** The size of a picture that devices show and keep, and the picture itself. */
 export const viewPath = (checksum: string) => `/api/files/${checksum}/view`, fullPath = (checksum: string) => `/api/files/${checksum}`;
+/** The light copy of a route file. Its form is in the address, because an answer is kept for good. */
+export const routePath = (checksum: string, form: number) => `/api/files/${checksum}/route?form=${form}`;
+/** What some route files are together, as the server proposes it: `arrange` in routes.py. */
+export interface Variant { name: string | null; source: string | null; parts: Route["parts"]; start: [lon: number, lat: number] }
+export interface Arranged { variants: Variant[]; twice: string[] }
 
 /** The server answered, but not with what was asked for. No answer at all is any other error. */
 export class ServerError extends Error {
@@ -71,6 +77,11 @@ export class Server {
   pictureSizes = (token: string) => this.ask<Record<string, [number, number]>>("/api/files?sizes=1", 30_000, token);
   sendPicture = (token: string, checksum: string, data: ArrayBuffer) => this.raw(`/api/files/${checksum}`, 600_000, token, data);
   viewPicture = (token: string, checksum: string) => this.raw(viewPath(checksum), 60_000, token);
+  // Route files. The server reads them, and says what they are together.
+  sendFile = this.sendPicture;
+  arrange = (token: string, files: { checksum: string; name: string }[], how?: "stages" | "variants") => this.ask<Arranged>("/api/routes/arrange", 30_000, token, { files, how: how ?? null });
+  lightRoute = (token: string, checksum: string, form: number) => this.raw(routePath(checksum, form), 60_000, token);
+  wholeFile = (token: string, checksum: string) => this.raw(fullPath(checksum), 120_000, token);
   private async raw(path: string, limit: number, token: string, body?: ArrayBuffer) {
     const answer = await this.get(this.root + path, { method: body ? "PUT" : "GET", signal: AbortSignal.timeout(limit), headers: { Authorization: `Bearer ${token}` }, body });
     if (!answer.ok) { const said = (await answer.json().catch(() => undefined)) as Record<string, unknown> | undefined; throw new ServerError(answer.status, String(said?.message ?? said?.detail ?? `the server answered ${answer.status}`), said); }

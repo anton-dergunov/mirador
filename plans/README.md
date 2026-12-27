@@ -19,7 +19,7 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | # | Session | What you get | Status |
 |---|---|---|---|
 | 00 | Try the existing apps | A first look at TREK, AdventureLog and TRIP: [the report](../docs/competitive-analysis.md). Mirador is being built | ✅ 2026-12-23 |
-| 01 | Offline map test | Maps, globe, hills and routes work offline on the iPad, the iPhone and the Boox: [what was learned](../docs/references.md#learned-from-the-offline-map-test). Recording a real walk waits for the Android phone (12) | ✅ 2026-12-23 |
+| 01 | Offline map test | Maps, globe, hills and routes work offline on the iPad, the iPhone and the Boox: [what was learned](../docs/references.md#learned-from-the-offline-map-test). Recording a real walk waits for the Android phone (27) | ✅ 2026-12-23 |
 | 02 | Data model and architecture | [The records](../docs/data-model.md) and [the technical design](../docs/architecture.md), tried on real notes | ✅ 2026-12-23 |
 | 03 | Interface design | [One simple concept](../docs/design.md), tried as a [mockup](../prototype/README.md) on the devices and approved for the most part. Adding, editing and conflicts are designed in 05 and 07 | ✅ 2026-12-24 |
 | 04 | Server, command line, deployment, backups | The server runs beside the other apps, with per-field history, undo, device sign-in, daily snapshots and a nightly Git backup; a restore was done for real: [architecture](../docs/architecture.md), [deployment](../deploy/README.md) | ✅ 2026-12-24 |
@@ -36,17 +36,20 @@ What comes next, as sessions. What the app must do is in [../docs/requirements.m
 | 11 | Filling in details | Proposals shown in the lists, with a switch; site, opening times, prices, access and location looked up, each with its source, to tick and take; a pasted link gives the places it names: [how it works](../docs/design.md#looking-up-details), [the technical side](../docs/architecture.md#looking-up-details) | ✅ 2026-12-26 |
 | 20 | [Proposed changes](20-proposed-changes.md) | An agent's change to a place waits until it is accepted. Only if use shows the need | |
 | 24 | [Guesses by a small model](24-guesses-by-a-model.md) | Area and category of a new place where the rules can't tell. Only if use shows the need | |
-| 12 | [Walks, trails and GPX](12-trails-and-gpx.md) | Routes, your position on them, GPX in and out, recording | ⏭ |
+| 12 | Walks, trails and GPX | Route files go in, are shown on the map with my position, and come out as GPX or KML, also offline; several variants of a trail, each whole or in stages, with detours: [how it works](../docs/design.md#routes), [the technical side](../docs/architecture.md#files). Seven walks and trails have their routes | ✅ 2026-12-27 |
+| 25 | [A trail's page](25-a-trails-page.md) | Elevation profile, the guide open on the page, routes on the map of an area | ⏭ |
+| 26 | [Guides and more routes](26-guides-and-more-routes.md) | Guides for the first trails, and route files for more walks | |
 | 13 | [Visits and trips](13-visits-and-trips.md) | The visit log, trips with and without dates, alternatives, days | |
 | 14 | [Full import](14-full-import.md) | All countries, places, walks and trails moved, with nothing lost | |
 | 15 | [Past trips](15-past-trips.md) | Trips from the notes and from memory | |
 | 16 | [Discovery](16-discovery.md) | Places found in articles, on a map, to accept or skip | |
 | 22 | [The map in 3D](22-map-in-3d.md) | Tilting the map and going around a place, as an option. Last, after everything that matters | |
+| 27 | [Recording a route](27-recording-a-route.md) | Optional and late: dedicated apps do it well | |
 
 ## Open questions
 
 - The rating scale, the list of categories and a few more can only be settled by using the app: [17-open-questions.md](17-open-questions.md) says what to try, and when. → 13, 24
-- Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone → 12
+- Is route recording good enough in a web app, or is a fallback needed? Waits for walks with the Android phone, and isn't urgent (D96) → 27
 - What happens to the old notes once everything is moved and checked? Anton decides. → 14
 
 ## Later

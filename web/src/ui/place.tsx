@@ -20,6 +20,7 @@ import { CategoryIcon } from "./icons";
 import { Fold } from "./lists";
 import { Links } from "./links";
 import { PictureField } from "./fields/picture";
+import { RouteSection } from "./route";
 import { inNumbers } from "./tree";
 import { Hero, Pic, RatingMark, ReadByModel, Stars, Text, unformatted, useAction } from "./pieces";
 
@@ -135,9 +136,10 @@ export function Rejected({ lib, place }: One) {
 function Body({ lib, place, links }: One & { links: Link[] }) {
   const kind = lib.category(place)?.builtIn;
   const empty: [boolean, string, string][] = [[!lib.isArea(place), "lookup", "Look up details"], [!lib.cover(place), "picture", "Picture"], [!place.otherNames?.length, "names", "Other names"], [!place.categoryIds?.length, "categories", "Category"], [!place.summary, "summary", "Description"], [true, "new:link", "Link"], [!place.season && !lib.season(place), "season", "Season"], [!place.duration, "duration", "How long"],
-    [!place.distanceKm, "distance", "Distance"], [!place.ascentM, "ascent", "Ascent"], [true, "new:location", place.locations?.length ? "Another location" : "Location"], [true, "new:fact", "Practical detail"], [true, "new:page", "Long text"], [!place.alsoIn?.length, "also", "Also in another area"], [kind === "country" && !place.countryCode, "country", "Country code"]];
+    [!place.distanceKm, "distance", "Distance"], [!place.ascentM, "ascent", "Ascent"], [!lib.isArea(place), "new:route", lib.routes(place).length ? "Another route" : "Route"], [true, "new:location", place.locations?.length ? "Another location" : "Location"], [true, "new:fact", "Practical detail"], [true, "new:page", "Long text"], [!place.alsoIn?.length, "also", "Also in another area"], [kind === "country" && !place.countryCode, "country", "Country code"]];
   return <>{!lib.isArea(place) ? <Visits lib={lib} place={place} end={<Actions lib={lib} place={place} />} /> : kind !== "group" && <Actions lib={lib} place={place} />}<MyNote lib={lib} place={place} />
     <Part id="summary" label="description" empty={!place.summary} field={(close) => <TextField lib={lib} label="Description" start={place.summary ?? ""} close={close} write={(now, was) => put(place, "summary", now, was)} />}><section><h4>Description</h4><Text>{place.summary ?? ""}</Text></section></Part><Glance lib={lib} place={place} />
+    {!lib.isArea(place) && <RouteSection lib={lib} place={place} />}
     <LinkList lib={lib} place={place} links={links} /><Practical lib={lib} place={place} /><Where lib={lib} place={place} /><Listed lib={lib} place={place} />
     {!lib.isArea(place) && <Part id="lookup" label="details looked up" empty field={(close) => <LookupField lib={lib} place={place} close={close} />} />}<More items={empty.flatMap(([on, id, label]): [string, string][] => (on ? [[id, label]] : []))} /></>;
 }

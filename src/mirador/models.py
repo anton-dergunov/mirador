@@ -209,12 +209,24 @@ class Picture(PlaceVisitOrTrip):
     keepSmall: bool | None = None  # a small one that the owner looked at again and kept
 
 
-class Route(PlaceVisitOrTrip):
+class RoutePart(M):
+    """One line of a route file: a stage, or a detour, which doesn't count in the length."""
+
     file: FileRef
+    line: int = Field(0, ge=0)  # which one, in a file that holds several
     name: str | None = None
-    kind: Literal["planned", "recorded"] | None = None
     distanceKm: float | None = Field(None, ge=0)
     ascentM: float | None = Field(None, ge=0)
+    detour: bool | None = None
+
+
+class Route(PlaceVisitOrTrip):
+    """One variant of a walk or trail: a way to do it, with its stages in order (D97)."""
+
+    name: str | None = None
+    note: str | None = None
+    source: str | None = None
+    parts: list[RoutePart] = Field(min_length=1)
 
 
 class Visit(Record):

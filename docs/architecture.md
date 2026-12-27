@@ -11,7 +11,7 @@ How Mirador is built. Designed on 2026-12-23 in session 02. The server, its comm
 │  screens ── read ── records  │  one round  │  sync ─┐                   │
 │     │              IndexedDB │ ◀─ trip ──▶ │  API ──┼─ apply() ─ SQLite │
 │     └─ edit ─▶ waiting ──────│             │  CLI ──┘                   │
-│  pictures, GPX, map areas    │ ◀─ files ── │  pictures, GPX, map areas  │
+│  pictures, routes, map areas │ ◀─ files ── │  pictures, routes, areas   │
 │  in the private file system  │             │  snapshots, Git backup     │
 └──────────────────────────────┘             └────────────────────────────┘
 ```
@@ -30,7 +30,7 @@ How Mirador is built. Designed on 2026-12-23 in session 02. The server, its comm
 | Map | MapLibre, PMTiles, `maplibre-contour` | D6, D11 |
 | Record types | defined once, in pydantic. The TypeScript types are generated from its JSON Schema | Acervo keeps two definitions by hand and needs tests to hold them together |
 
-Layout: `src/mirador/` for the server and the command line (`models.py`, `db.py`, `apply.py`, `merge.py`, `sync.py`, `api.py`, `auth.py`, `snapshots.py`, `backup.py`, `jobs.py`, `files.py`, `importing.py`, `plan.py`, `cli.py`, `admin.py`), `web/` for the app (below; `web/src/model.gen.ts` is written by `scripts/gen-types`, and a test fails when it is stale), `deploy/` with its [README](../deploy/README.md), `tests/` with invented records. Python packages are managed with uv.
+Layout: `src/mirador/` for the server and the command line (`models.py`, `db.py`, `apply.py`, `merge.py`, `sync.py`, `api.py`, `auth.py`, `snapshots.py`, `backup.py`, `jobs.py`, `files.py`, `routes.py`, `importing.py`, `plan.py`, `cli.py`, `admin.py`), `web/` for the app (below; `web/src/model.gen.ts` is written by `scripts/gen-types`, and a test fails when it is stale), `deploy/` with its [README](../deploy/README.md), `tests/` with invented records. Python packages are managed with uv.
 
 ## Storage on the server
 
@@ -131,12 +131,17 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 
 ## Files
 
-- **Pictures and GPX files** are stored by their checksum, so the same file is stored once and never changes. A record names the file; the file travels separately, and may arrive later. Pictures work since session 08: `PUT` and `GET /api/files/CHECKSUM` (JPEG, PNG, WebP, AVIF, GIF, up to 40 MB). The bytes are kept as they came. GPX files come in session 12.
+- **Pictures and route files** are stored by their checksum, so the same file is stored once and never changes. A record names the file; the file travels separately, and may arrive later. `PUT` and `GET /api/files/CHECKSUM` take pictures (JPEG, PNG, WebP, AVIF, GIF) and routes (GPX, KML, KMZ), up to 40 MB. The bytes are kept as they came.
 - **Every device keeps every picture** (R35) in one size, at most 800 pixels on the longer side (D82): `GET /api/files/CHECKSUM/view`. That is the picture itself when it is small enough, and otherwise a WebP copy, made when first asked for and kept in `files/view/`, which is in no backup. The full size is fetched when wanted. `src/offline/album.ts` downloads four at a time after a sync, goes on after an interruption, and removes what no record names any more, but only once everything else is there. The service worker answers from the same cache.
 - **A picture added on a device** is stored in the same transaction as its record, and sent after the sync, so that text never waits for it. Until the server has it, the page shows the device's own bytes; another device shows the icon and asks again later. A picture that the server refuses stays on the device, and Settings says so.
 - **Finding pictures** is done by the server (`src/mirador/pictures.py`), because the sources don't allow a browser to ask, and the content policy stays closed. It asks the place's own site (`og:image`), Wikipedia, Wikimedia Commons and Bing at the same time. After 4 seconds it shows what came; what is late comes with "More", and a source that failed is named. Wikimedia is asked one question at a time, and after a refusal is left alone for as long as it says. It learns how to reach the owner if `MIRADOR_CONTACT` is set; no other site does. Previews go through the server too. What was found is only in memory.
 - **What is chosen** is fetched, made a WebP of at most 800 pixels, and stored; its page and author go into the record. If a site doesn't hand out the picture, the search's own copy is taken.
 - **Addresses from strangers' pages are not trusted.** The server stands in a private network, so it connects only to public addresses, on the ordinary ports, and checks again at every redirect. It connects to the very address that was checked. Size and time are limited, and one picture is converted at a time, because the container has 512 MB.
+- **Route files are read by the server** (`src/mirador/routes.py`), as a stream, with `defusedxml`, because they come from strangers. Tracks, "routes" and KML lines all become lines with their pauses, and named points. A KMZ is unpacked up to a limit; one that only links to a map online is refused with a message. We don't use `gpxpy`: it reads no KML, and holds a whole file in memory, which is a lot in a container of 512 MB.
+- **Devices get a light copy** (D98), `GET /api/files/CHECKSUM/route`: the lines without times, heart rate and the points that change nothing, at most 3 m off to the side and 5 m in height, with length and climb. It is kept as `files/view/CHECKSUM.route1.json`, in no backup. The number is the form of the copy (`LIGHT` in `routes.py`, `FORM` in `web/src/offline/routes.ts`): with a new one, everything is made and fetched again. Climb leaves out ups and downs under 10 m, which are mostly noise of the device.
+- **Every device keeps the light copy of every route.** It is the album of the pictures once more, in a cache of its own (`src/offline/routes.ts`), for files that are only fetched. Files are added while the server is there (D100).
+- **What several files are together** is proposed by the server (`arrange`, `POST /api/routes/arrange`), for the app and the command line alike: files that follow each other are stages, also with one missing; a line that starts and ends at the main one and is less than half as long is a detour; the same line in another format is left out; anything else is a variant of its own. The person decides, and can say "stages" or "variants".
+- **GPX and KML are written on the device** (`src/core/route.ts`) from the light copy, so it works offline. The original comes from the server.
 - **Map areas** aren't records and don't sync (`src/mirador/maps.py`). The server cuts a box out of OpenFreeMap's world file (zoom 7 to 14) and out of Mapterhorn's heights (5 to 12) with [`pmtiles extract`](https://docs.protomaps.com/pmtiles/cli), which reads only the parts it needs. The world overview (zoom 0 to 6) is one more area. One cut runs at a time, in a thread of its own; one that a restart broke off starts again. An area holds at most 2 GB, and 1 GB of the disk stays free.
 - **The files** lie in `ROOT/maps/` with one JSON file per area, and in no backup, because they can always be cut again. The date of the build is part of the name, so pieces of two builds never mix. The device downloads pieces of 4 MB, each with its checksum, and an interrupted download goes on after the last good one.
 
@@ -166,7 +171,7 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 | `src/ui/` | the screens. `shell.tsx` decides what the text shows, and gives the map the same places |
 | `src/ui/fields/` | editing in place: `part.tsx` (a part that opens), `draft.tsx` (what is typed and not saved yet), and the fields themselves |
 | `src/map/` | the pins (`MapView.tsx`), the choice of the map under them (`base.ts`), the two styles (`styles/`) and the hills they share (`hills.ts`); where each tile comes from (`tiles.ts`, wired up in `sources.ts`), and a worker for the height lines. Loaded after the text, and stored for offline use like the rest of the app |
-| `src/offline/` | the maps on the device: which areas are kept (`keeper.ts`), their files and the worker that downloads them (`disk.ts`, `download.worker.ts`), what was seen online, styles and icons (`store.ts`, `fixed.ts`); and the pictures (`album.ts`, wired up in `pictures.ts`) |
+| `src/offline/` | the maps on the device: which areas are kept (`keeper.ts`), their files and the worker that downloads them (`disk.ts`, `download.worker.ts`), what was seen online, styles and icons (`store.ts`, `fixed.ts`); the pictures (`album.ts`, wired up in `pictures.ts`), and the routes (`routes.ts`) |
 | `src/lookup/` | finding places on the internet: `index.ts` is what the app knows, `photon.ts` the service behind it; `pictures.ts` asks the server for pictures; `details.ts` asks it for the details of a place, and decides what is offered and what is ticked |
 | `src/pwa.ts` | installing and updating |
 
@@ -247,7 +252,7 @@ The server is reachable only on the private network, through its own Tailscale S
 | Git repository | nightly at 03:30 if something changed; a failure is tried again an hour later | a private GitHub repository (D28) |
 | Every device | always | a full copy of the records |
 
-The Git copy holds `records/<collection>/<id>.json`, one per record with the deleted ones, to restore from; `files/<checksum>`, the pictures and GPX files; and `areas/<name>.md`, one readable file per top-level area, for people. The server runs its own timetable, so no host scheduler is needed. A snapshot from the start of a new version is what an update can be rolled back to.
+The Git copy holds `records/<collection>/<id>.json`, one per record with the deleted ones, to restore from; `files/<checksum>`, the pictures and route files; and `areas/<name>.md`, one readable file per top-level area, for people. The server runs its own timetable, so no host scheduler is needed. A snapshot from the start of a new version is what an update can be rolled back to.
 
 Restoring is one command, `bin/mirador restore NAME`: it saves the present database first, puts the snapshot in place and gives it a new `datasetId`. `restore --git DIR` builds a new database from the Git copy instead, also with a new `datasetId`. The steps, and moving to another server, are in [deploy/README.md](../deploy/README.md).
 

@@ -194,6 +194,24 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D94. A name in another language is also searched for in English** (Anton, 2026-12-26). The search on the internet knows few names in Russian: of eight tried, it found nothing for three and wrong places far away for five, while the English names all led to the right town or site. So the model gives the English name and area too, and both names are looked for, the English one's results first. This is the one thing that it may know from memory, because it is only a text to search with: the page says what was looked for, and Anton sees the result before anything is added. The name on the page still has to stand there (D92).
 
+**D95. No rule against long texts** (Anton, 2026-12-27). It stood in the requirements and in the guide for agents, and was misleading: Anton wants as much text as the task needs. A trail's guide is the first case.
+
+**D96. A catalogue, not a tracker** (Anton, 2026-12-27). Mirador holds the routes, shows them with my position, and hands them on. Navigation, recording, the watch and long battery life belong to dedicated apps and to the eTrex. Recording became an optional session at the end ([27](../plans/27-recording-a-route.md)), and D8 waits with it.
+
+**D97. Variants, stages and detours** (Anton, 2026-12-27). A route record is one variant: a way to do the trail, with its stages in order. "Version" would have read like v2.2. A detour is a line that doesn't count in the length. The stages are a list inside the record and not records of their own, because a variant is added, ordered and removed as a whole.
+
+**D98. The original is kept, and devices get a light copy** (Anton, 2026-12-27), as with pictures. A recorded day has 17,000 points with heart rate and times, 3.5 MB; the line, its heights and its named points are 35 KB, and never more than 3 m off. So every device can hold every route. The 24 GPX files of the test set went from 20 MB to 650 KB.
+
+**D99. GPX, KML and KMZ, and nothing else** (Anton, 2026-12-27). FIT and TCX are mostly recorded workouts, and the services that make them export GPX as well. Whatever went in, GPX and KML come out. GPX is written as tracks, never as a "route": the eTrex 30 is reported to take 10,000 points in a track but only 50 in a route.
+
+**D100. Adding a route file needs the server** (session 12), like finding a picture: one place reads the files, instead of one on the server and another in the app. Looking at routes, sharing and converting them work offline.
+
+**D101. Motorcycle routes and car routes are two categories** (Anton, 2026-12-27), because they are different things to do. The kind of a route is its place's category, and the route itself has none.
+
+**D102. The server reads route files with a reader of its own** (session 12). `gpxpy`, the usual library, reads only GPX and holds a whole file in memory; half of the work, KML and KMZ, would still be ours, and the container has 512 MB. The reader works on a stream and is behind `defusedxml`, because the files come from strangers.
+
+**D103. What several files are together is worked out once, on the server** (session 12), for the app and the command line. It only proposes: the person sees it before anything is kept, and can switch between stages and variants.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

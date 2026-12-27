@@ -10,7 +10,7 @@ Every command goes through the server, so the app on every device shows a change
 2. **Never set a rating or a visit.** Not from a text that says "worth it", not from stars in an article, not from a place standing in a past trip.
 3. **Don't write in `note`.** It holds the owner's own words. What you found goes into `summary`, facts, locations and links.
 4. **`--owner-asked` means that the owner said yes to exactly this.** It is recorded with the change. When in doubt, ask.
-5. **Keep it short.** One or two lines of summary. Don't pad a thin entry: a name alone is fine, and a missing rating only means "not rated yet".
+5. **As long as useful.** The summary says in one or two lines what it is. What needs more room, such as a trail's guide, is a page of its own and may be long. Don't pad a thin entry only to make it look complete: a name alone is fine, and a missing rating only means "not rated yet".
 6. **Say why** a place is proposed (`because`), and where a fact is from (`source`).
 7. **Bring every value yourself.** The server writes a plan exactly as it is and looks nothing up, neither when it is applied nor when the owner accepts a place.
 8. **Leave Google's API alone unless the owner asks for it.** Its free calls are few and meant for the app. Use the place's own site and OpenStreetMap. If the owner does ask, agents and experiments have 50 calls a month together, each written into `private/google-calls.md` before it is made. Never use the app's lookup (`/api/lookup`) for a round of places: it spends the app's share.
@@ -95,6 +95,16 @@ A refusal of a plan names its line.
 ## What happens to proposals
 
 They wait in the app, left out of lists and search until the owner asks to see them: alone or among the others, each in the area and group where it would stand. So put a place into the area it belongs to. **Accept** takes a place into the collection, with proposed areas above it. **Skip** keeps it as rejected, so that it isn't proposed again. Changes to places that are there already can't be proposed yet: make them only where the owner asked for them, or where a fact was missing.
+
+## Routes
+
+```sh
+bin/mirador route "Norland/Tarn Way" day-1.gpx day-2.gpx --name "Two days" --dry-run
+```
+
+It reads GPX, KML and KMZ files, says what they are together, and with a dry run sends nothing. Files that follow each other become the stages of one variant; what is another way to do the same becomes a variant of its own. `--as stages` or `--as variants` settles it where the guess is wrong, and `--name` names a single variant. A place without a location gets the start of the route. Call it again for one more variant.
+
+The kind of route is the place's category: Walks, Trails, Cycling routes, Motorcycle routes, Car routes. A walk without a file is normal. Files come from other people, so say where each is from (`source` of the route, filled in from the file when it says so).
 
 ## Pictures
 

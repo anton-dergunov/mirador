@@ -9,7 +9,7 @@ type LinkKind = NonNullable<Link["kind"]>;
 /** The icons to choose from, by the name that is stored. Those of the first list come first. */
 export const icons: Record<string, LucideIcon> = {
   castle: L.Castle, landmark: L.Landmark, binoculars: L.Binoculars, signpost: L.Signpost, church: L.Church, columns: L.Columns3, house: L.House, "ferris-wheel": L.FerrisWheel, flower: L.Flower2, "mountain-snow": L.MountainSnow,
-  umbrella: L.Umbrella, "paw-print": L.PawPrint, footprints: L.Footprints, route: L.Route, bike: L.Bike, train: L.TrainFront, "cup-soda": L.CupSoda, coffee: L.Coffee, leaf: L.Leaf, utensils: L.Utensils, store: L.Store,
+  umbrella: L.Umbrella, "paw-print": L.PawPrint, footprints: L.Footprints, route: L.Route, bike: L.Bike, motorbike: L.Motorbike, train: L.TrainFront, "cup-soda": L.CupSoda, coffee: L.Coffee, leaf: L.Leaf, utensils: L.Utensils, store: L.Store,
   "shopping-bag": L.ShoppingBag, drama: L.Drama, clapperboard: L.Clapperboard, music: L.Music, sailboat: L.Sailboat, "graduation-cap": L.GraduationCap, waves: L.Waves, sprout: L.Sprout, "party-popper": L.PartyPopper,
   camera: L.Camera, laptop: L.Laptop, vegan: L.Vegan, bed: L.BedDouble, mountain: L.Mountain, trees: L.Trees, tree: L.TreePine, palm: L.TreePalm, sun: L.Sun, snowflake: L.Snowflake, droplets: L.Droplets, flame: L.Flame, bird: L.Bird, fish: L.Fish,
   bug: L.Bug, wheat: L.Wheat, grape: L.Grape, apple: L.Apple, cherry: L.Cherry, tent: L.Tent, caravan: L.Caravan, hotel: L.Hotel, compass: L.Compass, anchor: L.Anchor, ship: L.Ship, bus: L.Bus, car: L.Car, plane: L.Plane, "cable-car": L.CableCar,
@@ -19,7 +19,7 @@ export const icons: Record<string, LucideIcon> = {
 };
 const byMeaning: Record<Meaning, string> = {
   castle: "castle", museum: "landmark", landmark: "binoculars", street: "signpost", church: "church", ruin: "columns", village: "house", attraction: "ferris-wheel", garden: "flower", landscape: "mountain-snow", beach: "umbrella", wildlife: "paw-print",
-  walk: "footprints", trail: "route", cycling: "bike", train: "train", cafe: "cup-soda", coffee: "coffee", tea: "leaf", restaurant: "utensils", market: "store", shop: "shopping-bag", theatre: "drama", cinema: "clapperboard", concert: "music",
+  walk: "footprints", trail: "route", cycling: "bike", motorcycle: "motorbike", car: "car", train: "train", cafe: "cup-soda", coffee: "coffee", tea: "leaf", restaurant: "utensils", market: "store", shop: "shopping-bag", theatre: "drama", cinema: "clapperboard", concert: "music",
   activity: "sailboat", class: "graduation-cap", swimming: "waves", season: "sprout", experience: "party-popper", photo: "camera", work: "laptop", vegan: "vegan", stay: "bed",
 };
 const builtIn: Record<NonNullable<Category["builtIn"]>, LucideIcon> = { country: L.Globe, region: L.MapPinned, city: L.Building2, group: L.FolderOpen };

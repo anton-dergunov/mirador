@@ -10,7 +10,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -19,7 +19,23 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from . import apply as changes_mod
-from . import auth, db, fetch, files, gemini, google, importing, jobs, links, lookup, maps, pictures, snapshots, sync
+from . import (
+    auth,
+    db,
+    fetch,
+    files,
+    gemini,
+    google,
+    importing,
+    jobs,
+    links,
+    lookup,
+    maps,
+    pictures,
+    routes,
+    snapshots,
+    sync,
+)
 from .apply import Refused
 from .config import Settings
 from .models import SCHEMA_VERSION, TYPES, setting_id
@@ -108,6 +124,16 @@ class DetailsIn(BaseModel):
 class TakeIn(BaseModel):
     id: str | None = None  # one of those found
     url: str | None = Field(None, max_length=4000)  # or an address of a picture, or of a page that names one
+
+
+class RouteFile(BaseModel):
+    checksum: str = Field(pattern=files.CHECKSUM.pattern)
+    name: str = Field(max_length=300)  # as it is called where it comes from
+
+
+class ArrangeIn(BaseModel):
+    files: list[RouteFile] = Field(min_length=1, max_length=60)
+    how: Literal["stages", "variants"] | None = None  # settled by hand
 
 
 def device(request: Request) -> dict:
@@ -308,7 +334,7 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
             return importing.run(conn, body.source, [r.model_dump(by_alias=True) for r in body.records], body.version,
                                  body.message, dry_run=body.dryRun)
 
-    # --- pictures ------------------------------------------------------------------------------------------
+    # --- pictures and route files ------------------------------------------------------------------------------------------
 
     @app.get("/api/files")
     def list_files(_: Device, sizes: bool = False):
@@ -323,7 +349,7 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
         async for part in request.stream():
             data += part
             if len(data) > files.MAX_BYTES:
-                raise HTTPException(413, f"a picture has at most {files.MAX_BYTES // 1024 // 1024} MB")
+                raise HTTPException(413, f"a file has at most {files.MAX_BYTES // 1024 // 1024} MB")
 
         def store() -> dict:
             with lock:
@@ -337,7 +363,7 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
         with lock:
             f = files.about(conn, settings.files, checksum)
         if f is None:
-            raise HTTPException(404, "no such picture")
+            raise HTTPException(404, "no such file")
         return f
 
     def picture(path: Path, kind: str) -> FileResponse:
@@ -353,7 +379,27 @@ def create_app(settings: Settings, run_jobs: bool | None = None) -> FastAPI:
     @app.get("/api/files/{checksum}/view")
     def view_file(_: Device, checksum: str):
         """The size that devices show and keep (D82)."""
-        return picture(*files.view(settings.files, stored(checksum)))
+        about = stored(checksum)
+        if files.is_route(about):
+            raise HTTPException(400, "this is a route, and not a picture")
+        return picture(*files.view(settings.files, about))
+
+    def light_copy(checksum: str) -> Path:
+        if not files.is_route(stored(checksum)):
+            raise HTTPException(400, "this is a picture, and not a route")
+        return files.light(settings.files, checksum)
+
+    @app.get("/api/files/{checksum}/route")
+    def route_file(_: Device, checksum: str):
+        """The light copy of a route file, which devices keep (D98)."""
+        return FileResponse(light_copy(checksum), media_type="application/json",
+                            headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+    @app.post("/api/routes/arrange")
+    def arrange_routes(_: Device, body: ArrangeIn):
+        """What uploaded route files are together: stages or variants (D97). Nothing is stored."""
+        return routes.arrange([(f.checksum, f.name, json.loads(light_copy(f.checksum).read_bytes())) for f in body.files],
+                              body.how)
 
     @app.post("/api/pictures/search")
     def look_for_pictures(_: Device, body: LookIn):

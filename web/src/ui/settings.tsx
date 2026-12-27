@@ -14,6 +14,7 @@ import { Section, useAction } from "./pieces";
 import { Ask } from "./asks";
 import { StoredMaps } from "./maps";
 import { album, pictureBytes, useAlbum } from "../offline/pictures";
+import { useRoutesHere } from "../offline/routes";
 import { SignInForm } from "./signin";
 import { recordName, when } from "./words";
 
@@ -66,6 +67,11 @@ function Pictures({ lib }: { lib: Library }) {
     {refused.map((why, i) => <p key={i} className="problem">The server didn't take a picture: {why}. It is only on this device.</p>)}
     {(none > 0 || small > 0) && <div className="actions">{none > 0 && <button className="btn" onClick={() => go({ view: "pictures" })}>Choose for {count(none)} without one</button>}{small > 0 && <button className="btn" onClick={() => go({ view: "small-pictures" })}>Look for larger ones ({small})</button>}</div>}</Section>;
 }
+/** The files of the routes on this device. Nothing while there are no routes. */
+function RouteFiles() {
+  const { held, wanted, busy } = useRoutesHere(); if (!wanted) return null;
+  return <Section title="Routes"><p role="status">{held === wanted ? `All ${wanted}` : `${held} of ${wanted}`} on this device, for the map and for other apps.{held < wanted && (busy ? " The others are being fetched." : " The others come when the server can be reached.")}</p></Section>;
+}
 /** Whether Google is asked when details are looked up, and how much of its free month is left. */
 function Lookups({ lib }: { lib: Library }) {
   const [said, setSaid] = useState<AboutLookups["google"]>(), { busy, run, problem } = useAction(), away = ["offline", "signedOut", "outdated"].includes(useStatus().state), on = lib.asksGoogle;
@@ -91,7 +97,7 @@ export function SettingsPage({ lib }: { lib: Library }) {
     <Section title="Sync"><p>{state}</p>
       {waiting.length > 0 && <><h4>Waiting to be sent ({waiting.length})</h4><ul className="changes">{waiting.slice(-50).reverse().map((c) => <li key={c.id}>{c.message}<small>{when(c.at)}</small></li>)}</ul></>}
       {["idle", "syncing", "offline"].includes(status.state) && <div className="actions"><button className="btn" disabled={status.state === "syncing"} onClick={() => void engine.syncNow()}>Sync now</button></div>}</Section>
-    <Pictures lib={lib} /><Lookups lib={lib} /><MapSettings /><StoredMaps />
+    <Pictures lib={lib} /><RouteFiles /><Lookups lib={lib} /><MapSettings /><StoredMaps />
     <Section title="Look"><div className="seg" role="group" aria-label="Look">{themes.map(([id, name]) => <button key={id} aria-pressed={theme === id} onClick={() => setPref("theme", id)}>{name}</button>)}</div></Section>
     <Section title="Edit marks"><p className="quiet">How the parts that can be changed are marked while editing. Two ways to compare; one of them will go.{theme === "contrast" && " E-ink always has the outline."}</p>
       <div className="seg" role="group" aria-label="Edit marks">{marking.map(([id, name]) => <button key={id} aria-pressed={marks === id} onClick={() => setPref("marks", id)}>{name}</button>)}</div></Section>

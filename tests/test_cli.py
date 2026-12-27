@@ -107,3 +107,46 @@ def test_a_place_without_a_position_comes_last():
     a, b, c = P("a", "Alder"), P("b", "Birch"), P("c", "Cedar")
     b["position"], c["position"] = 2, 1.5
     assert [p["name"] for p in Index(StubApi([a, b, c])).children[None]] == ["Cedar", "Birch", "Alder"]
+
+
+def test_a_route_from_files(tmp_path, monkeypatch, capsys):
+    from test_routes import KM, gpx, straight
+
+    from mirador import cli
+    sent = []
+
+    class Server(StubApi):
+        def get(self, path, **params):
+            return [] if path == "/api/files" else self.body
+
+        def call(self, method, path, **more):
+            sent.append(path)
+
+        def post(self, path, body):
+            sent.append(body)
+            return {"status": "dry-run", "records": []}
+    monkeypatch.setattr(cli, "Api", lambda cfg: Server([P("trail", "Long Trail")]))
+    monkeypatch.setattr(cli, "show_result", lambda r, ix: None)
+    names = []
+    for i in (1, 2):
+        f = tmp_path / f"day {i}.gpx"
+        f.write_bytes(gpx((f"Day {i}", straight(60 + 10 * KM * i))))
+        names.append(str(f))
+
+    def run(*args):
+        sent.clear()
+        a = cli.parser().parse_args(["route", "Long Trail", *args])
+        cli.cmd_route({}, a)
+        return sent[-1]["ops"]
+    route, where = run(*names, "--dry-run")
+    assert len(sent) == 1  # no file was sent
+    assert [p["distanceKm"] for p in route["fields"]["parts"]] == [10.0, 10.0]
+    assert where["fields"]["locations"][0]["lat"] == pytest.approx(60 + 10 * KM, abs=1e-5)
+    run(*names)
+    assert len(sent) == 3
+    assert "20.0 km" in capsys.readouterr().out
+    with pytest.raises(Fail, match="one variant"):
+        run(*names, "--as", "variants", "--name", "x")
+    (tmp_path / "x.gpx").write_text("<svg/>")
+    with pytest.raises(Fail, match=r"x\.gpx: only GPX"):
+        run(str(tmp_path / "x.gpx"))

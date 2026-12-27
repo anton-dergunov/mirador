@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { names, type Data } from "../sync/types";
 import { already, guessArea, guessCategory, searchNear } from "./guess";
+import { meaningOf } from "./kinds";
 import { Library } from "./library";
 
 const data = { ...Object.fromEntries(names.map((n) => [n, []])), ...JSON.parse(readFileSync("test/sample.json", "utf8")) } as Data, lib = new Library(data, 30, 7), named = (n: string) => [...lib.places.values()].find((p) => p.name === n)!;
@@ -13,6 +14,7 @@ it("knows the category from the type", () => {
     .toEqual(["Castles & palaces", "Museums & galleries", "Gardens & parks", "Landscapes & natural landmarks", "Landscapes & natural landmarks", "Cafes", "Theatres & shows", "Walks", "Country", "City or town", "Region"]);
 });
 it("asks the name when the type says little", () => { expect([is("tourism:attraction", "Reed Castle"), is("landuse:residential", "Reed Fortress"), is("building:yes", "Musée du Verre"), is("place:locality", "The Hanging Garden")]).toEqual(["Castles & palaces", "Castles & palaces", "Museums & galleries", "Gardens & parks"]); });
+it("tells motorcycles, cars and bicycles apart", () => { expect(["Motorcycle routes", "Motorbike tours", "Car routes", "Cycling routes", "Card shops", "Walks"].map(meaningOf)).toEqual(["motorcycle", "motorcycle", "car", "cycling", "shop", "walk"]); });
 it("says nothing where nothing is certain, or the category isn't there", () => { expect([is("building:yes", "Number Nine"), is("railway:station", "Castle"), is("amenity:pub"), is("amenity:cinema"), is("shop:books")]).toEqual([undefined, undefined, undefined, undefined, undefined]); });
 
 describe("the area", () => {

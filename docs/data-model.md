@@ -18,7 +18,7 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 | `links` | one reference: a site, article, programme, reel or video |
 | `pages` | one long text attached to a place or trip |
 | `pictures` | one picture of a place, visit or trip |
-| `routes` | one GPX track of a place, visit or trip |
+| `routes` | one variant of a route, with its stages, for a place, visit or trip |
 | `visits` | one time I was at a place |
 | `trips` | one trip, planned or done |
 | `tripItems` | one line in a trip's outline |
@@ -45,7 +45,7 @@ What the app stores. It was tried on about 740 lines of Anton's real notes on 20
 | `border` | for a region or a town: its outline as `polygons`, longitude before latitude, and its `source`. Looked up, never typed. A country has none, because the app knows it by `countryCode` |
 | `season` | `months` for filtering, `text` for the details ("peak in early July") |
 | `duration` | how long it takes: `min`, `max`, in hours or days; `byModel` as for a fact |
-| `distanceKm`, `ascentM` | for walks, trails and cycling, when known without a GPX file |
+| `distanceKm`, `ascentM` | what was typed for a walk, trail or other route. A route file has its own numbers, and what was typed wins in lists |
 | `facts` | practical details by name: `opening`, `price`, `booking`, `access`, `transport`, `facilities`, or any other. Each has `text`, `source` and `checkedAt`, and `byModel` if a model read it on a page and nobody has edited or confirmed it since |
 | `countryCode` | for a country: gives the flag, and the continent |
 | `position` | order among its neighbours, in its home area. Without one it comes last |
@@ -72,7 +72,7 @@ The first list, made from the vault's own headings and category note. Agreed on 
 | Areas | Country, Region, City or town, Group |
 | Sights | Castles & palaces, Museums & galleries, Landmarks & views, Streets & old quarters, Temples & churches, Ruins & ancient sites, Villages, Attractions & theme parks |
 | Nature | Gardens & parks, Landscapes & natural landmarks, Beaches, Wildlife & zoos |
-| On the move | Walks, Trails, Cycling routes, "Scenic trains, roads & boats" (one category) |
+| On the move | Walks, Trails, Cycling routes, Motorcycle routes, Car routes (both since session 12, D101), "Scenic trains, roads & boats" (one category) |
 | Food & drink | Cafes, Coffee shops, Tea houses, Restaurants |
 | Shopping | Markets, Shops |
 | Going out | Theatres & shows, Cinemas, Concerts & clubs |
@@ -87,7 +87,14 @@ The "Good for" group is mostly a second category: a coffee shop that is also goo
 - **Link:** `url`, `title`, `kind` (official, programme, article, video, social, map, booking, other), `note`, `position`, and the place or trip it belongs to. With a `categoryId` it is about one part of an area: an article on a city's coffee shops belongs to the city and appears above its coffee shops.
 - **Page:** `title`, `body` (Markdown), and its place or trip. For a timetable, a packing list for one trip, visa rules, practical notes for a long trail.
 - **Picture:** `file` (its checksum), `caption`, `source`, `credit`, `position` (the first is the cover), and its place, visit or trip. `keepSmall` says that a small one was looked at again and kept. A place has one picture: choosing another deletes this record and makes a new one, in one change. A place that is to have none has `noPicture`, so that it isn't asked for again (D83).
-- **Route:** `file`, `name`, `kind` (planned, recorded), `distanceKm`, `ascentM`, `position` for stages in order, and its place, visit or trip.
+- **Route:** one variant, which is one way to do it (D97): `name` ("Eight stages"), `note`, `source`, `position` (the first is shown first), `parts`, and its place, visit or trip. Each of the `parts`, in order, is a stage or a detour: `file` (its checksum), `line` (which line in that file, counted from 0), `name`, `distanceKm`, `ascentM`, and `detour` for an extra that doesn't count in the length. A route in one piece has one part. What kind of route it is, is the category of its place.
+
+```json
+{"placeId": "…", "name": "Two days", "note": "The hut has to be booked", "source": "https://trails.example/tarn", "position": 1, "parts": [
+  {"file": "89a8…", "name": "To the hut", "distanceKm": 15.2, "ascentM": 710},
+  {"file": "17c2…", "name": "Over the pass", "distanceKm": 17.4, "ascentM": 690},
+  {"file": "17c2…", "line": 1, "name": "By the lake", "distanceKm": 3.1, "detour": true}]}
+```
 
 ### Visit
 

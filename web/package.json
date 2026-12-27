@@ -43,6 +43,7 @@
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
     "@vitejs/plugin-react": "^6.4.0",
+    "@xmldom/xmldom": "^0.9.12",
     "fake-indexeddb": "^6.2.9",
     "mapshaper": "^0.8.31",
     "playwright": "^1.66.1",

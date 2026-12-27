@@ -12,6 +12,7 @@ dependencies = [
     "pillow>=13.0.0",
     "ddgs>=9.16",
     "opening-hours-py>=2.1.6",
+    "defusedxml>=0.7.1",
 ]
 
 [dependency-groups]
