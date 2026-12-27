@@ -19,7 +19,7 @@ import { Fold } from "./lists";
 import { ReadByModel, Section, Text, useAction } from "./pieces";
 import type { TripView } from "./trip-view";
 
-const usual = ["Visa", "SIM card", "Money", "Getting around", "Taxi", "From the airport", "Avoiding smoke", "Phrases"];
+const usual = ["Visa", "Phone reception", "Money", "Getting around", "Taxi", "From the airport", "Phrases"];
 const list = (lib: Library, key: string): string[] | undefined => { const v = lib.data.settings.find((s) => s.key === key && !s.deleted)?.value; return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : undefined; };
 const topicsOf = (lib: Library) => list(lib, "countryTopics") ?? usual, checklistOf = (lib: Library) => list(lib, "checklist") ?? [];
 

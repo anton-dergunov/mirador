@@ -15,6 +15,7 @@ Every command goes through the server, so the app on every device shows a change
 7. **Bring every value yourself.** The server writes a plan exactly as it is and looks nothing up, neither when it is applied nor when the owner accepts a place.
 8. **Leave Google's API alone unless the owner asks for it.** Its free calls are few and meant for the app. Use the place's own site and OpenStreetMap. If the owner does ask, agents and experiments have 50 calls a month together, each written into `private/google-calls.md` before it is made. Never use the app's lookup (`/api/lookup`) for a round of places: it spends the app's share.
 9. **"Getting there" (`fact transport`) is by train, bus or on foot:** the nearest station or stop, and the walk from it. No driving times, roads or parking, and no travel time from a starting point that you assume. For a trail, only the place where it starts.
+10. **Nothing for smokers** (D116). Mirador is for non-smokers. Leave out where smoking is allowed, smoking rooms, and rules for tobacco or vapes, also when an official page lists them among the entry rules. This holds for details, guides, proposals and lookups alike.
 
 ## Reading
 
@@ -128,24 +129,14 @@ A guide is a page of the place, with position 1 so that it is the first one. It 
 
 ## Before a trip
 
-What to know about a country is shown in every trip that goes there, under "Before you go". A topic is a detail of the country with that name (`facts`), or a page of the country with that title when it needs more room. The names are in the setting `countryTopics`; without it they are Visa, SIM card, Money, Getting around, Taxi, From the airport, Avoiding smoke, Phrases.
+What to know about a country is shown in every trip that goes there, under "Before you go". A topic is a detail of the country with that name (`facts`), or a page of the country with that title when it needs more room. The names are in the setting `countryTopics`; without it they are Visa, Phone reception, Money, Getting around, Taxi, From the airport, Phrases.
 
 - **Write it when the owner asks,** for a country that a trip is planned to. Rules and prices go stale: give each its source, `checkedAt` and `byModel: true`.
 - **Visa:** for each of the owner's passports, from the government's own site. Say so if only unofficial sources were found.
-- **Short:** what to do, then a number or two. What is particular to the country, not what holds everywhere.
+- **Short:** what to do, then a number or two.
+- **Only what is particular to the country.** Ask of every sentence whether it would be true for the next country too. If so, it goes: how to choose a hotel, to read reviews, to stay away from what one doesn't like. Don't explain what the owner uses anyway (`private/owner.md`), such as an app for SIM cards.
+- **Phone reception** says which network reaches where, not which SIM card to buy. **Taxi** says which apps work there.
 - **What the sources disagree about** is said. A number that can't be confirmed is left out.
-
-**Avoiding smoke** is a page, and one of the most important. It is a list of steps, not a text about the law:
-
-1. *In short:* what "non-smoking" is worth there, and what helps most.
-2. *Choosing a hotel:* what kind keeps to it, which words to look for in reviews, also in the local language, what to ask before paying, which room to ask for.
-3. *On arrival:* what to check before unpacking, and what to say and do.
-4. *Eating and cafes,* and *On the way:* where smoke is to be expected, and where it is truly banned, trains and airports included.
-5. *Your rights:* the rule, whether it is kept, and who can be asked for help.
-6. *To show:* a few sentences in the local language, with the note that no native speaker has checked them.
-7. *Not found out.*
-
-Say what comes from a source, with its link, and what is only a conclusion. Vietnam is the example. After a journey, ask what helped, and put it into this list.
 
 ## Pictures
 

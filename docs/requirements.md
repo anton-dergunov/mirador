@@ -141,3 +141,4 @@ What the app must do, as Anton described it on 2026-12-23. "I" and "my" mean Ant
 
 - Importing from Wanderlog, exporting to it, or depending on it. Its ideas may be borrowed.
 - Anything that needs a paid Apple developer subscription.
+- Anything for smokers, such as where smoking is allowed, or rules for tobacco and vapes. Mirador is for non-smokers (D116).
