@@ -238,6 +238,8 @@ Newest at the bottom. A decision that changes is rewritten here, with the new da
 
 **D116. Mirador is for non-smokers, and generic advice stays out** (Anton, 2026-12-27, after reading Vietnam's "Before you go"). A long page on avoiding smoke was no use: it was true for every country, would have been written again for each one, and missed the only place where there had been trouble. It is removed, and so is the topic. What is worth knowing about smoke and other dangers gets a plan of its own ([28](../plans/28-safety-when-travelling.md)). A line about vapes at the border had come in with the visa rules, because the agent had searched for it; no rule had asked for it, and none had forbidden it. Now one does: nothing for smokers, anywhere. "SIM card" became "Phone reception", because which network reaches where is useful, and which SIM card to buy isn't.
 
+**D117. A large import takes its locations from open data, not from the public search services** (2026-12-31). After some hundred names Nominatim and Photon refused to answer, and the app's own lookups need the first of them. Overture Maps and the dump of Wikivoyage are published for use in bulk, have addresses and sites as well, and nothing about the places is sent anywhere. For this import the owner also allowed the rest of December's free calls to Google, and up to 600 in January 2027.
+
 ## Proposed, not settled
 
 **P2. Map areas by region.** From the sizes measured in session 01: a region or a small country is a comfortable download at full detail (100 to 600 MB), a large country isn't (2.5 GB for the UK). **Settled by D57** on 2026-12-25: my own areas, and a box drawn on the map.

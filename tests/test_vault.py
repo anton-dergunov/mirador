@@ -252,3 +252,86 @@ def test_a_border_is_made_small_and_stays_closed():
     out = borders.small([[ring], [speck]])
     assert len(out) == 1 and 8 < len(out[0][0]) <= borders.POINTS and out[0][0][0] == out[0][0][-1]
     assert valid("places", "border", {"polygons": out})
+
+
+def described(tmp_path, note: str, places: str, **more) -> Path:
+    """A folder of the later kind, whose notes have dashes and ticks."""
+    for d in ("notes", "pictures", "records"):
+        (tmp_path / "far" / d).mkdir(parents=True)
+    (tmp_path / "common.yaml").write_text("dashes: true\nhosts: {social: [instagram.com]}\n"
+                                          "categories: {source: categories, names: {country: Country, museums: Museums}}\n")
+    (tmp_path / "far/import.yaml").write_text(json.dumps({"source": "far", "version": "abc", "main": "Farland.md", **more}))
+    (tmp_path / "far/notes/Farland.md").write_text(note)
+    (tmp_path / "far/records/1.yaml").write_text(places)
+    return tmp_path / "far"
+
+
+def test_bullets_with_dashes_and_ticks():
+    b = notes.bullet(["- [x] *Tin Museum (锡馆)* – Old tins. https://example.org/tin"], dashes=True)
+    assert (b.name, b.others, b.text, b.visited, b.place) == ("Tin Museum", ["锡馆"], ["Old tins."], True, None)
+    b = notes.bullet(["- [ ] Museum of Modern Art (MOMA) - new works."], dashes=True)
+    assert (b.name, b.others, b.text, b.visited) == ("Museum of Modern Art", ["MOMA"], ["new works."], False)
+    assert notes.bullet(["- Red Lake (red water with birds)"], dashes=True).text == ["red water with birds"]
+    assert notes.bullet(["- Glass House (Old Town) - a greenhouse"], dashes=True).place == "Old Town"
+    assert notes.bullet(["- [ ] [**Tower**](geo:55.5,8.25)"], dashes=True).fields["locations"] == [{"lat": 55.5, "lon": 8.25}]
+
+
+def test_a_tidied_page_and_a_place_that_is_there(tmp_path):
+    folder = described(tmp_path, "\n- Tin Museum - old tins\n- Old Mill by the lake\n- Somewhere else\n", """
+places:
+- n: Farland
+  is: abcdefghijklmno
+  texts: {More ideas: {at: 2-4, body: "## Lakes\\n- Old Mill by the lake"}}
+  kids: [{at: 2, c: museums}]
+""", only={"Farland": "2-3"})
+    b, r = built(folder)
+    assert ("places", "Farland") not in r and r["places", "Farland/tin-museum"]["parentId"] == "abcdefghijklmno"
+    assert r["pages", "farland/page/More ideas"]["placeId"] == "abcdefghijklmno"
+    assert check.lost(b) == []  # line 4 belongs to another folder
+    folder.joinpath("import.yaml").write_text(json.dumps({"source": "far", "version": "abc", "main": "Farland.md"}))
+    assert check.lost(built(folder)[0]) == ["Farland.md:4 ['else', 'somewhere']"]
+
+
+def test_a_tick_in_a_trip_is_no_visit_and_a_name_may_be_better(tmp_path):
+    folder = described(tmp_path, "- [x] Музей олова - old tins\n", "places: [{at: 1, called: Tin Museum}]", trips=["Farland.md"])
+    b, r = built(folder)
+    assert r["places", "Farland/tin-museum"]["otherNames"] == ["Музей олова"] and not [k for k in r if k[0] == "visits"]
+    assert check.lost(b) == check.invented(b) == []
+
+
+def test_the_first_answer_of_both_counts_only_in_the_country():
+    first, second = (60.1, 5.2, "Reed Lake"), (58, 5, "Reed Lake")
+    found = {"a": [first, second], "b": [first]}
+    assert missing.decide("Reed Lake", True, found) is None
+    assert missing.decide("Reed Lake", True, found, None, (), [57, 61, 4, 6])["lat"] == 60.1
+    assert missing.decide("Reed Lake", True, found, None, (), [30, 35, -85, -80]) is None
+
+
+def test_other_names_are_looked_for_in_the_country():
+    export = {"categories": [{"id": "c", "builtIn": "country"}, {"id": "m", "name": "Museums"}], "places": [
+        {"id": "f", "name": "Farland", "countryCode": "FL", "categoryIds": ["c"]},
+        {"id": "t", "name": "Tin Museum", "otherNames": ["锡馆"], "parentId": "f", "categoryIds": ["m"]}]}
+    [t] = missing.tasks(export, {"t"})
+    assert t["code"] == "fl" and "锡馆, Farland" in missing.queries(t) and missing.tasks(export, set()) == []
+
+
+def test_brackets_that_hold_no_name():
+    b = notes.bullet(["- [ ] Red Tower (с видом на море)"], dashes=True)
+    assert (b.others, b.text) == ([], ["с видом на море"])
+    b = notes.bullet(["- Old Town (UNESCO)"], dashes=True)
+    assert (b.others, b.text, b.place) == ([], ["UNESCO"], None)
+
+
+def test_a_picture_on_a_line_of_another_folder(tmp_path):
+    assert check.lost(built(described(tmp_path, "- Tin Museum\n![[lake.png]]\n", "places: [{at: 1}]", only={"Farland": "1"}))[0]) == []
+
+
+def test_a_wrong_point_a_long_address_and_a_category_made_in_the_app(tmp_path):
+    long = "https://example.org/" + "x" * 400
+    folder = described(tmp_path, f"- [Tower](geo:55.5,8.25) {long}\n", "places: [{at: 1, c: museums, geo: false}]")
+    assert check.lost(built(folder)[0]) == ["Farland.md:1 point 55.5,8.25"]
+    (folder / "leftovers.yaml").write_text('"Farland.md:1": {words: [geo], why: "it is far away"}')
+    (tmp_path / "common.yaml").write_text("dashes: true\ncategories: {source: categories, ids: {museums: abcdefghijklmno}, names: {museums: Museums}}\n")
+    b, r = built(folder)
+    assert check.lost(b) == [] and r["places", "Farland/tower"]["categoryIds"] == ["abcdefghijklmno"]
+    assert not r["places", "Farland/tower"].get("locations") and all(len(k) <= 300 for _, k in r)

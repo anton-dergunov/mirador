@@ -12,7 +12,10 @@ import unicodedata
 from collections import Counter
 
 import yaml
-from notes import HEADINGS, URL, distance_km, links_in, properties, where
+from notes import GEO, HEADINGS, URL, distance_km, links_in, points, properties, where
+
+GLUE = set("a an and are as at by for from in into is it its near of on or town city the this to via with".split())  # no loss by themselves
+MARKS = {"more", "ideas", "not", "found"}  # what a tidied page may say by itself
 
 # What a line is made of besides its words, and what `details` turns into the name of a detail.
 LABELS = re.compile(r"\b(Open|Admission): |oai_citation:\d+")
@@ -58,6 +61,16 @@ def _more(r: dict) -> set[str]:
     return out
 
 
+def _tidy(r: dict, line: set[str]) -> set[str]:
+    """The words of the one line of a tidied page that says most of this line. All words of a long page would hide a loss."""
+    return max((words(x) for x in r["fields"]["body"].split("\n")), key=lambda w: len(w & line), default=set())
+
+
+def lines_of(spec: str) -> set[int]:
+    """"5-20, 31" as numbers."""
+    return {i for x in str(spec).split(",") for a, _, b in [x.strip().partition("-")] for i in range(int(a), int(b or a) + 1)}
+
+
 def leftovers(folder) -> dict[tuple[str, int], dict]:
     file, out = folder / "leftovers.yaml", {}
     for spec, x in (yaml.safe_load(file.read_text(encoding="utf-8")) or {}).items() if file.exists() else []:
@@ -77,25 +90,37 @@ def lost(b) -> list[str]:
             file, a, z = where(s)
             for i in range(a, z + 1):
                 by_line.setdefault((file, i), []).append(r)
-    left, out = leftovers(b.folder), []
+    left, out, only = leftovers(b.folder), [], b.cfg.get("only", {})
     for file, lines in b.notes.lines.items():
         props, start = properties(lines)
         if props:
             out += [f"{file}: {x}" for x in _lost_properties(props, by_line.get((file, 1), []))]
+        mine = lines_of(only[file.removesuffix(".md")]) if file.removesuffix(".md") in only else None
         for i, line in enumerate(lines[start:], start + 1):
-            text = re.sub(r"!\[\[.*?\]\]", "", line)
+            if mine is not None and i not in mine:
+                continue
+            text = GEO.sub(r"\1", re.sub(r"!\[\[.*?\]\]", "", line))
+            for at in points(line) if "geo" not in ((left.get((file, i)) or {}).get("words") or []) else []:  # the note's point is wrong
+                if not any((x.get("lat"), x.get("lon")) == (at["lat"], at["lon"]) for r in by_line.get((file, i), [])
+                           for x in r["fields"].get("locations", [])):
+                    out.append(f"{file}:{i} point {at['lat']},{at['lon']}")
+            if b.dashes:
+                text = re.sub(r"^(\s*[-*•] )\[[ xX]\] ", r"\1", re.sub(r"^\s*\d+[.)] ", "", text))
+                if re.fullmatch(r"\s*([-*•] )?(TBD|TODO|[^:]{1,60}:)\s*", text) and not urls(text):
+                    continue  # a heading
             if not text.strip() or re.match(r"\s*(#|---$|\*[^*]+\*$)", text) or \
                     text.strip().strip("*:").lower() in HEADINGS:
                 continue
             rs, x = by_line.get((file, i), []), left.get((file, i))
             if x and x["words"] is None:
                 continue
-            have = set().union(*(words(says(r)) | _more(r) for r in rs)) if rs else set()
-            mw = words(LABELS.sub(" ", text)) - have - {plain(w) for w in (x or {}).get("words", [])}
+            its = words(LABELS.sub(" ", text))
+            have = set().union(*(_tidy(r, its) if r.get("tidy") else words(says(r)) | _more(r) for r in rs)) if rs else set()
+            mw = its - have - {plain(w) for w in (x or {}).get("words", [])} - (GLUE if b.dashes else set())
             mu = urls(text) - {r["fields"].get("url") for r in rs} - {u for r in rs for u in urls(says(r))}
             if mw or mu:
                 out.append(f"{file}:{i} {sorted(mw)} {sorted(mu) or ''}".rstrip())
-        pictures = set(re.findall(r"!\[\[([^\]|]+)", "\n".join(lines)))
+        pictures = set(re.findall(r"!\[\[([^\]|]+)", "\n".join(x for i, x in enumerate(lines, 1) if mine is None or i in mine)))
         if missing := pictures - {x.removeprefix("pictures/") for x in b.files.values()}:
             out.append(f"{file}: pictures {sorted(missing)}")
     return out
@@ -128,7 +153,9 @@ def invented(b) -> list[str]:
         source = "\n".join(line for s in r["from"] for line in b.notes.at(s))
         # The name of a note is a source too.
         source += "\n" + "\n".join(where(s)[0].removesuffix(".md") for s in r["from"])
-        mw, mu = words(says(r)) - words(source), ({r["fields"]["url"]} if r["fields"].get("url") else set()) - urls(source)
+        known = words(source) | words(r.get("called", "")) | (MARKS if r.get("tidy") else set())
+        known |= GLUE if b.dashes else set()
+        mw, mu = words(says(r)) - known, ({r["fields"]["url"]} if r["fields"].get("url") else set()) - urls(source)
         if mw or mu:
             out.append(f"{r['key']} {sorted(mw)} {sorted(mu) or ''}".rstrip())
     return out

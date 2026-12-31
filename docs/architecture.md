@@ -237,6 +237,11 @@ Links, visits, pictures, pages and trip items are records of their own, so addin
 | `records.py` | puts them together after a short description in YAML, which says what each line is: its area, category, and what the line doesn't say by itself. The format is at the top of the file. Writes `import.json`, then runs the check |
 | `check.py` | compares every line with the records made from it, and every record with its lines. So a lost line and an invented word are both found. What is left out on purpose stands in `leftovers.yaml`, with the reason |
 | `missing.py` | looks up places without coordinates, in the same three. Somebody reads what was found and writes the choices in `picks.yaml`; then it makes the change, and a list of what is left (D81) |
+| `copy_notes.py`, `coverage.py` | for many countries at once: copies the notes, or the lines of a note that belong to a country, into their folders; and proves that every line of the vault is in a record or in the leftovers |
+| `facts.py`, `overture.py` | collect what Wikipedia, Wikidata and the dump of Wikivoyage say, and find places by name in the open data of Overture Maps. Made for bulk, unlike Nominatim and Photon, which refuse whoever asks for many hundred names (D117) |
+| `google_places.py` | asks Google once about each place of a large import, only when the owner allows it, and keeps the answers. Counts all calls of the month and stops in time |
+| `lookups.py` | the same through the server's own lookup, for places that have a position |
+| `texts.py` | makes a dossier for each place out of all that was found, and one change out of the descriptions that were written from it |
 | `borders.py` | the same for the borders and locations of towns and regions, with the choices in `borders.yaml` |
 | `locate.py` | compares coordinates with Nominatim, Photon and Wikipedia. More than 300 m from all of them is doubtful; for walks and large parks that is normal |
 

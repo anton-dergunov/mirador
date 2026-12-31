@@ -19,14 +19,23 @@ A place says where it is written, and what that doesn't say by itself:
     n, s, own, loc, facts, u        name, summary, my own words, location, details and links, instead of what was read
     mine: true           the text of its note is in the owner's own words
     kids, kc             what is inside it, and their category
+    called               its name, where the notes have none that is good: what they say becomes another name
+    is                   the id of a record that is there already: nothing is written about it, only what is inside or belongs to it
     kind                 the kind of its links
     v: true              visited, where a list says so
     given: true          an area that isn't written anywhere
     under: bath          is in that area, and only keeps its place in this list
     pages: {TITLE: LINES}
+    texts: {TITLE: {at: LINES, body: TEXT}}          a page that was tidied up; every line has to be in one line of it, or in a place
+    geo: false           the note's point is wrong; its line needs `words: [geo]` in leftovers.yaml
+    pics: [FILE]         pictures that a longer note shows beside it; those of its own note come by themselves
     other names of the model (alsoIn, season, duration, otherNames, distanceKm, countryCode) as they are
 
 Lines taken by a place inside a note are left out of the note's own text.
+
+What several folders share stands in `common.yaml` beside them. More in import.yaml: `dashes: true` reads `- [x] Name - text`
+as well, a link of a place is `official` only where the description says so, and a line that ends with a colon is a heading;
+`only: {NOTE: "5-20, 31"}` says which lines of a note are this folder's; `trips: [NOTE]`: a tick there is no visit yet.
 """
 
 from __future__ import annotations
@@ -48,7 +57,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notes import Found, Notes, bullet, links_in, place_note, where
 
-PLACE = {"note", "at", "c", "k", "n", "s", "own", "loc", "facts", "u", "mine", "kids", "kc", "kind", "v", "given", "under", "pages",
+PLACE = {"note", "at", "c", "k", "n", "s", "own", "loc", "facts", "u", "mine", "kids", "kc", "kind", "v", "given", "under", "pages", "called", "is", "texts", "pics", "geo",
          "alsoIn", "season", "duration", "otherNames", "distanceKm", "countryCode"}
 KINDS = ("option", "stop", "day", "heading", "item", "todo")
 
@@ -78,11 +87,15 @@ def full(value, at: str):
 class Builder:
     def __init__(self, folder: Path):
         self.folder = folder
-        self.cfg = yaml.safe_load((folder / "import.yaml").read_text(encoding="utf-8"))
+        common = folder.parent / "common.yaml"
+        self.cfg = {**(yaml.safe_load(common.read_text(encoding="utf-8")) if common.exists() else {}),
+                    **yaml.safe_load((folder / "import.yaml").read_text(encoding="utf-8"))}
+        self.dashes = bool(self.cfg.get("dashes"))
         self.source, self.main = self.cfg["source"], self.cfg["main"]
         self.notes = Notes(folder / "notes")
         self.records: list[dict] = []
         self.keys: dict[str, str] = {}  # the short key of a place -> its import key
+        self.there: dict[str, str] = {}  # the short key of a place that isn't imported -> its id
         self.seen: set[str] = set()
         self.files: dict[str, str] = {}
         self.refs: list[tuple[str, str]] = []
@@ -102,8 +115,12 @@ class Builder:
                              **({"given": True} if given else {})})
         return record_id(self.source, key)
 
+    def id(self, short: str) -> str:
+        return self.there.get(short) or record_id(self.source, self.keys[short])
+
     def category(self, short: str) -> str:
-        return record_id(self.cfg["categories"]["source"], self.cfg["categories"]["names"][short])
+        names = self.cfg["categories"]
+        return names.get("ids", {}).get(short) or record_id(names["source"], names["names"][short])  # one made in the app has an id of its own
 
     def ref(self, key: str, at: str) -> str:
         """The id of a place by its short key, which may be described further down."""
@@ -122,6 +139,8 @@ class Builder:
         n = sum(1 for r in self.records if r["collection"] == "links" and r["key"].startswith(f"{of}/link/"))
         for x in links:
             key = f"{of}/link/{category + '/' if category else ''}{x['url']}"
+            if len(key) > 300:  # a key can't be longer
+                key = f"{key[:250]}#{hashlib.sha256(x['url'].encode()).hexdigest()[:12]}"
             if key in self.seen:  # the same address twice in one list
                 old = next(r for r in self.records if r["key"] == key)
                 old["from"] = [*dict.fromkeys([*old["from"], *came_from])]
@@ -162,14 +181,20 @@ class Builder:
             came_from.insert(0, f"{file}:1-{len(lines)}")
             found.name = p["note"]
             (own if p.get("mine") else texts).append("\n".join(found.text))
-            links += [(x, [came_from[0]], "official") for x in found.links]
+            links += [(x, [came_from[0]], None if self.dashes else "official") for x in found.links]
         for s in specs:
-            b = bullet(self.notes.at(s))
+            b = bullet(self.notes.at(s), self.dashes)
+            found.others += [x for x in b.others if x not in found.others]
+            found.visited |= b.visited and where(s)[0] not in self.cfg.get("trips", [])
             found.name, found.place = found.name or b.name, found.place or b.place
             texts += ["\n".join(b.text)]
+            found.fields = {**b.fields, **found.fields}
             found.facts.update({k: v for k, v in b.facts.items() if k not in found.facts})
-            links += [(x, [s], "official") for x in b.links]
-        name = p.get("n") or found.name
+            links += [(x, [s], None if self.dashes else "official") for x in b.links]
+        name = p.get("called") or p.get("n") or found.name
+        read = [] if p.get("otherNames") == [] else found.others  # an empty list: none of what was read is a name
+        others = [*p.get("otherNames", []), *read, *([p.get("n") or found.name] if p.get("called") else [])]
+        others = [x for x in dict.fromkeys(others) if x and x != name]
         if not name:
             raise Wrong(f"{label}: no name on that line")
         short = p.get("k") or slug(name)
@@ -177,11 +202,14 @@ class Builder:
             raise Wrong(f"{label}: the key {short!r} is there twice")
         key = p["note"] if p.get("note") else (f"{where(specs[0])[0].removesuffix('.md')}/" if specs else "") + short
         self.keys[short] = key
+        if p.get("is"):
+            self.there[short] = p["is"]
         cats = p.get("c", kc) or []
         places = p.get("loc", found.place)
         locations = [{"label": x} if isinstance(x, str) else x for x in
                      (places if isinstance(places, list) else [places] if places else [])]
-        if at := found.fields.pop("locations", None):
+        at = found.fields.pop("locations", None)
+        if at and p.get("geo", True):
             locations = [{**(locations[0] if locations else {}), **at[0]}, *locations[1:]]
         summary = p["s"] if "s" in p else "\n".join(t for t in dict.fromkeys(texts) if t)
         summary = summary[:1].upper() + summary[1:]  # what followed "Name: " starts a line now
@@ -192,8 +220,11 @@ class Builder:
                   "alsoIn": [self.ref(x, label) for x in p.get("alsoIn", [])],
                   "summary": self.mentions(summary, label) or None, "note": self.mentions(note, label) or None,
                   "locations": locations, "facts": {k: {"text": v} for k, v in facts.items()},
-                  **{f: p[f] for f in ("season", "duration", "otherNames", "distanceKm", "countryCode") if f in p}}
-        id = self.add(key, "places", came_from, fields, bool(p.get("given")))
+                  **{f: p[f] for f in ("season", "duration", "distanceKm", "countryCode") if f in p},
+                  "otherNames": others}
+        id = p.get("is") or self.add(key, "places", came_from, fields, bool(p.get("given")))
+        if p.get("called") and not p.get("is"):
+            self.records[-1]["called"] = p["called"]
         me = {"placeId": id}
         if "u" in p:
             links = [(x if isinstance(x, dict) else {"url": x}, came_from, None) for x in p["u"]]
@@ -201,7 +232,7 @@ class Builder:
             self.links(me, key, [x], origin, kind=p.get("kind"), fallback=fallback)
         if found.visited or p.get("v"):
             self.add(f"{key}/visit", "visits", came_from, {**me, "note": found.review})
-        for i, f in enumerate(found.pictures, 1):
+        for i, f in enumerate([*found.pictures, *p.get("pics", [])], 1):
             data = (self.folder / "pictures" / f).read_bytes()
             sum_ = hashlib.sha256(data).hexdigest()
             self.files[sum_] = f"pictures/{f}"
@@ -210,7 +241,10 @@ class Builder:
             s = self.specs(at)
             body = "\n".join(line for x in s for line in self.notes.at(x)).strip()
             self.add(f"{key}/page/{title}", "pages", s, {**me, "title": title, "body": body, "position": i})
-        for i, k in enumerate(kids, 1):
+        for i, (title, t) in enumerate(p.get("texts", {}).items(), len(p.get("pages", {})) + 1):
+            self.add(f"{key}/page/{title}", "pages", self.specs(t["at"]), {**me, "title": title, "body": t["body"].strip(), "position": i})
+            self.records[-1]["tidy"] = True
+        for i, k in enumerate(kids, 501 if p.get("is") else 1):  # after what is there already
             self.place(k, id, p.get("kc"), i)
 
     # --- trips
@@ -273,7 +307,7 @@ class Builder:
                 area = doc.get("in")
                 if area and area not in self.keys:
                     raise Wrong(f"{f.name}: no area {area!r} above it")
-                parent = record_id(self.source, self.keys[area]) if area else None
+                parent = self.id(area) if area else None
                 for p in doc.get("places", []):
                     counts[area] = counts.get(area, 0) + 1
                     self.place(p, parent, doc.get("kc"), 100 * bool(area) + counts[area])
@@ -287,20 +321,20 @@ class Builder:
                             for link in links:
                                 link.setdefault("title", title)
                             of = self.keys[x["of"]]
-                            self.links({"placeId": record_id(self.source, of)}, of, links, [s if x.get("t") else f"{file}:{i}"],
+                            self.links({"placeId": self.id(x["of"])}, of, links, [s if x.get("t") else f"{file}:{i}"],
                                        x.get("c"), x.get("kind"))
                 for i, t in enumerate(doc.get("trips", []), 1):
                     self.trip(t, i)
         for key, at in self.refs:
             if key not in self.keys:
                 raise Wrong(f"{at}: no place {key!r}")
-        ids = {"@" + k: record_id(self.source, v) for k, v in self.keys.items()}
+        ids = {"@" + k: self.id(k) for k in self.keys}
         for r in self.records:
             r["fields"] = _with_ids(r["fields"], ids)
         return self
 
     def file(self) -> dict:
-        records = [{k: v for k, v in r.items() if k != "given"} for r in self.records]
+        records = [{k: v for k, v in r.items() if k not in ("given", "called", "tidy")} for r in self.records]
         return {"source": self.source, "version": self.cfg["version"], "message": self.cfg.get("message"),
                 "records": records, "files": dict(sorted(self.files.items()))}
 

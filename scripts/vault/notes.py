@@ -11,6 +11,8 @@ URL = r"https?://[^\s\])>]+"
 MD_LINK = re.compile(r"\[((?:[^\[\]]|\\\|)+)\]\((" + URL + r")\)")
 IMAGE = re.compile(r"!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]")
 HEADINGS = {"references", "resources", "see also", "source", "visited", "didn't visit yet"}
+GEO = re.compile(r"\[([^\[\]]+)\]\(geo:([\d.,\s-]*)\)")  # a point of the Map View plugin; it may be empty
+UNUSED = {"locations", "draft"}  # they switch the map on, or say that a note isn't finished
 PROPERTIES = {"location", "country", "visited", "rating", "review", "distance"}
 MILE = 1.609344
 
@@ -26,6 +28,7 @@ class Found:
     pictures: list[str] = field(default_factory=list)
     facts: dict[str, str] = field(default_factory=dict)
     fields: dict = field(default_factory=dict)
+    others: list[str] = field(default_factory=list)  # its name in the local script, or as letters: (MALBA)
     visited: bool = False
     review: str | None = None
 
@@ -58,12 +61,41 @@ def details(text: str) -> tuple[str, dict[str, str]]:
     return clean(text), facts
 
 
-def bullet(lines: list[str]) -> Found:
-    """`- **Name** (where) – text https://…`, `- Name: text`, `- [Name](https://…)`, and the lines indented below."""
+OTHER_SCRIPT = re.compile(r"[\u0400-\u04ff\u0e00-\u0e7f\u10a0-\u10ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
+MEASURE = re.compile(r"\d ?(km|m|miles?|hours?|h|min|days?|nights?)\b", re.I)
+
+
+def _aside(found: Found, s: str, dashes: bool) -> str | None:
+    """What stands in brackets after a name: where it is, unless it is another name for it or says how long it takes."""
+    if dashes and (s == "UNESCO" or (OTHER_SCRIPT.search(s) and s[:1].islower())):
+        found.text.append(s)
+    elif dashes and (OTHER_SCRIPT.search(s) or re.fullmatch(r"[A-Z][A-Za-z]?[A-Z]{1,6}", s)):
+        found.others += [x.strip() for x in s.split(",")]
+    elif dashes and (MEASURE.search(s) or not s[:1].isupper() or len(s.split()) > 4 or "/" in s):
+        found.text.append(s)  # what it is, not where
+    else:
+        return s
+    return None
+
+
+def points(line: str) -> list[dict]:
+    """The points of `[Name](geo:59.9,10.7)`."""
+    return [{"lat": float(a), "lon": float(b)} for m in GEO.finditer(line) if m[2].strip() for a, b in [m[2].split(",")]]
+
+
+def bullet(lines: list[str], dashes: bool = False) -> Found:
+    """`- **Name** (where) – text https://…`, `- Name: text`, `- [Name](https://…)`, and the lines indented below.
+
+    With `dashes` also `- [x] *Name (名字)* – text` and `- Name - text`, as in the notes on countries."""
     out = Found()
     for i, raw in enumerate(lines):
-        line = re.sub(r"^\s*[-*] ", "", raw).strip()
+        line = re.sub(r"^\s*[-*•] ", "", raw).strip()
+        if dashes and (m := re.match(r"\[([ xX])\] ", line)):
+            out.visited, line = out.visited or m[1] != " ", line[m.end():]
         line = re.sub(r"\[\[([^\]|]+)(?:\|[^\]]*)?\]\]", r"\1", line)
+        if at := points(line):
+            out.fields.setdefault("locations", at)
+        line = GEO.sub(r"\1", line)
         if i == 0 and (m := MD_LINK.match(line)):
             out.name = title_of(m[1])
         line, links = links_in(line)
@@ -74,7 +106,9 @@ def bullet(lines: list[str]) -> Found:
             if line:
                 out.text.append(line)
             continue
-        if m := re.match(r"\*\*(.+?)\*\*(.*)$", line):
+        if m := re.match(r"\*\*(.+?)\*\*(.*)$", line) or (dashes and re.match(r"\*(.+?)\*(.*)$", line)):
+            name, rest = m[1], m[2]
+        elif dashes and (m := re.match(r"(.+?) [-–—] (.*)$", line)) and ": " not in m[1]:
             name, rest = m[1], m[2]
         else:
             name, sep, rest = line.partition(": ")
@@ -82,9 +116,9 @@ def bullet(lines: list[str]) -> Found:
                 m = re.match(r"(.+?)(\s*\([^)]*\).*)$", line)
                 name, rest = (m[1], m[2]) if m else (line, "")
         if m := re.match(r"(.+?)\s*\(([^)]*)\)$", name):
-            name, out.place = m[1], m[2]
+            name, out.place = m[1], _aside(out, m[2], dashes)
         elif m := re.match(r"\s*\(([^)]*)\)", rest):
-            out.place, rest = m[1], rest[m.end():]
+            out.place, rest = _aside(out, m[1], dashes), rest[m.end():]
         out.name = name.rstrip(":").strip()
         rest = re.sub(r"^[\s:.–—-]+", "", rest)
         if rest:
@@ -116,6 +150,8 @@ def properties(lines: list[str]) -> tuple[dict[str, str], int]:
     out = {}
     for line in lines[1:end]:
         k, sep, v = line.partition(":")
+        if k in UNUSED:
+            continue
         if not sep or k not in PROPERTIES:
             raise ValueError(f"a property that isn't known: {line!r}")
         v = v.strip()
